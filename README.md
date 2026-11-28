@@ -112,3 +112,5 @@ uv run --locked python -m unittest discover -s tests
 ```
 
 The [Evo 2 40B hardware comparison](data/evo2_hardware/README.md) links the eight-variant paper CSV and the experiment commit that generated it.
+
+The [H100 variant scoring comparison](data/h100_scoring_rates/README.md) links the five-configuration throughput CSV and its reproducible experiment record.

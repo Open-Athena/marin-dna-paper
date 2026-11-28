@@ -1,0 +1,6 @@
+method_id,configuration,context_tokens,batch_size,variants_scored,variants_timed,gpus_per_worker,concurrent_workers,repetitions,summed_worker_scoring_seconds,variants_per_worker_hour,variants_per_h100_hour,iris_job
+mix-v0.9-p1B-i24-exp135-m5.1-step-59158,Optimized FP8,256,128,9490,9490,1,1,6,53.709044,636093.993662,636093.993662,https://iris.oa.dev/#/job/%2Fjk%2Frates595-paired-h100-20261128-170939
+mix-v0.9-p1B-i24-exp135-m5.1-step-59158,Compiled BF16,256,128,9490,9490,1,1,6,43.031841,793923.738457,793923.738457,https://iris.oa.dev/#/job/%2Fjk%2Frates595-paired-h100-20261128-170939
+evo2_1b_base,Evo 2 1B base,8192,16,9490,9490,1,1,1,3124.383061,10934.638723,10934.638723,https://iris.oa.dev/#/job/%2Fjk%2Frates595-evo1b-h100-20261128-153534
+evo2_7b,Evo 2 7B,8192,8,9490,9490,1,1,1,11383.403569,3001.211351,3001.211351,https://iris.oa.dev/#/job/%2Fjk%2Frates595-evo7b-h100-20261128-153543
+evo2_40b,Evo 2 40B,8192,1,9490,9486,2,4,1,54187.000000,630.217580,315.108790,https://iris.oa.dev/#/job/%2Fjk%2Fevo595-h100-test-r2-20261128-124337
