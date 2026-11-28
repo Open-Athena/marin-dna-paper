@@ -110,3 +110,5 @@ Run the scientific-calculation and cohort tree-data checks with:
 ```sh
 uv run --locked python -m unittest discover -s tests
 ```
+
+The [Evo 2 40B hardware comparison](data/evo2_hardware/README.md) links the eight-variant paper CSV and the experiment commit that generated it.
