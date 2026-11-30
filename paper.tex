@@ -224,7 +224,9 @@ assessing both variant-prediction performance and computational cost.
 \textbf{A}, Reserved-test Mendelian macro-AUPRC across eight variant
 classes (9,480 variants, 948 positives). Error bars show $\pm$ one
 bootstrap standard error. Zero-shot scores use pooled average precision
-within each class. Frozen probes fitted on development chromosomes use
+within each class. GPN-Star (M) uses the negative calibrated likelihood ratio
+from the 447-way mammalian alignment (45.37\% macro-AUPRC, SE 1.87 percentage points).
+Frozen probes fitted on development chromosomes use
 chromosome-weighted average precision within each test class.
 \textbf{B}, Reserved-test zero-shot macro-AUPRC versus complete variants
 per H100-hour. Each point uses scores from the timed configuration.
@@ -1436,7 +1438,8 @@ For AlphaGenome, which was trained using experimental
 functional-genomics measurements, we used the maximum across
 output tracks of the L2 difference between log-transformed
 reference and alternate predictions~\citep{avsec2026alphagenome}.
-Both models were evaluated on the Mendelian development partition.
+Both models were evaluated on development chromosomes. The GPN-Star (M)
+archive also covers every reserved Mendelian test variant.
 Although AUPRC measures discrimination of the same pathogenicity
 labels, these scores quantify different properties of the sequence
 substitution.
@@ -1954,7 +1957,7 @@ with \texttt{songlab/gpn-star-hg38-m447-200m}. It calibrated the
 alternate-minus-reference LLR by subtracting the neutral mean for the
 reference pentanucleotide and alternate base
 (\href{https://github.com/songlab-cal/TraitGym/blob/21067e3402e69822c6c520be2c0a1ccac15a390b/eval/workflow/rules/gpn_star.smk}{TraitGym revision \texttt{21067e3}}).
-We selected development rows from the
+We selected development and reserved-test rows separately from the
 \href{https://gist.github.com/gonzalobenegas/db282f89aa00244fbb7437dce0f069ef/02484d50d9bfd80337e313652b26f98a9362b6b1}{released predictions}
 at revision \texttt{02484d50}, verified chromosome, position and both
 alleles in benchmark row order and negated the calibrated LLR~\citep{marindnagpnworkflow}.

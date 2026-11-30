@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from threadpoolctl import threadpool_limits
 
 from experiments.artifacts import cached
+from experiments.mendelian_heldout.comparators import export_comparators
 from experiments.evo2_hardware.export_scores import export_scores
 from experiments.h100_scoring_rates.export_rates import export_rates
 from experiments.mendelian_heldout.h100_accuracy import export_accuracy
@@ -43,13 +44,14 @@ def throughput(cache, stage, fetch):
 
     comparison = stage / "mendelian_test_comparison.csv"
     paired_comparison(release, predictions).to_csv(comparison, index=False)
+    export_comparators(release, cache, stage / "heldout_comparators.csv", fetch)
     export_accuracy(release, cache, comparison, stage / "h100_test_accuracy.csv")
     export_rates(stage / "h100_scoring_rates.csv")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment", choices=["throughput", "hardware", "rates"])
+    parser.add_argument("experiment", choices=["throughput", "hardware", "rates", "comparators"])
     parser.add_argument("--cache", type=Path, default=ROOT / "plot_data/remote/paper-experiments")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "plot_data")
     parser.add_argument("--fetch", action="store_true", help="Download missing verified inputs")
@@ -61,6 +63,10 @@ def main():
         stage = Path(tmp)
         if args.experiment == "throughput":
             throughput(cache, stage, args.fetch)
+        elif args.experiment == "comparators":
+            spec = json.loads((HELDOUT / "sources.json").read_text())["inputs"]["test.parquet"]
+            release = cached(cache / "test.parquet", spec, args.fetch)
+            export_comparators(release, cache, stage / "heldout_comparators.csv", args.fetch)
         elif args.experiment == "hardware":
             export_scores(cache / "hardware", stage / "evo2_hardware_scores.csv", args.fetch)
         else:

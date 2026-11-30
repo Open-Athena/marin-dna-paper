@@ -46,7 +46,7 @@ def pooled_results(
     labels = rows.label.to_numpy()
     codes, groups = pd.factorize(rows["match_group"], sort=True)
     point = np.array([average_precision_score(labels, col) for col in scores.T])
-    bootstrap = np.empty((draws, len(MODELS)))
+    bootstrap = np.empty((draws, scores.shape[1]))
     for i in range(draws):
         group_draw = rng.integers(len(groups), size=len(groups))
         weights = np.bincount(group_draw, minlength=len(groups))[codes]
