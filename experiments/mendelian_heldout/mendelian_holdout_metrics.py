@@ -13,7 +13,7 @@ from experiments.mendelian_heldout.mendelian_holdout import (
     VARIANT_KEY,
     check_digest,
 )
-from src.metrics import MACRO_AVG_SUBSET, per_chrom_components
+from src.metrics import MACRO_AVG_SUBSET
 
 MODELS = ("marin", "evo2_40b")
 READOUTS = ("minus_llr_avg", "probe_score")
@@ -75,23 +75,6 @@ def pooled_summary(eligible, models):
     return pd.DataFrame(records)
 
 
-def chromosome_results(
-    rows: pd.DataFrame, scores: np.ndarray, chromosomes: pd.Index, draws: np.ndarray
-) -> tuple[np.ndarray, np.ndarray]:
-    """Use the same chromosome multiplicities across models and consequence classes."""
-    point = np.empty(len(MODELS))
-    bootstrap = np.full((len(draws), len(MODELS)), np.nan)
-    for i, col in enumerate(scores.T):
-        chrom, ap, weight = per_chrom_components(rows.label.to_numpy(), col, rows.chrom.to_numpy())
-        if len(chrom) == 0:
-            raise ValueError("No chromosome has both labels")
-        point[i] = np.average(ap, weights=weight)
-        draw_weights = draws[:, chromosomes.get_indexer(chrom)] * weight
-        totals = draw_weights.sum(axis=1)
-        np.divide(draw_weights @ ap, totals, out=bootstrap[:, i], where=totals > 0)
-    return point, bootstrap
-
-
 def summarize(
     readout: str,
     subset: str,
@@ -137,30 +120,17 @@ def compare(frame: pd.DataFrame, *, draws: int = 1000, seed: int = 0) -> pd.Data
         or not groups.subset.nunique().eq(1).all()
     ):
         raise ValueError("Expected intact 1:9 matched groups within each class and chromosome")
-    rng = np.random.default_rng(seed)
-    chromosomes = pd.Index(sorted(frame.chrom.unique()))
-    chrom_rng = np.random.default_rng(seed)
-    chrom_draws = np.array(
-        [
-            np.bincount(
-                chrom_rng.integers(len(chromosomes), size=len(chromosomes)),
-                minlength=len(chromosomes),
-            )
-            for _ in range(draws)
-        ]
-    )
     result = []
     for readout in READOUTS:
+        # Replay the same stratified draws for both readouts.
+        rng = np.random.default_rng(seed)
         points, resamples = [], []
         for subset in HEADLINE:
             rows = frame[frame["subset"] == subset]
             scores = rows[[f"{model}_{readout}" for model in MODELS]].to_numpy()
             if not np.isfinite(scores).all():
                 raise ValueError(f"Nonfinite {readout} for {subset}")
-            if readout == "probe_score":
-                point, sample = chromosome_results(rows, scores, chromosomes, chrom_draws)
-            else:
-                point, sample = pooled_results(rows, scores, rng, draws)
+            point, sample = pooled_results(rows, scores, rng, draws)
             result.append(summarize(readout, subset, rows, point, sample))
             points.append(point)
             resamples.append(sample)

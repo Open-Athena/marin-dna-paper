@@ -2,16 +2,32 @@
 
 The two models scored the same 9,490 variants on even autosomes and chromosome Y. The eight consequence classes selected on development chromosomes cover 9,480 test variants, including 948 positives. The remaining ten mature-miRNA variants are outside the prespecified macro-average.
 
-| Readout | Marin DNA 1B, reserved test | Evo 2 40B, reserved test | Marin minus Evo (paired 95% interval) |
+| Pooled macro-AUPRC (% ± SE) | Marin DNA 1B | Evo 2 40B | Marin minus Evo (paired 95% interval, percentage points) |
 |---|---:|---:|---:|
-| Zero-shot macro-AUPRC | 37.90% | 38.16% | −0.25 points (−4.50 to +4.09) |
-| Linear-probe macro-AUPRC | 47.23% | 40.08% | +7.15 points (−2.54 to +10.32) |
+| Zero-shot | 37.90 ± 1.98 | 38.16 ± 1.96 | −0.25 (−4.50 to +4.09) |
+| Linear probe | 41.31 ± 2.35 | 35.81 ± 1.90 | +5.51 (+1.42 to +10.38) |
 
-For the test results, we applied each model's archived development-fitted probes with their original settings and weights. Both paired intervals include zero.
+Both readouts rank the same variants across chromosomes within each class. The macro is the unweighted mean of the eight class AUPRCs. Each of the 1,000 bootstrap replicates (seed 0) resamples intact groups of one pathogenic variant and nine controls within each class. Models and readouts share the draws. SEs are sample standard deviations. The paired interval uses the 2.5th and 97.5th percentiles of the within-draw difference in macro-AUPRC. All draws were defined. [Paired results](../../plot_data/mendelian_test_comparison.csv) · [Shared figure table](../../plot_data/mendelian_test_summary.csv)
 
-The [test CSV](../../plot_data/mendelian_test_comparison.csv) has one row for each class and the unweighted eight-class mean for each readout. AUPRC and standard errors are fractions. Differences and confidence limits are percentage points. The zero-shot readout pools predictions within class. The probe readout weights within-chromosome average precision by variant count within each class. The paired bootstrap uses 1,000 draws with seed 0, resampling matched groups within class for zero-shot scores and whole chromosomes jointly across classes for probes. Both models use the same draws. The CSV records the number of valid draws.
+## Comparison with archived chromosome weighting
 
-Rebuild the comparison figure from the paper repository root with `make figure-vep_performance_vs_throughput`. The throughput panel joins [test accuracy from the timed configurations](../../plot_data/h100_test_accuracy.csv) to the [H100 rates](../../plot_data/h100_scoring_rates.csv) by configuration. The Marin zero-shot bar uses the original reserved-test evaluation (37.90%). The BF16 and FP8 throughput points use the corresponding H100 outputs (37.97% and 38.04%). The [pinned experiment](https://github.com/jeromekelleher-bot/marin-dna/tree/7dfcb3971f710a57f65ad9d653e47ff89a87a760/experiments/mendelian_heldout) gives the CPU commands, prediction locations and SHA-256 hashes needed to reproduce the test CSV.
+Entries give reserved-test probe AUPRC (% ± one SE). The archived estimate weights within-chromosome AUPRC by variant count and resamples chromosomes jointly across classes. The pooled estimate uses the matched-group bootstrap above.
+
+| Variant class | Marin weighted | Marin pooled | Evo weighted | Evo pooled |
+|---|---:|---:|---:|---:|
+| Missense | 52.06 ± 2.18 | 50.75 ± 2.30 | 56.71 ± 2.08 | 56.01 ± 2.25 |
+| Splicing | 51.12 ± 2.87 | 49.22 ± 3.22 | 64.95 ± 2.32 | 62.33 ± 3.19 |
+| 5′ UTR | 33.79 ± 8.17 | 29.56 ± 4.11 | 22.29 ± 4.58 | 18.36 ± 3.44 |
+| Promoter | 48.46 ± 6.68 | 41.12 ± 5.55 | 37.28 ± 5.73 | 34.17 ± 4.52 |
+| ncRNA exon | 69.05 ± 12.02 | 56.23 ± 6.54 | 31.41 ± 10.23 | 23.43 ± 4.55 |
+| 3′ UTR | 36.91 ± 9.79 | 30.78 ± 7.31 | 30.26 ± 6.25 | 23.99 ± 6.78 |
+| Distal | 41.00 ± 4.98 | 34.80 ± 7.82 | 23.95 ± 3.97 | 17.25 ± 3.26 |
+| Synonymous | 45.44 ± 8.24 | 38.05 ± 11.54 | 53.81 ± 12.48 | 50.91 ± 10.32 |
+| **Eight-class macro** | 47.23 ± 2.70 | 41.31 ± 2.35 | 40.08 ± 2.05 | 35.81 ± 1.90 |
+
+The Marin-minus-Evo probe difference decreased from +7.15 to +5.51 points. The archived paired 95% interval included zero (−2.54 to +10.32 points). The pooled interval is positive (+1.42 to +10.38 points). The model with the higher probe estimate stayed the same in every class. Compared with pooled zero-shot scores, the probe macro was 3.41 points higher for Marin and 2.35 points lower for Evo. Both readouts matched on every eligible allele. [Original comparison, including class SEs and paired intervals](mendelian_test_comparison_legacy.csv)
+
+Rebuild the comparison figure from the paper repository root with `make figure-vep_performance_vs_throughput`. The throughput panel joins [test accuracy from the timed configurations](../../plot_data/h100_test_accuracy.csv) to the [H100 rates](../../plot_data/h100_scoring_rates.csv) by configuration. The Marin zero-shot bar uses the original reserved-test evaluation (37.90%). The BF16 and FP8 throughput points use the corresponding H100 outputs (37.97% and 38.04%). The [pinned experiment](https://github.com/jeromekelleher-bot/marin-dna/tree/7dfcb3971f710a57f65ad9d653e47ff89a87a760/experiments/mendelian_heldout) gives the CPU commands, prediction locations and SHA-256 hashes for the original chromosome-weighted probe analysis.
 
 The [paper reproduction recipe](../../experiments/mendelian_heldout/README.md) runs from this repository.
 

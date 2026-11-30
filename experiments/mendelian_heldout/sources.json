@@ -59,9 +59,21 @@
       "bytes": 227631
     },
     "mendelian_test_comparison.csv": {
+      "repository_path": "data/mendelian_heldout/mendelian_test_comparison_legacy.csv",
+      "probe_aggregation": "chromosome-weighted",
       "uri": "s3://marin-us-east-02a/marin/experiments/issue-595/heldout-comparison/eb6b080fb29f5a9d45eddbca134536db80e267f1b22d03039e694db73f8a41fa/mendelian_test_comparison.csv",
       "sha256": "eb6b080fb29f5a9d45eddbca134536db80e267f1b22d03039e694db73f8a41fa",
       "bytes": 3527
+    }
+  },
+  "pooled_test_outputs": {
+    "plot_data/mendelian_test_comparison.csv": {
+      "sha256": "c93ff8770e5b5dda310b468c5eb388a6aa3f8c61d2e48a9ca0e88b7d0b18fd57",
+      "bytes": 3527
+    },
+    "plot_data/mendelian_test_summary.csv": {
+      "sha256": "c31a2baeb15db71e47ef33e31bf67827399a918e37609313d3d9c99022fc0dd1",
+      "bytes": 6828
     }
   }
 }

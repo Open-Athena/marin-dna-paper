@@ -225,12 +225,11 @@ alignment-based GPN-Star (M) and experimentally supervised AlphaGenome~1.
 \caption{Competitive variant prediction at substantially lower computational cost.
 \textbf{A}, Reserved-test Mendelian macro-AUPRC across eight variant
 classes (9,480 variants, 948 positives). Error bars show $\pm$ one
-bootstrap standard error. Zero-shot scores use pooled average precision
-within each class. GPN-Star (M) uses the negative calibrated likelihood ratio
+matched-group bootstrap standard error. For both readouts, we pooled
+the scores across test chromosomes within each class and averaged the
+eight class AUPRCs with equal weight. GPN-Star (M) uses the negative calibrated likelihood ratio
 from the 447-way mammalian alignment. AlphaGenome~1 uses the largest of 4,430 track scores,
 each the L2 distance between $\log(1+x)$-transformed reference and alternate predictions.
-Frozen probes fitted on development chromosomes use
-chromosome-weighted average precision within each test class.
 \textbf{B}, Reserved-test zero-shot macro-AUPRC versus complete variants
 per H100-hour. Each point uses scores from the timed configuration.
 Marin DNA used 255 bases plus BOS and Evo~2 used 8,192 bases.
@@ -246,11 +245,11 @@ achieved zero-shot macro-AUPRCs of 37.90\% and 38.16\%, respectively.
 The Marin-minus-Evo difference was
 $-0.25$ percentage points (paired 95\% interval $-4.50$ to $+4.09$).
 With probes fitted on development labels and applied unchanged to test
-variants, macro-AUPRC was 47.23\% for Marin and 40.08\% for Evo,
-a difference of $+7.15$ points (paired 95\% interval $-2.54$ to $+10.32$).
-Both intervals include zero. The zero-shot point estimates were close,
-and the test probe point estimate favored Marin
-(Figure~\ref{fig:throughput}A).
+variants, macro-AUPRC was 41.31\% for Marin and 35.81\% for Evo.
+The probe difference favored Marin by $+5.51$ points (paired 95\%
+interval $+1.42$ to $+10.38$). Relative to zero-shot scoring, Marin's
+probe point estimate was 3.41 points higher and Evo's was 2.35 points
+lower (Figure~\ref{fig:throughput}A).
 \item To make the scoring throughput in Figure~\ref{fig:throughput}B concrete,
 consider prioritizing one million candidate variants by scoring their reference
 and alternate sequences.
@@ -266,9 +265,9 @@ macro-AUPRC (45.37\%, SE 1.87 percentage points). Its missense AUPRC was
 11.6\% for AlphaGenome~1. AlphaGenome~1 reached 37.80\% macro-AUPRC
 (SE 2.04 points) and had the highest promoter AUPRC (51.6\%).
 Evo~2 40B scored higher than Marin DNA for splicing with both readouts
-(59.7\% versus 43.4\% zero-shot and 64.9\% versus 51.1\% with probes).
+(59.7\% versus 43.4\% zero-shot and 62.3\% versus 49.2\% with probes).
 The largest probe difference favoring Marin DNA was in ncRNA exons
-(69.1\% versus 31.4\%, Supplementary Figures~\ref{fig:benchmarks}
+(56.2\% versus 23.4\%, Supplementary Figures~\ref{fig:benchmarks}
 and~\ref{fig:benchmark-probes}).
 
 \end{itemize}
@@ -1329,86 +1328,66 @@ that are truly positive, and recall is the proportion of all positives
 recovered. Average precision sums precision weighted by the increase
 in recall at successive thresholds, treating tied scores together.
 Positive labels denote pathogenic Mendelian variants or abnormal SGE
-effects. Pooled AUPRC was calculated by ranking all evaluated variants
-within a class together. For chromosome-weighted AUPRC, we calculated
-AUPRC separately on each chromosome containing both labels, then
-averaged these values with weights proportional to the number of
-variants with finite scores on each chromosome. This measures
-within-chromosome discrimination without requiring scores from
-different chromosome-held-out probe fits to have identical calibration.
+effects.
 
-We summarized Mendelian performance using an unweighted macro-average
-across the eight variant classes with at least 30 development positives
-(16,100 development variants and 9,480 reserved test variants, including
-948 test positives; Table~\ref{tab:benchmarks}).
-Figure~\ref{fig:throughput}A uses pooled AUPRC within each class for
-zero-shot scoring and chromosome-weighted AUPRC for linear probes
-(Supplementary Figures~\ref{fig:benchmarks}
+For the final Mendelian test evaluation, we ranked all test variants
+within each class together to calculate pooled AUPRC for both zero-shot
+scores and linear probes. A single probe fitted on the full development
+partition for each model and class scored all test chromosomes.
+Figure~\ref{fig:throughput}A reports the unweighted mean of the eight
+class AUPRCs. The classes with at least 30 development positives cover
+16,100 development variants and 9,480 reserved test variants, including
+948 test positives (Table~\ref{tab:benchmarks}). Both readouts used
+identical test variants (Supplementary Figures~\ref{fig:benchmarks}
 and~\ref{fig:benchmark-probes}).
-These aggregates can be compared across models within each scoring
-method, but differences between scoring methods also reflect their
-different aggregation procedures.
-The early mixture and specialist comparisons used pooled class AUPRC
-(Figure~\ref{fig:mixtures}A and Supplementary
-Figure~\ref{fig:specialists}).
-Figure~\ref{fig:mixtures}A reports the unweighted mean of promoter
-and missense AUPRC, whereas Figure~\ref{fig:mixtures}B reports the
-eight-class macro-average at each checkpoint.
-The corresponding linear-probe trajectories use chromosome-weighted
-AUPRC within each class (Supplementary
-Figure~\ref{fig:mixture-probe}).
 
-For development comparisons, linear-probe predictions came from
-chromosome-held-out fits within the development partition (Section~\nameref{methods:probes}).
-Figure~\ref{fig:throughput} uses the available class-level results
-for each model and scoring method.
-For the Marin DNA scaling comparisons, we instead restricted the
-evaluation to variants with finite out-of-fold probe predictions
-and finite strand-averaged likelihood ratios; both individual
-strand scores were finite for all retained variants.
-We verified that chromosome, position, and reference and alternate
+In the development partition, each chromosome's out-of-fold probe
+scores came from a different fit (Section~\nameref{methods:probes}).
+To avoid comparing scores across fits, we calculated AUPRC separately
+on each chromosome containing both labels and averaged these AUPRCs
+with weights proportional to the number of variants with finite scores.
+The mixture and specialist comparisons used pooled zero-shot AUPRC
+(Figure~\ref{fig:mixtures} and Supplementary Figure~\ref{fig:specialists})
+and chromosome-weighted AUPRC for development probes (Supplementary
+Figure~\ref{fig:mixture-probe}). Figure~\ref{fig:mixtures}A reports
+the unweighted mean of promoter and missense AUPRC, and
+Figure~\ref{fig:mixtures}B reports the eight-class mean at each checkpoint.
+
+In the development scaling experiments, we also used chromosome-weighted
+AUPRC for zero-shot scores to compare the two readouts directly, including
+for SGE. For the Marin DNA comparisons, we restricted both readouts to
+variants with finite out-of-fold probe predictions and finite strand-averaged
+likelihood ratios. Both individual strand scores were finite for all retained
+variants. We verified that chromosome, position, and reference and alternate
 alleles matched across all eight terminal models within each class.
-Both scoring methods were then evaluated on the same variants using
-chromosome-weighted AUPRC, including for SGE.
 The missense comparisons used 5,800 Mendelian and 19,059 SGE variants
 (Figure~\ref{fig:missense-scaling}B,C).
 Supplementary Figures~\ref{fig:downstream} and~\ref{fig:loss-vep}
 use the same selection and aggregation procedures for their
 respective variant classes.
 
-We estimated uncertainty by bootstrap resampling, reporting error
-bars of $\pm$ one standard error (SE).
-For pooled Mendelian AUPRC, we resampled matched groups within each
-class, keeping each pathogenic variant together with its nine
-controls, and recalculated average precision.
-For an unweighted mean of $K$ classes, whose matched groups were
-disjoint, we combined the class-level standard errors as
-$\sqrt{\sum_{k=1}^{K}\mathrm{SE}_k^2}/K$.
-This procedure was used for the development two-class mean and eight-class
-zero-shot macro-average.
-For chromosome-weighted AUPRC, we resampled contributing chromosomes
-with replacement and recalculated the weighted average using the
-resampled chromosome multiplicities.
-At least two contributing chromosomes were required to estimate
-a class-level SE.
-For the linear-probe macro-average, each bootstrap draw sampled
-the union of contributing chromosomes and applied the same
-multiplicities across all eight classes before recalculating their
-mean AUPRC. Draws in which any class lacked a contributing
-chromosome were discarded.
-Each bootstrap used 1,000 draws, and the SE was calculated as the
-sample standard deviation of the defined replicates
-\citep{marindnabencheval,marindnaevo2metrics}.
+Error bars show one bootstrap standard error (SE) on either side of the
+point estimate. For both reserved-test readouts, we sampled matched groups
+with replacement independently within each class, keeping each pathogenic
+variant with its nine controls. We used the same draws across models and
+readouts. In each draw we recalculated pooled class AUPRCs, their unweighted
+eight-class mean and the difference between the Marin DNA and Evo~2 40B
+means. We report the sample standard deviation of the 1,000 replicates
+(seed 0) as the SE and the 2.5th and 97.5th percentiles of the paired
+differences as the 95\% confidence interval.
 
-These uncertainty estimates describe variation in evaluation samples
-for fixed model predictions, rather than variation across
-independently trained models.
-For the reserved test we used the same bootstrap draws across models within each readout
-and recomputed the eight-class mean within each draw. We resampled intact
-matched groups within each class for zero-shot scoring, and whole
-chromosomes jointly across classes for probes. We report the 2.5th and
-97.5th percentiles of the paired Marin-minus-Evo differences, in percentage
-points. All 1,000 draws (seed 0) were defined for both readouts.
+For pooled development AUPRC, we also resampled matched groups within
+class. For the two- and eight-class zero-shot means, we combined the
+SEs of the $K$ disjoint classes as $\sqrt{\sum_{k=1}^{K}\mathrm{SE}_k^2}/K$.
+For chromosome-weighted development AUPRC, we resampled contributing
+chromosomes with replacement and recalculated the weighted mean. Class
+SEs required at least two contributing chromosomes. For the development
+probe macro-average, each draw sampled the union of contributing
+chromosomes and used their multiplicities across all eight classes.
+We discarded draws in which a class lacked a contributing chromosome.
+Development SEs used the sample standard deviation of the defined
+replicates from 1,000 draws~\citep{marindnabencheval,marindnaevo2metrics}.
+These SEs describe evaluation-sample variation for fixed predictions.
 Per-class results, predictions and code are listed in the
 \href{https://github.com/Open-Athena/marin-dna-paper/tree/main/experiments/mendelian_heldout}{held-out experiment record}.
 The historical paired development comparisons are described in
@@ -2073,8 +2052,8 @@ track score.}\label{fig:benchmarks}
 \includegraphics[width=\linewidth]{figures/mendelian_probe_comparison.pdf}
 \caption{Linear-probe performance on the reserved Mendelian test partition.
 Development-fitted probes were applied unchanged to test embeddings.
-Cells show class AUPRC (\%), weighted by the number of variants per
-contributing chromosome. Macro Avg is the unweighted eight-class mean
+Cells show pooled AUPRC (\%) on the same variants as Supplementary
+Figure~\ref{fig:benchmarks}. Macro Avg is the unweighted eight-class mean
 in Figure~\ref{fig:throughput}A. Rows show the models with available
 reserved-test probe predictions.}\label{fig:benchmark-probes}
 \end{figure}
