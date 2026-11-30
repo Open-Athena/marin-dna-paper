@@ -980,10 +980,9 @@ RECIPES = {
         "sequence_loss_scaling_history": local_data.load_scaling_history(),
     },
     "vep_performance_vs_throughput": lambda: {
-        "mendelian_test_comparison": local_data.load_plot_csv("mendelian_test_comparison"),
-        "mendelian_zero_shot_comparison": prepare_zero_shot_comparison(),
-        "mendelian_probe_comparison": prepare_probe_comparison(),
-        "gh200_scoring_rates": local_data.load_plot_csv("gh200_scoring_rates"),
+        # Preserve the decimal precision of the pinned experiment exports.
+        name: pd.read_csv(local_data.local_path(local_data.ROOT / f"{name}.csv"), dtype=str)
+        for name in ("mendelian_test_comparison", "h100_test_accuracy", "h100_scoring_rates")
     },
     "dataset_timetree": lambda: {"dataset_timetree": prepare_dataset_timetree()},
 }

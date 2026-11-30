@@ -116,8 +116,8 @@ models~\citep{brixi2026evo2}, but represents a substantial computational
 investment, comparable in training scale to major open-weight language-model
 runs~\citep{olmo2card,llama31card}. Crucially, the computational expense of
 large models continues after training. In our inference benchmarks, scoring
-one million variants with Evo 2 40B would require approximately 66 days on
-a single GH200 GPU, using its deployed 8,192-token context. Such costs can
+one million variants with Evo 2 40B would require approximately 3,174
+H100-hours at its deployed 8,192-token context. Such costs can
 make routine, large-scale VEP impractical for researchers without substantial
 computational resources. Moreover, performance varies substantially across
 functional regions and model sizes~\citep{benegas2025traitgym}. This raises
@@ -221,61 +221,44 @@ assessing both variant-prediction performance and computational cost.
 \centering
 \includegraphics[width=\linewidth]{figures/vep_performance_vs_throughput.pdf}
 \caption{Competitive variant prediction at substantially lower computational cost.
-\textbf{A}, Mendelian macro-AUPRC across eight variant classes. Error bars show $\pm$ one
-standard error for each model (Section~\nameref{methods:statistics}).
-Open circles show development performance. Filled diamonds show independent
-test performance for the final Marin DNA 1B and Evo~2 40B checkpoints.
-Zero-shot scoring averages pooled per-class
-AUPRC. Linear probing averages chromosome-weighted per-class AUPRC.
-Compare models within each scoring method. Marin DNA and Evo~2 are single-sequence
-models, GPN-Star uses alignments, and AlphaGenome uses experimental
-supervision. Development per-class results appear
-in Supplementary Figures~\ref{fig:benchmarks} and~\ref{fig:benchmark-probes}.
-\textbf{B}, Development zero-shot scores versus measured GH200 throughput.
-Both Marin DNA points use the Staged 1B model's benchmark score. Its
-deployed context is 255 bases plus BOS (256 tokens), versus 8,192 tokens
-for Evo~2. At these contexts, scoring one million variants takes an
-estimated 41 minutes with optimized FP8 and 66 days with Evo~2 40B.
-Timings include both alleles and strands and pooled embeddings.
-Table~\ref{tab:scoring-cost} and Section~\nameref{methods:efficiency}
-detail timing exclusions and the historical compiled-BF16 reference.
-FP8 validation covers zero-shot scoring. Compatibility with existing
-BF16-trained probes remains unresolved.}
+\textbf{A}, Reserved-test Mendelian macro-AUPRC across eight variant
+classes (9,480 variants, 948 positives). Error bars show $\pm$ one
+bootstrap standard error. Zero-shot scores use pooled average precision
+within each class. Frozen probes fitted on development chromosomes use
+chromosome-weighted average precision within each test class.
+\textbf{B}, Reserved-test zero-shot macro-AUPRC versus complete variants
+per H100-hour. Each point uses scores from the timed configuration.
+Marin DNA used 255 bases plus BOS and Evo~2 used 8,192 bases.
+Each Evo~2 40B worker used two H100s. Its per-GPU rate is half the
+worker rate. Timings include both alleles, both strands and pooled
+embeddings (Table~\ref{tab:scoring-cost}).}
 \label{fig:throughput}
 \end{figure}
 
 \begin{itemize}
-\item On development chromosomes, Marin DNA 1B and Evo~2 40B achieved
-zero-shot macro-AUPRCs of 39.45\% and 38.24\%, respectively.
-Linear probes trained on frozen representations achieved 47.79\% and
-36.71\% in chromosome-held-out development folds.
-On reserved chromosomes, the same checkpoints scored 37.90\% and
-38.16\% zero-shot. The Marin-minus-Evo difference was
+\item On the reserved test chromosomes, Marin DNA 1B and Evo~2 40B
+achieved zero-shot macro-AUPRCs of 37.90\% and 38.16\%, respectively.
+The Marin-minus-Evo difference was
 $-0.25$ percentage points (paired 95\% interval $-4.50$ to $+4.09$).
 With probes fitted on development labels and applied unchanged to test
 variants, macro-AUPRC was 47.23\% for Marin and 40.08\% for Evo,
 a difference of $+7.15$ points (paired 95\% interval $-2.54$ to $+10.32$).
 Both intervals include zero. The zero-shot point estimates were close,
-and the probe point estimate favored Marin on both partitions
+and the test probe point estimate favored Marin
 (Figure~\ref{fig:throughput}A).
 \item To make the scoring throughput in Figure~\ref{fig:throughput}B concrete,
 consider prioritizing one million candidate variants by scoring their reference
 and alternate sequences.
-At the recorded rental rate of \$2.29 per hour for one GH200 GPU, optimized FP8
-Marin DNA 1B would require approximately 41 minutes and \$1.56 of GPU scoring
-time, compared with approximately 3.6 days and \$196 for Evo 2 1B, 13 days and
-\$739 for Evo 2 7B, and 66 days and \$3,635 for Evo 2 40B.
-These estimates extrapolate measured steady-state throughput, including both
-strands and pooled embedding extraction, at the deployed context lengths of 256
-tokens for Marin DNA and 8,192 for Evo 2.
-They illustrate marginal scoring costs rather than equal-context efficiency or
-the total cost of preparing and analysing a dataset; benchmark configurations,
-the BF16 Marin DNA reference, and calculation details are given in Methods
-Section~\nameref{methods:efficiency} and Table~\ref{tab:scoring-cost}.
+At the measured rates, scoring one million variants requires an estimated
+1.26 H100-hours for compiled BF16 Marin DNA and 1.57 H100-hours for
+optimized FP8. Evo~2 1B, 7B and 40B require approximately 91, 333 and
+3,174 H100-hours, respectively. These estimates extrapolate steady-state
+scoring at 256 tokens for Marin DNA and 8,192 bases for Evo~2.
+Section~\nameref{methods:efficiency} gives the timing protocol.
 \item Competitive aggregate performance does not mean a win on every variant
 class or against every model family. Summarize regional strengths and
 exceptions from Supplementary Figures~\ref{fig:benchmarks}
-and~\ref{fig:benchmark-probes}; retain the stronger overall zero-shot results
+and~\ref{fig:benchmark-probes}; retain the stronger overall development zero-shot results
 of alignment-based GPN-Star and experimentally supervised AlphaGenome.
 Human evaluation establishes relevance to this benchmark, not transfer to
 other organisms. TODO: add the GPN-Star and AlphaGenome primary citations
@@ -1416,7 +1399,7 @@ chromosomes jointly across classes for probes. We report the 2.5th and
 97.5th percentiles of the paired Marin-minus-Evo differences, in percentage
 points. All 1,000 draws (seed 0) were defined for both readouts.
 Per-class results, predictions and code are listed in the
-\href{https://github.com/jeromekelleher-bot/marin-dna/tree/f12a6a2d205a8a9ca913c34d82ea4205b369bdaf/experiments/mendelian_heldout}{held-out experiment record}.
+\href{https://github.com/jeromekelleher-bot/marin-dna/tree/7dfcb3971f710a57f65ad9d653e47ff89a87a760/experiments/mendelian_heldout}{held-out experiment record}.
 The historical paired development comparisons are described in
 Supplementary Section~\nameref{supp:comparators}.
 
@@ -1467,66 +1450,49 @@ Section~\nameref{supp:comparators}.
 \subsection{Computational efficiency measurements}
 \label{methods:efficiency}
 
-We compared inference throughput for the Staged Marin DNA 1B
-checkpoint and the Evo~2 1B base, 7B, and 40B models on a single
-Lambda GH200 GPU with 96\,GB of memory.
-Scoring each variant required evaluating reference and alternate
-alleles on both strands, producing likelihood ratios,
-Jensen--Shannon divergences, and pooled final-layer embeddings
-for each allele.
-Marin DNA used 255 DNA bases preceded by BOS (256 tokens), whereas
-Evo~2 used 8,192-base inputs.
-Throughput was measured in complete variants scored per hour at
-these deployed context lengths, rather than at matched sequence
-lengths. The comparison therefore does not measure relative
-per-token efficiency at equal context.
+We timed the final Marin DNA 1B checkpoint and Evo~2 1B base, 7B
+and 40B on CoreWeave H100 GPUs with 80\,GB of memory. All configurations
+scored the same 9,490 reserved Mendelian variants, producing likelihood
+ratios, Jensen--Shannon divergences and pooled embeddings for both alleles
+across both strands. For the performance axis we calculated the eight-class
+zero-shot macro-AUPRC from each configuration's own scores on the 9,480
+eligible variants. For the throughput axis we counted complete variants
+per H100-hour at each model's deployed context length.
 
-We estimated steady-state throughput after model warmup.
-For optimized FP8 Marin DNA, throughput was calculated from the
-median elapsed time of three complete passes over both strands.
-For the historical compiled-BF16 Marin DNA benchmark, we used
-the median interval between prediction batches.
-Evo~2 throughput was calculated from steady-state batch times
-recorded using its native Evo~2/Vortex inference implementation.
-Both historical measurements account for two strand passes per
-variant.
-The benchmarks differed in datasets, batch sizes, and timing
-procedures~\citep{marindna131,marindna354,marindna430};
-their detailed configurations are documented in Supplementary
-Section~\nameref{supp:inference}.
-
-We estimated the time and marginal GPU rental cost of scoring
-one million variants from the measured throughput.
-For throughput $v$ variants per hour, the required GPU time is
-$10^6/v$ hours; costs were calculated using the recorded rental
-rate of \$2.29 per GPU-hour (Table~\ref{tab:scoring-cost}).
-These estimates assume sustained steady-state throughput and
-exclude provisioning, model downloads, genome and sequence
-preparation, tokenization, compilation and warmup, persistent
-storage, downstream analysis, and taxes.
-They are extrapolated scoring costs rather than measurements
-of complete million-variant analysis jobs.
+One H100 ran Marin DNA in BF16, FP8, FP8 and BF16 order.
+Each segment started a fresh process, warmed up on each strand and timed
+three full paired-strand passes. We used the median of the six durations
+per precision (43.03 seconds for BF16 and 53.71 seconds for FP8).
+The two segments for each precision produced identical zero-shot scores.
+Evo~2 1B and 7B each used one H100 and timed both strands after a separate
+warmup batch per strand. Four two-H100 workers scored disjoint partitions
+for Evo~2 40B. Their archived whole-second logs yielded 54,187 summed
+worker-seconds across 9,486 timed variants after excluding the first
+variant on each worker. Multiplying worker-seconds by two gives GPU-seconds.
+We excluded model setup and final artifact writes. Marin timing includes
+transfers from pretokenized host tensors. Evo inputs were staged on
+the device before timing. The
+\href{https://github.com/jeromekelleher-bot/marin-dna/tree/2900797c66ee749d18dae35426244fc57023ec6d/experiments/h100_scoring_rates}{H100 experiment record}
+contains the timing inputs and per-run measurements.
 
 \begin{table*}[t]
 \centering
 \small
-\caption{Illustrative GPU scoring costs for one million variants
-on a single GH200 at the recorded rental rate of \$2.29 per hour.
-Times and costs assume sustained throughput at the listed batch
-sizes and exclude preparation and startup costs.
-The compiled-BF16 Marin DNA and Evo~2 rates are historical
-measurements~\citep{marindna354}.}
+\caption{H100 scoring rates on reserved Mendelian variants.
+GPU time for one million variants is $10^6$ divided by the unrounded
+per-H100 rate. For Evo~2 40B one worker scored 630 variants per hour
+using two H100s.}
 \label{tab:scoring-cost}
 \begin{tabular}{lrrrrr}
 \toprule
-Model/configuration & Context (tokens) & Batch &
-Variants/hour & Time/1M & US\$/1M \\
+Model/configuration & Context (tokens) & Batch & H100s/worker &
+Variants/H100-hour & H100-hours/1M \\
 \midrule
-Marin DNA 1B, optimized FP8 & 256 & 128 & 1,467,776 & 41 min & 1.56 \\
-Marin DNA 1B, compiled BF16 & 256 & 128 & 953,551 & 63 min & 2.40 \\
-Evo~2 1B base & 8,192 & 16 & 11,700 & 3.6 days & 196 \\
-Evo~2 7B & 8,192 & 8 & 3,100 & 13 days & 739 \\
-Evo~2 40B & 8,192 & 1 & 630 & 66 days & 3,635 \\
+Marin DNA 1B, compiled BF16 & 256 & 128 & 1 & 793,924 & 1.26 \\
+Marin DNA 1B, optimized FP8 & 256 & 128 & 1 & 636,094 & 1.57 \\
+Evo~2 1B base & 8,192 & 16 & 1 & 10,935 & 91.45 \\
+Evo~2 7B & 8,192 & 8 & 1 & 3,001 & 333.20 \\
+Evo~2 40B & 8,192 & 1 & 2 & 315 & 3,173.51 \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -2009,7 +1975,7 @@ same draw for both models. It calculated the eight-class macro-AUPRC
 difference on each draw and took the 2.5th and 97.5th percentiles
 \citep{marindnapaired}. The scaling summaries provide only individual-model SEs.
 
-\subsection{Inference benchmarking details}\label{supp:inference}
+\subsection{Historical GH200 inference benchmarks and precision checks}\label{supp:inference}
 
 For both Marin DNA measurements the checkpoint was
 \nolinkurl{mix-v0.9-p1B-i24-exp135-m5.1-step-59158}. The FP8 run used the

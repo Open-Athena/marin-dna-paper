@@ -115,4 +115,4 @@ The [Evo 2 40B hardware comparison](data/evo2_hardware/README.md) links the eigh
 
 The [H100 variant scoring comparison](data/h100_scoring_rates/README.md) links the five-configuration throughput CSV and its reproducible experiment record.
 
-The [reserved-chromosome Mendelian comparison](data/mendelian_heldout/README.md) links development and test AUPRCs, paired uncertainty estimates, and the pinned experiment for Marin DNA 1B and Evo 2 40B.
+The [reserved-chromosome Mendelian comparison](data/mendelian_heldout/README.md) links test AUPRCs, paired uncertainty estimates, and the pinned experiment for Marin DNA 1B and Evo 2 40B.
