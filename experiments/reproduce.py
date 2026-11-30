@@ -24,13 +24,29 @@ TIMING = HERE / "h100_scoring_rates"
 HELDOUT = HERE / "mendelian_heldout"
 
 
-def throughput(cache, stage, fetch):
+def verify_frozen_probes(cache, fetch, inputs, release, annotations, prediction_paths):
+    development = cached(cache / "train.parquet", inputs["train.parquet"], fetch)
+    train = pd.read_parquet(development, columns=[*IDENTITY, "label", "match_group"])
+    evo_scores = cache / "evo40b" / Path(inputs["evo_scores.parquet"]["uri"]).name
+    marin_scores = cached(cache / "marin_scores.parquet", inputs["marin_scores.parquet"], fetch)
+    check_annotations(annotations, marin_scores)
+    for model, scores, probe in [
+        ("marin", marin_scores, "marin_development.joblib"),
+        ("evo2_40b", evo_scores, "evo_development.joblib"),
+    ]:
+        classifiers = cached(cache / probe, inputs[probe], fetch)
+        train_name = probe.replace("_development.joblib", "_train_scores.parquet")
+        train_scores = cached(cache / train_name, inputs[train_name], fetch)
+        check_training(train, annotations, joblib.load(classifiers), train_scores)
+        generated = apply_probes(release, scores, classifiers, model)
+        check_predictions(generated, prediction_paths[model])
+
+
+def throughput(cache, stage, fetch, verify_probes=False):
     manifest = json.loads((HELDOUT / "sources.json").read_text())
     inputs = manifest["inputs"]
     timing = json.loads((TIMING / "sources.json").read_text())
     release = cached(cache / "test.parquet", inputs["test.parquet"], fetch)
-    development = cached(cache / "train.parquet", inputs["train.parquet"], fetch)
-    train = pd.read_parquet(development, columns=[*IDENTITY, "label", "match_group"])
     annotations = pd.read_parquet(release, columns=[*IDENTITY, "label", "match_group"])
     # The Evo 40B run supplies both its timed scores and the embeddings for the frozen probes.
     for model in ("evo40b", "evo1b", "evo7b"):
@@ -41,23 +57,14 @@ def throughput(cache, stage, fetch):
         path = cached(cache / "paired" / segment / "scores.parquet", files["scores.parquet"], fetch)
         check_annotations(annotations, path, label="target")
 
-    evo_scores = cache / "evo40b" / Path(inputs["evo_scores.parquet"]["uri"]).name
-    marin_scores = cached(cache / "marin_scores.parquet", inputs["marin_scores.parquet"], fetch)
-    check_annotations(annotations, marin_scores)
-    predictions = {}
-    for model, scores, probe in [
-        ("marin", marin_scores, "marin_development.joblib"),
-        ("evo2_40b", evo_scores, "evo_development.joblib"),
-    ]:
-        classifiers = cached(cache / probe, inputs[probe], fetch)
-        train_name = probe.replace("_development.joblib", "_train_scores.parquet")
-        train_scores = cached(cache / train_name, inputs[train_name], fetch)
-        check_training(train, annotations, joblib.load(classifiers), train_scores)
-        predictions[model] = apply_probes(release, scores, classifiers, model)
-
-        name = "marin_predictions.parquet" if model == "marin" else "evo2_test_predictions.parquet"
-        spec = inputs[name] if model == "marin" else manifest["results"][name]
-        check_predictions(predictions[model], cached(cache / name, spec, fetch))
+    prediction_paths = {
+        "marin": cached(cache / "marin_predictions.parquet", inputs["marin_predictions.parquet"], fetch),
+        "evo2_40b": cached(cache / "evo2_test_predictions.parquet",
+                           manifest["results"]["evo2_test_predictions.parquet"], fetch),
+    }
+    if verify_probes:
+        verify_frozen_probes(cache, fetch, inputs, release, annotations, prediction_paths)
+    predictions = {model: pd.read_parquet(path) for model, path in prediction_paths.items()}
 
     comparison = stage / "mendelian_test_comparison.csv"
     paired = paired_comparison(release, predictions)
@@ -79,14 +86,18 @@ def main():
     parser.add_argument("--cache", type=Path, default=ROOT / "plot_data/remote/paper-experiments")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "plot_data")
     parser.add_argument("--fetch", action="store_true", help="Download missing verified inputs")
+    parser.add_argument("--verify-probes", action="store_true",
+                        help="Cross-check archived predictions against classifiers and embeddings (throughput only)")
     args = parser.parse_args()
+    if args.verify_probes and args.experiment != "throughput":
+        parser.error("--verify-probes requires throughput")
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     cache = args.cache.resolve()
     with threadpool_limits(limits=1), TemporaryDirectory(dir=output) as tmp:
         stage = Path(tmp)
         if args.experiment == "throughput":
-            throughput(cache, stage, args.fetch)
+            throughput(cache, stage, args.fetch, args.verify_probes)
         elif args.experiment == "comparators":
             spec = json.loads((HELDOUT / "sources.json").read_text())["inputs"]["test.parquet"]
             release = cached(cache / "test.parquet", spec, args.fetch)

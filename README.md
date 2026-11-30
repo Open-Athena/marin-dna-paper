@@ -134,7 +134,7 @@ Run these from the paper repository root. The CPU analysis uses its own small lo
 ```sh
 make reproduce-h100_scoring_rates               # From the bundled timing records, offline
 make reproduce-evo2_hardware                    # From cached score bundles and classifiers
-make reproduce-vep_performance_vs_throughput    # From both models' scores and frozen probes
+make reproduce-vep_performance_vs_throughput    # From archived test predictions and timing records
 ```
 
 For the first download of the hardware or held-out inputs, set `FIGURE_FETCH=1`, `AWS_PROFILE` and `CW_PROFILE` (CoreWeave object storage). The cache lives in `plot_data/remote/paper-experiments/`. Ordinary figure rendering still needs only the committed CSVs. Use `uv run --project experiments --locked python -m experiments.reproduce --help` for alternate cache or output directories.

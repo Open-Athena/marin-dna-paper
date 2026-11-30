@@ -15,7 +15,7 @@ from experiments.mendelian_heldout.mendelian_holdout_metrics import (
     align_predictions,
     compare,
 )
-from src.metrics import MACRO_AVG_SUBSET, per_chrom_weighted_ap
+from src.metrics import MACRO_AVG_SUBSET
 
 
 class FrozenClassifier:
@@ -62,7 +62,7 @@ def test_label_free_application_and_identity(tmp_path):
         predict_batch(rows, {})
 
 
-def test_paired_metrics_keep_eight_classes_and_match_chromosome_weighting():
+def test_paired_metrics_pool_both_readouts_and_share_group_draws():
     data = []
     for k, subset in enumerate(HEADLINE):
         for group in range(3):
@@ -86,8 +86,9 @@ def test_paired_metrics_keep_eight_classes_and_match_chromosome_weighting():
     groups = list(frame.groupby("subset"))
     expected = np.mean([average_precision_score(g.label, g.score) for _, g in groups])
     assert result.loc[("minus_llr_avg", MACRO_AVG_SUBSET), "marin"] == pytest.approx(expected)
-    probe = np.mean([per_chrom_weighted_ap(g.label, g.score, g.chrom) for _, g in groups])
-    assert result.loc[("probe_score", MACRO_AVG_SUBSET), "marin"] == pytest.approx(probe)
+    # Monotone rescaling preserves ranks: class and macro SEs must agree too.
+    pd.testing.assert_frame_equal(result.loc["probe_score"], result.loc["minus_llr_avg"])
+    assert result.loc[("probe_score", MACRO_AVG_SUBSET), "marin_se"] > 0
     perfect = frame.assign(
         marin_minus_llr_avg=frame.label,
         marin_probe_score=frame.label,
@@ -110,6 +111,8 @@ def test_alignment_rejects_development_and_mismatched_rows():
     assert result["marin_probe_score"].iloc[0] == 0.6
     with pytest.raises(ValueError, match="split"):
         align_predictions(release, predictions.assign(split="train"), "marin")
+    with pytest.raises(ValueError, match="nonfinite"):
+        align_predictions(release, predictions.assign(probe_score=np.nan), "marin")
     with pytest.raises(ValueError, match="duplicate|Duplicate"):
         align_predictions(release, pd.concat([predictions, predictions]), "marin")
     with pytest.raises(ValueError, match="keys"):

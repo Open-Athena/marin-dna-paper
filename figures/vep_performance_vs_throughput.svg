@@ -278,16 +278,16 @@ z
    <g id="patch_12">
     <path d="M 251.765217 122.08612
 L 290.73913 122.08612
-L 290.73913 58.697408
-L 251.765217 58.697408
+L 290.73913 66.638726
+L 251.765217 66.638726
 z
 " clip-path="url(#p13a1e1fb53)" style="fill: #236759; stroke: #1f1e1b; stroke-width: 0.5; stroke-linejoin: miter"/>
    </g>
    <g id="patch_13">
     <path d="M 303.730435 122.08612
 L 342.704348 122.08612
-L 342.704348 68.291075
-L 303.730435 68.291075
+L 342.704348 74.027689
+L 303.730435 74.027689
 z
 " clip-path="url(#p13a1e1fb53)" style="fill: #52677b; stroke: #1f1e1b; stroke-width: 0.5; stroke-linejoin: miter"/>
    </g>
@@ -356,13 +356,13 @@ z
     </g>
    </g>
    <g id="LineCollection_7">
-    <path d="M 271.252174 62.327068
-L 271.252174 55.067749
+    <path d="M 271.252174 69.789296
+L 271.252174 63.488155
 " clip-path="url(#p13a1e1fb53)" style="fill: none; stroke: #1f1e1b; stroke-width: 0.8"/>
    </g>
    <g id="LineCollection_8">
-    <path d="M 323.217391 71.041091
-L 323.217391 65.541059
+    <path d="M 323.217391 76.574136
+L 323.217391 71.481242
 " clip-path="url(#p13a1e1fb53)" style="fill: none; stroke: #1f1e1b; stroke-width: 0.8"/>
    </g>
    <g id="patch_14">
@@ -376,10 +376,10 @@ L 349.2 122.08612
 " style="fill: none; stroke: #1f1e1b; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_25">
-    <text style="font-size: 8px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #1f1e1b" x="271.252174" y="53.067749" transform="rotate(-0 271.252174 53.067749)">47.2</text>
+    <text style="font-size: 8px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #1f1e1b" x="271.252174" y="61.488155" transform="rotate(-0 271.252174 61.488155)">41.3</text>
    </g>
    <g id="text_26">
-    <text style="font-size: 8px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #1f1e1b" x="323.217391" y="63.541059" transform="rotate(-0 323.217391 63.541059)">40.1</text>
+    <text style="font-size: 8px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #1f1e1b" x="323.217391" y="69.481242" transform="rotate(-0 323.217391 69.481242)">35.8</text>
    </g>
    <g id="text_27">
     <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #1f1e1b" x="297.234783" y="28.848" transform="rotate(-0 297.234783 28.848)">Linear probe</text>
