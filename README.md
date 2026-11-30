@@ -12,7 +12,7 @@ Building the paper from existing figures needs GNU Make 4.3 or later,
 `pdflatex`, and BibTeX. To rebuild figures, install the plotting environment
 with `uv sync --locked`.
 
-Every data-driven figure renders from CSVs checked into `plot_data/`. No AWS
+Empirical plots render from CSVs checked into `plot_data/`. Figure 5 draws its bars from the pinned training-dataset inventory in `data/dataset_provenance/`. No AWS
 credentials, raw Parquets, network access, or untracked caches are needed to
 render. Schematics use local Python code or source SVG artwork rather than
 measurement tables.
@@ -41,6 +41,21 @@ Plots write PDF and SVG; `sequence_loss_scaling` also writes its fitted-paramete
 report. `dataset_timetree` additionally writes PNG. Source SVG diagrams remain
 editable and are converted to PDF. The plotting code's original license is
 retained in `src/LICENSE`.
+
+## Reproduce the published measurements
+
+From the repository root, fetch the frozen source inputs once, then rebuild into an empty directory:
+
+```sh
+uv sync --locked
+AWS_PROFILE=marin-dna uv run --locked python src/reproduce_figures.py fetch all
+uv run --offline --locked python src/reproduce_figures.py build all --output "$(mktemp -d)"
+```
+
+You can replace `all` with manuscript figure numbers, for example `4 S6 S7`.
+The [figure reproduction guide](data/figure_reproduction/README.md) identifies each panel’s
+starting point, the archived checkpoint inventories, the separate probe-refitting command
+and the results of the offline checks. Figure 2 uses the held-out experiment below.
 
 ## Prepare plotting data
 

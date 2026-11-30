@@ -7,6 +7,7 @@ retrieve missing source files with the active AWS profile; default is offline.
 from __future__ import annotations
 
 import functools
+import json
 import os
 import subprocess
 import sys
@@ -20,6 +21,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 
+import figure_inputs
 import local_data
 import metrics as _metrics
 import plot
@@ -158,10 +160,16 @@ DEFAULT_PROTOCOL: dict[str, str] = {
 }
 
 
+REBUILD_PREDICTIONS = False
+
+
 @functools.lru_cache(maxsize=None)
 def _read_parquet(path: str) -> pl.DataFrame:
     """Cached S3/gist read so families that share a per-dataset parquet
     (conservation, alphagenome, gpn_star) only fetch once per process."""
+    if REBUILD_PREDICTIONS:
+        from development_metrics import from_metric_uri
+        return from_metric_uri(path)
     return local_data.read_polars(path)
 
 
@@ -242,7 +250,7 @@ def fetch_method_metrics(
 
 
 def normalized_rows(
-    dataset: str, displays: frozenset[str] | None = None
+    dataset: str, displays: frozenset[str] | None = None, *, default_only=False
 ) -> pl.DataFrame:
     """Long-form table of all metrics for one dataset.
 
@@ -288,7 +296,8 @@ def normalized_rows(
     for method in models_for_dataset(dataset):
         if displays is not None and method.display not in displays:
             continue
-        for protocol in PROTOCOLS[method.family]:
+        protocols = (DEFAULT_PROTOCOL[method.family],) if default_only else PROTOCOLS[method.family]
+        for protocol in protocols:
             try:
                 df = fetch_method_metrics(method, dataset, protocol)
             except soft_fail as exc:
@@ -467,11 +476,11 @@ def _model_rows() -> pd.DataFrame:
     return metadata.sort_values("params").reset_index(drop=True)
 
 
-def _read_paired_metrics(model: str, dataset: str) -> pd.DataFrame:
+def _read_paired_metrics(model: str, dataset: str,
+                         cohorts: dict[str, pd.DataFrame] | None = None) -> pd.DataFrame:
     """Compute both readouts' AUPRC on identical finite probe-score rows."""
     path = PROBE_RESULTS.format(model=model, dataset=dataset)
     print(f"Reading {path}")
-    data = local_data.read_pandas(path)
     required = {
         "label",
         "subset",
@@ -480,6 +489,12 @@ def _read_paired_metrics(model: str, dataset: str) -> pd.DataFrame:
         "llr_fwd",
         "llr_rc",
     }
+    if cohorts is None:
+        data = local_data.read_pandas(path)
+    else:
+        columns = required.union(figure_inputs.release(dataset).columns)
+        data = local_data.read_pandas(path, columns=sorted(columns))
+        figure_inputs.validate_variants(data, dataset)
     assert required.issubset(data.columns), (
         f"{path} missing columns {sorted(required - set(data.columns))}"
     )
@@ -488,6 +503,9 @@ def _read_paired_metrics(model: str, dataset: str) -> pd.DataFrame:
     # Restrict both readouts to the exact rows on which the probe is defined.
     finite_probe = np.isfinite(data["probe_score"].to_numpy(dtype=float))
     data = data.loc[finite_probe].copy()
+    if cohorts is not None:
+        keys = data[figure_inputs.KEY].sort_values(figure_inputs.KEY).reset_index(drop=True)
+        pd.testing.assert_frame_equal(keys, cohorts.setdefault(dataset, keys), check_exact=True)
     assert len(data) > 0, f"{path} has no finite probe predictions"
     data["minus_llr_avg"] = (
         -(data["llr_fwd"].to_numpy(dtype=float) + data["llr_rc"].to_numpy(dtype=float))
@@ -518,9 +536,10 @@ def _read_paired_metrics(model: str, dataset: str) -> pd.DataFrame:
 def load_parameter_scaling_metrics() -> pd.DataFrame:
     """Load all eight endpoints for both datasets and both paired readouts."""
     frames: list[pd.DataFrame] = []
+    cohorts = {} if REBUILD_PREDICTIONS else None
     for row in _model_rows().itertuples(index=False):
         for dataset in SCALING_SUBSETS:
-            metrics = _read_paired_metrics(row.model, dataset)
+            metrics = _read_paired_metrics(row.model, dataset, cohorts)
             metrics["dataset"] = dataset
             metrics["params"] = int(row.params)
             metrics["model"] = row.model
@@ -592,7 +611,7 @@ def load_missense_comparison(
     for model, params in EVO2_MODELS:
         path = _evo2_path(model)
         print(f"Reading {path}")
-        frame = local_data.read_polars(path).filter(
+        frame = _read_parquet(path).filter(
             (pl.col("subset") == SUBSET)
             & pl.col("score_type").is_in([score for score, *_ in READOUTS])
             & (pl.col("split") == "train")
@@ -635,7 +654,7 @@ def _read_checkpoint(kind: str, mix: str, step: int) -> dict[str, tuple[float, f
     model_id = _model_id(mix, step)
     path = f"{RESULTS_ROOT}/{result_kind}/{model_id}/mendelian_traits.parquet"
     data = (
-        local_data.read_polars(path)
+        _read_parquet(path)
         .filter(
             (pl.col("score_type") == score_type)
             & (pl.col("split") == "train")
@@ -801,7 +820,7 @@ def prepare_endpoints() -> pl.DataFrame:
     for arm, config in plot.ARMS.items():
         uri = f"{S3_BASE}/{config.prefix}-step-22000/mendelian_traits.parquet"
         sources[arm] = uri
-        frame = local_data.read_polars(uri).filter(
+        frame = _read_parquet(uri).filter(
             (pl.col("score_type") == plot.SCORE_TYPE)
             & pl.col("subset").is_in(list(plot.BALANCE_SUBSETS.values()))
         )
@@ -854,33 +873,24 @@ def prepare_trajectories(kind: str = "llr") -> pl.DataFrame:
 
 def prepare_dataset_timetree() -> pl.DataFrame:
     """Export collapsed dated trees and cohort counts as ordered CSV node rows."""
-    import hashlib
-    import urllib.parse
-    import urllib.request
     import plot_dataset_timetree as tt
 
     trees = {}
     provenance = {}
-    for rank in ("class", "order"):
-        params = {"direct-download-format": "newick", "direct-download-id": "211973",
-                  "direct-download-rank": rank}
-        url = "https://www.timetree.org/ajax/direct_download?" + urllib.parse.urlencode(params)
-        path = tt.CACHE / f"metazoa_{rank}.nwk"
-        if not path.exists():
-            if not local_data.FETCH:
-                raise local_data.MissingData(f"Missing {path}; use process_data.py --fetch dataset_timetree")
-            with urllib.request.urlopen(url, timeout=60) as response:
-                content = response.read()
-            tt.parse_newick(content.decode())
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(content)
+    manifest = json.loads((local_data.ROOT / "dataset_timetree_sources.json").read_text())
+    if sorted(entry["rank"] for entry in manifest["sources"]) != ["class", "order"]:
+        raise ValueError("Expected one TimeTree source per rank")
+    for source in manifest["sources"]:
+        rank, url = source["rank"], source["url"]
+        path = local_data.local_path(url, cache_path=tt.CACHE / f"metazoa_{rank}.nwk",
+                                     sha256=source["sha256"])
         content = path.read_bytes()
         tree = tt.parse_newick(content.decode())
         for node in tt.leaves(tree):
             node.name = tt.normalize(node.name)
         assert tree.age > 0
         trees[rank] = tree
-        provenance[rank] = {"source_uri": url, "source_sha256": hashlib.sha256(content).hexdigest()}
+        provenance[rank] = {"source_uri": url, "source_sha256": source["sha256"]}
     available = {node.name for node in tt.leaves(trees["class"])}
     selection = {key: set(names) & available for key, names in tt.ANIMAL_GROUPS.items()}
     assert all(selection.values())
@@ -915,9 +925,7 @@ def _with_metric_sources(frame: pl.DataFrame, *, probe=False) -> pl.DataFrame:
 
 
 def prepare_zero_shot_comparison() -> pl.DataFrame:
-    rows = normalized_rows("mendelian_traits", plot.ZERO_SHOT_DISPLAYS).with_columns(
-        pl.col("family").replace_strict(DEFAULT_PROTOCOL, default=None).alias("_default")
-    ).filter(pl.col("protocol") == pl.col("_default")).drop("_default")
+    rows = normalized_rows("mendelian_traits", plot.ZERO_SHOT_DISPLAYS, default_only=True)
     plot._table_for_displays(rows, plot.ZERO_SHOT_DISPLAYS)
     return _with_metric_sources(rows)
 

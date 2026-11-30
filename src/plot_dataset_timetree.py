@@ -278,9 +278,9 @@ def draw(ax, tree: DatedNode, data: dict, title: str, maximum: int, step: int) -
     ax.text(14.55,len(ts)+.4,'Proj.',ha='right',fontsize=9,color=ORANGE,weight='bold')
 
 
-def load_plot_data():
+def load_plot_data(path=ROOT / 'plot_data/dataset_timetree.csv'):
     """Reconstruct the ordered dated trees from the checked-in node table."""
-    frame = pd.read_csv(ROOT / 'plot_data/dataset_timetree.csv',
+    frame = pd.read_csv(path,
                         float_precision='round_trip', keep_default_na=False)
     panels = []
     for panel in ('animals', 'mammals'):
@@ -308,9 +308,10 @@ def load_plot_data():
 def main() -> None:
     parser = argparse.ArgumentParser(description='Render the cohort time tree from bundled CSV data.')
     parser.add_argument('--output-dir', type=Path, default=ROOT / 'figures')
+    parser.add_argument('--input', type=Path, default=ROOT / 'plot_data/dataset_timetree.csv')
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    (broad, ac), (mammal, mc) = load_plot_data()
+    (broad, ac), (mammal, mc) = load_plot_data(args.input)
     plt.rcParams.update({'font.family':'DejaVu Sans','svg.fonttype':'none','pdf.fonttype':42,'svg.hashsalt':'dataset_timetree'})
     fig, axes = plt.subplots(1,2,figsize=(20,11.5))
     fig.subplots_adjust(left=.025,right=.985,top=.88,bottom=.04,wspace=.045)
