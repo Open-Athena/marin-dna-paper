@@ -37,6 +37,15 @@ fetch-data:
 fetch-sweeps:
 	$(FIGURE_PYTHON) src/fetch_sweeps.py
 
+EXPERIMENT := uv run --project experiments --locked python -m experiments.reproduce
+.PHONY: reproduce-vep_performance_vs_throughput reproduce-evo2_hardware reproduce-h100_scoring_rates
+reproduce-vep_performance_vs_throughput: data-vep_performance_vs_throughput
+	$(MAKE) figure-vep_performance_vs_throughput
+reproduce-evo2_hardware:
+	$(EXPERIMENT) hardware $(if $(filter 1,$(FIGURE_FETCH)),--fetch)
+reproduce-h100_scoring_rates:
+	$(EXPERIMENT) rates
+
 # Preparation is explicit and never a prerequisite of normal rendering.
 define data_targets
 .PHONY: data-$(1) fetch-data-$(1) fetch-figure-$(1)

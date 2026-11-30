@@ -11,7 +11,7 @@ from sklearn.metrics import average_precision_score
 MACRO_AVG_SUBSET = "_macro_avg_"
 
 
-def _per_chrom_components(
+def per_chrom_components(
     y: np.ndarray,
     score: np.ndarray,
     chrom: np.ndarray,
@@ -115,7 +115,7 @@ def per_chrom_weighted_ap(
         Sample-size-weighted mean of the per-chromosome AUPRCs, or ``nan`` when
         no chromosome has both classes among its finite-score variants.
     """
-    _, ap, weight = _per_chrom_components(y, score, chrom)
+    _, ap, weight = per_chrom_components(y, score, chrom)
     return _weighted_ap(ap, weight)
 
 
@@ -175,7 +175,7 @@ def _macro_joint_chrom_bootstrap_se(
     noise. Under the heavy chromosome overlap of genome-wide consequence subsets this is
     vanishingly rare (only near-disjoint chromosome sets trigger it).
 
-    ``components`` is the list of ``(chroms, ap, weight)`` from ``_per_chrom_components``
+    ``components`` is the list of ``(chroms, ap, weight)`` from ``per_chrom_components``
     for the qualifying subsets. A fresh ``default_rng(rng)`` is constructed here so the
     macro SE is order-independent (see ``_per_chrom_cluster_bootstrap_se``).
     """
@@ -300,7 +300,7 @@ def per_chrom_ap_table(
         sub_chroms = pd.unique(sub[chrom_col])
         n_chrom = int(sub_chroms.size)
         for score_col in score_columns:
-            chroms, ap, weight = _per_chrom_components(
+            chroms, ap, weight = per_chrom_components(
                 sub[label_col].to_numpy(),
                 sub[score_col].to_numpy(),
                 sub[chrom_col].to_numpy(),

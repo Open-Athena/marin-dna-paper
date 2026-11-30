@@ -82,7 +82,7 @@ inputs; it does not refresh already cached snapshots. A preparation failure
 leaves that figure's existing exports intact. Source metric values are not
 estimated from figure images.
 
-The transfer, loss-scaling, and throughput commands prepare figure-specific
+The transfer and loss-scaling commands prepare figure-specific
 CSVs from the existing frozen source CSVs in `plot_data/`. Those snapshots are
 retained as provenance and inputs to processing. `make fetch-sweeps` remains
 the separate, explicit W&B source-refresh command; after refreshing sources,
@@ -111,8 +111,16 @@ Run the scientific-calculation and cohort tree-data checks with:
 uv run --locked python -m unittest discover -s tests
 ```
 
-The [Evo 2 40B hardware comparison](data/evo2_hardware/README.md) links the eight-variant paper CSV and the experiment commit that generated it.
+## Reproduce the scoring experiments
 
-The [H100 variant scoring comparison](data/h100_scoring_rates/README.md) links the five-configuration throughput CSV and its reproducible experiment record.
+Run these from the paper repository root. The CPU analysis uses its own small lockfile to match the versions used with the archived classifiers.
 
-The [reserved-chromosome Mendelian comparison](data/mendelian_heldout/README.md) links test AUPRCs, paired uncertainty estimates, and the pinned experiment for Marin DNA 1B and Evo 2 40B.
+```sh
+make reproduce-h100_scoring_rates               # From the bundled timing records, offline
+make reproduce-evo2_hardware                    # From cached score bundles and classifiers
+make reproduce-vep_performance_vs_throughput    # From both models' scores and frozen probes
+```
+
+For the first download of the hardware or held-out inputs, set `FIGURE_FETCH=1`, `AWS_PROFILE` and `CW_PROFILE` (CoreWeave object storage). The cache lives in `plot_data/remote/paper-experiments/`. Ordinary figure rendering still needs only the committed CSVs. Use `uv run --project experiments --locked python -m experiments.reproduce --help` for alternate cache or output directories.
+
+The [experiment guide](experiments/README.md) covers each analysis, the original run records, and the paper-owned Iris commands for repeating GPU measurements.

@@ -1,15 +1,17 @@
 """Prepare checked-in plotting CSVs from original measurements.
 
-Only this entry point processes S3 metric/prediction data. Plotting commands
+The held-out comparison uses the locked paper experiment environment. Plotting commands
 consume the exported CSVs and never fetch remote snapshots. Use --fetch to
 retrieve missing source files with the active AWS profile; default is offline.
 """
 from __future__ import annotations
 
 import functools
-from functools import lru_cache
+import os
+import subprocess
 import sys
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -979,17 +981,23 @@ RECIPES = {
         "sequence_loss_scaling_results": local_data.load_scaling_results(),
         "sequence_loss_scaling_history": local_data.load_scaling_history(),
     },
-    "vep_performance_vs_throughput": lambda: {
-        # Preserve the decimal precision of the pinned experiment exports.
-        name: pd.read_csv(local_data.local_path(local_data.ROOT / f"{name}.csv"), dtype=str)
-        for name in ("mendelian_test_comparison", "h100_test_accuracy", "h100_scoring_rates")
-    },
     "dataset_timetree": lambda: {"dataset_timetree": prepare_dataset_timetree()},
 }
 
 
 def export(name: str, output_dir: Path) -> None:
     """Validate a complete figure's data before replacing any of its exports."""
+    if name == "vep_performance_vs_throughput":
+        root = local_data.ROOT.parent
+        cmd = ["uv", "run", "--project", "experiments", "--locked", "python", "-m",
+               "experiments.reproduce", "throughput", "--output-dir", str(output_dir.resolve())]
+        if local_data.FETCH or os.getenv("FIGURE_FETCH") == "1":
+            cmd.append("--fetch")
+        # uv selects the experiment lockfile independently of the plotting environment.
+        env = os.environ.copy()
+        env.pop("VIRTUAL_ENV", None)
+        subprocess.run(cmd, cwd=root, env=env, check=True)
+        return
     try:
         frames = RECIPES[name]()
     except local_data.MissingData as exc:
@@ -1029,7 +1037,10 @@ def _register(name):
         export(name, output_dir)
 
 
-for _name in RECIPES:
+DATA_COMMANDS = (*RECIPES, "vep_performance_vs_throughput")
+
+
+for _name in DATA_COMMANDS:
     _register(_name)
 
 
@@ -1037,7 +1048,7 @@ for _name in RECIPES:
 @click.pass_obj
 def all_data(output_dir: Path) -> None:
     """Prepare every data-driven figure, reusing shared source calculations."""
-    for name in RECIPES:
+    for name in DATA_COMMANDS:
         export(name, output_dir)
 
 

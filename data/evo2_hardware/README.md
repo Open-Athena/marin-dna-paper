@@ -39,3 +39,5 @@ for gpu in ["gb200", "h100"]:
     })
 PY
 ```
+
+The [paper reproduction recipe](../../experiments/evo2_hardware/README.md) runs from this repository.
