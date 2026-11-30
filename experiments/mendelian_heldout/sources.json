@@ -1,0 +1,52 @@
+{
+  "analysis_commit": "87194acc384c8e34418ffd5bcb4ee3560d299a2d",
+  "inputs": {
+    "test.parquet": {
+      "uri": "https://huggingface.co/datasets/bolinas-dna/evals_mendelian_traits/resolve/4aed58e50c5dea0b878a665007af2ef9e5108e9f/test.parquet",
+      "sha256": "658dd3c49b2c171d7c5c973e014dd3d2e8d425e25187eb30513df64d9ef58883",
+      "bytes": 670947
+    },
+    "evo_scores.parquet": {
+      "uri": "s3://marin-us-east-02a/marin/experiments/issue-595/evo595-h100-test-r2-20261128-124337/evo2_40b_test.parquet",
+      "bytes": 624241209,
+      "sha256": "27a2d22c5cd4eacba597ab6817e3ece9a2684292c561252ef87057f839549b7d"
+    },
+    "evo_development.joblib": {
+      "uri": "s3://oa-bolinas/analysis/paper-issue-22/mendelian_traits/test/run/marin595-20261124T202033Z/recovery/inputs/evo.joblib",
+      "sha256": "a73c1799047bf7a22c63bce9b429af93a73cd20b968c640cc5393fff2cb4193f",
+      "bytes": 3676921
+    },
+    "marin_predictions.parquet": {
+      "uri": "s3://oa-bolinas/analysis/paper-issue-22/mendelian_traits/test/run/marin595-20261124T202033Z/marin_predictions.parquet",
+      "sha256": "fb0b33811c344bf44d83439174a71ce6edf286614ffa9343708b0e16afdecd91",
+      "bytes": 208959
+    },
+    "marin_metrics.csv": {
+      "uri": "s3://oa-bolinas/analysis/paper-issue-22/mendelian_traits/test/run/marin595-20261124T202033Z/marin_metrics.csv",
+      "sha256": "c3bc47a46af37847ce9a96959376064d13f35c7551e131a9ce1837f520e0f3d5",
+      "bytes": 1847
+    },
+    "marin_scores.parquet": {
+      "uri": "s3://oa-bolinas/analysis/paper-issue-22/mendelian_traits/test/results/scores/mix-v0.9-p1B-i24-exp135-m5.1-step-59158/mendelian_traits.parquet",
+      "sha256": "d73e2c94360fdc21c6de19a370190ab5e018a9d9ba28c50fcd65181089c0a780",
+      "bytes": 74008390
+    },
+    "marin_development.joblib": {
+      "uri": "s3://oa-bolinas/snakemake/analysis/evals_v2/results/probe/mix-v0.9-p1B-i24-exp135-m5.1-step-59158/mendelian_traits.joblib",
+      "sha256": "6693ef8c8126ca4182c2b61d6e1ef001f2ae51ac2eb04c5b19b4961fa4cb0cc5",
+      "bytes": 867065
+    }
+  },
+  "results": {
+    "evo2_test_predictions.parquet": {
+      "uri": "s3://marin-us-east-02a/marin/experiments/issue-595/heldout-comparison/0200a8259eb53fda67eb5f155c1cb8226fce5c99942e7bbc7d7890a985bda846/evo2_test_predictions.parquet",
+      "sha256": "0200a8259eb53fda67eb5f155c1cb8226fce5c99942e7bbc7d7890a985bda846",
+      "bytes": 227631
+    },
+    "mendelian_test_comparison.csv": {
+      "uri": "s3://marin-us-east-02a/marin/experiments/issue-595/heldout-comparison/eb6b080fb29f5a9d45eddbca134536db80e267f1b22d03039e694db73f8a41fa/mendelian_test_comparison.csv",
+      "sha256": "eb6b080fb29f5a9d45eddbca134536db80e267f1b22d03039e694db73f8a41fa",
+      "bytes": 3527
+    }
+  }
+}
