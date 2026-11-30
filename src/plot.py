@@ -1655,7 +1655,7 @@ def plot_throughput(heldout, accuracy, rates, comparators) -> Figure:
                         textcoords="offset points", ha="center", fontsize=8)
         ax.set_title(title, fontsize=10)
         ax.set_xlim(-.5, len(labels) - .5)
-        ax.set_xticks(range(len(labels)), ["GPN-Star (M)" if label == "GPN-Star-M" else label for label in labels],
+        ax.set_xticks(range(len(labels)), [{"GPN-Star-M": "GPN-Star (M)", "AlphaGenome": "AlphaGenome 1"}.get(label, label) for label in labels],
                       rotation=45, ha="right", rotation_mode="anchor", fontsize=8)
         ax.set_ylim(0, 65)
         ax.set_yticks([0, 20, 40, 60])
@@ -2025,7 +2025,6 @@ def render_heatmap(
 ZERO_SHOT_DISPLAYS: frozenset[str] = frozenset(
     {
         "GPN-Star (M)",
-        "AlphaGenome",
         "exp135-1B-m5.1",
         "Evo 2 (40B)",
         "Evo 2 (7B)",

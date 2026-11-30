@@ -225,7 +225,7 @@ assessing both variant-prediction performance and computational cost.
 classes (9,480 variants, 948 positives). Error bars show $\pm$ one
 bootstrap standard error. Zero-shot scores use pooled average precision
 within each class. GPN-Star (M) uses the negative calibrated likelihood ratio
-from the 447-way mammalian alignment (45.37\% macro-AUPRC, SE 1.87 percentage points).
+from the 447-way mammalian alignment. AlphaGenome~1 uses the maximum predicted change across 4,430 functional-genomics tracks.
 Frozen probes fitted on development chromosomes use
 chromosome-weighted average precision within each test class.
 \textbf{B}, Reserved-test zero-shot macro-AUPRC versus complete variants
@@ -257,14 +257,11 @@ optimized FP8. Evo~2 1B, 7B and 40B require approximately 91, 333 and
 3,174 H100-hours, respectively. These estimates extrapolate steady-state
 scoring at 256 tokens for Marin DNA and 8,192 bases for Evo~2.
 Section~\nameref{methods:efficiency} gives the timing protocol.
-\item Competitive aggregate performance does not mean a win on every variant
-class or against every model family. Summarize regional strengths and
-exceptions from Supplementary Figures~\ref{fig:benchmarks}
-and~\ref{fig:benchmark-probes}; retain the stronger overall development zero-shot results
-of alignment-based GPN-Star and experimentally supervised AlphaGenome.
-Human evaluation establishes relevance to this benchmark, not transfer to
-other organisms. TODO: add the GPN-Star and AlphaGenome primary citations
-identified in the blog.
+\item Alignment-based GPN-Star achieved the highest development zero-shot
+macro-AUPRC among the models in Supplementary Figure~\ref{fig:benchmarks}.
+On the same eight reserved-test classes, GPN-Star (M) achieved
+45.37\% macro-AUPRC (SE 1.87 percentage points) and AlphaGenome~1
+achieved 37.80\% (SE 2.04 percentage points; Figure~\ref{fig:throughput}A).
 
 \end{itemize}
 
@@ -1438,8 +1435,8 @@ For AlphaGenome, which was trained using experimental
 functional-genomics measurements, we used the maximum across
 output tracks of the L2 difference between log-transformed
 reference and alternate predictions~\citep{avsec2026alphagenome}.
-Both models were evaluated on development chromosomes. The GPN-Star (M)
-archive also covers every reserved Mendelian test variant.
+Both comparators scored the same reserved Mendelian variants. The
+GPN-Star (M) archive also supplies its development comparison.
 Although AUPRC measures discrimination of the same pathogenicity
 labels, these scores quantify different properties of the sequence
 substitution.
@@ -1963,15 +1960,19 @@ at revision \texttt{02484d50}, verified chromosome, position and both
 alleles in benchmark row order and negated the calibrated LLR~\citep{marindnagpnworkflow}.
 
 For AlphaGenome we requested 1-Mb forward-strand human predictions
-from the default API model. Each track score was the L2 norm of the difference between
+from the AlphaGenome~1 all-folds checkpoint. Each track score was the L2 norm of the difference between
 $\log(1+x)$-transformed allele predictions across the full output window
 (\texttt{L2\_DIFF\_LOG1P}). We took the largest raw score across ATAC,
 DNase, transcription-factor and histone ChIP, CAGE, PRO-cap and RNA-seq
-tracks for each variant. The API call did not specify a model version
+tracks for each variant. Before test acquisition, the current client
+(version 2.0.0, v1 interface) and the original scoring workflow with client
+0.6.1 produced identical values across 4,430 tracks for each of eight
+development variants. Both differed from the archived May scores. The
+reported AlphaGenome result therefore uses a fresh scoring run
 \citep{marindnaagworkflow}.
 
 A separate historical analysis paired the Staged checkpoint's zero-shot
-scores with those of Evo~2 40B or AlphaGenome by chromosome, position
+scores with those of Evo~2 40B by chromosome, position
 and alleles. It resampled matched groups from the development partition
 1,000 times with a random generator initialized at seed~0, using the
 same draw for both models. It calculated the eight-class macro-AUPRC
@@ -2042,9 +2043,7 @@ dataset. \textbf{(B)} Zoom in on mammalian orders. Counts show annotation-derive
 \includegraphics[width=\linewidth]{figures/mendelian_zero_shot_comparison.pdf}
 \caption{Zero-shot Mendelian development benchmark comparison. Entries report AUPRC (\%);
 Macro Avg is the unweighted mean across variant classes. Marin DNA and Evo 2 use
-the negative strand-averaged LLR, GPN-Star uses the negative calibrated LLR,
-and AlphaGenome uses the maximum L2
-reference/alternate prediction score.}\label{fig:benchmarks}
+the negative strand-averaged LLR and GPN-Star uses the negative calibrated LLR.}\label{fig:benchmarks}
 \end{figure}
 
 \begin{figure}

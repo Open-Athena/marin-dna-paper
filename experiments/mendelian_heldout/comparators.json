@@ -3,5 +3,15 @@
     "uri": "https://gist.githubusercontent.com/gonzalobenegas/db282f89aa00244fbb7437dce0f069ef/raw/02484d50d9bfd80337e313652b26f98a9362b6b1/bolinas_mendelian_traits_GPN-Star-M.parquet",
     "bytes": 415425,
     "sha256": "4797ae8203d0b280d10d34ce5e71324c3298df6a90afad1e051525745ba9fa06"
+  },
+  "AlphaGenome": {
+    "uri": "s3://oa-bolinas/analysis/paper-issue-22/mendelian_traits/test/run/alphagenome1-20261130/b18e2f73b1112b391a69ca710d0bf17b08bd967d5bed0f7b2aa06ac62bfb9968/scores.parquet",
+    "bytes": 321794093,
+    "sha256": "b18e2f73b1112b391a69ca710d0bf17b08bd967d5bed0f7b2aa06ac62bfb9968",
+    "parity": {
+      "uri": "s3://oa-bolinas/analysis/paper-issue-22/mendelian_traits/test/run/alphagenome1-20261130/100686aa4485e2d13872adc7355d1f88e2c546bc921e372872474c06d5acc3ba/parity.json",
+      "bytes": 400053,
+      "sha256": "100686aa4485e2d13872adc7355d1f88e2c546bc921e372872474c06d5acc3ba"
+    }
   }
 }

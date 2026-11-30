@@ -1,5 +1,6 @@
 """Explicit AlphaGenome 1 API acquisition for the reserved Mendelian comparison."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import fcntl
 import hashlib
 from importlib.metadata import version
@@ -71,7 +72,7 @@ def save_json(path, data):
     tmp.replace(path)
 
 
-def acquire(rows, work, identity, score, tracks=None):
+def acquire(rows, work, identity, score, tracks=None, *, map_scores=map):
     """Caller holds the work directory lock. Atomic batches survive interruptions."""
     state = work / "config.json"
     if state.exists() and json.loads(state.read_text()) != identity:
@@ -89,8 +90,7 @@ def acquire(rows, work, identity, score, tracks=None):
         path = work / f"batch-{start:05}.parquet"
         if not path.exists():
             values = []
-            for row in keys.itertuples():
-                scores, observed = score(row)
+            for scores, observed in map_scores(score, keys.itertuples()):
                 if tracks is None:
                     tracks = observed
                 if tracks != observed:
@@ -129,10 +129,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="mode", required=True)
     parity = sub.add_parser("parity")
-    parity.add_argument("--reference", type=Path, required=True, help="Historical development per_track_l2 parquet")
+    parity.add_argument("--reference", type=Path, required=True, help="Per-track predictions from an independently identified development reference")
     test = sub.add_parser("test")
     test.add_argument("--parity", type=Path, required=True, help="Successful development parity receipt")
     for cmd in (parity, test):
+        cmd.add_argument("--workers", type=int, choices=range(1, 5), default=1)
         cmd.add_argument("--release", type=Path, required=True)
         cmd.add_argument("--work", type=Path, required=True)
     args = parser.parse_args()
@@ -157,7 +158,8 @@ def main():
     args.work.mkdir(parents=True, exist_ok=True)
     with (args.work / "run.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        result, tracks = acquire(rows, args.work, identity, client_scorer(), tracks)
+        with ThreadPoolExecutor(max_workers=args.workers) as executor:
+            result, tracks = acquire(rows, args.work, identity, client_scorer(), tracks, map_scores=executor.map)
         if dev:
             verify_development(result, ref, tracks)
             save_json(args.work / "parity.json", dict(identity, tracks=tracks))
