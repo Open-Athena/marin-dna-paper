@@ -1615,10 +1615,10 @@ def plot_missense(report_path: Path) -> Figure:
 
 # Throughput
 
-_HEADLINE_COLORS = {"marin_dna": "#236759", "evo2": "#52677b"}
+_HEADLINE_COLORS = {"marin_dna": "#236759", "evo2": "#52677b", "GPN-Star-M": "#937436", "AlphaGenome": "#94647d"}
 
 
-def plot_throughput(heldout, accuracy, rates) -> Figure:
+def plot_throughput(heldout, accuracy, rates, comparators) -> Figure:
     """Reserved-test Mendelian accuracy and H100-normalized scoring throughput."""
     fig = plt.figure(figsize=(5.0, 6.4))
     grid = fig.add_gridspec(2, 2, height_ratios=(1, 1.65),
@@ -1630,27 +1630,31 @@ def plot_throughput(heldout, accuracy, rates) -> Figure:
     timing = rates.merge(accuracy, on="configuration", validate="one_to_one")
     assert len(timing) == len(accuracy) == len(rates) == 5
     timed = timing.set_index("configuration")
+    extra = comparators.loc[(comparators["subset"] == MACRO_SUBSET) & (comparators["split"] == "test")].set_index("model")
+    assert extra.index.is_unique and set(extra.index) == set(comparators["model"])
     small_evo = ["Evo 2 7B", "Evo 2 1B base"]
     models = ["Marin DNA 1B", "Evo 2 40B"]
     for col, (readout, title) in enumerate([("minus_llr_avg", "Zero-shot"), ("probe_score", "Linear probe")]):
         ax = fig.add_subplot(grid[0, col])
-        labels = models + small_evo if col == 0 else models
+        labels = models + small_evo + list(extra.index) if col == 0 else models
         for x, label in enumerate(labels):
-            if label in small_evo:
+            if label in extra.index:
+                value, se = extra.loc[label, ["value", "se"]]
+            elif label in small_evo:
                 value, se = timed.loc[label, ["zero_shot_macro_auprc", "se"]]
             else:
                 key = "marin" if label == "Marin DNA 1B" else "evo2_40b"
                 value, se = test.loc[readout, [key, key + "_se"]]
             value, se = 100 * value, 100 * se
             family = "marin_dna" if label == "Marin DNA 1B" else "evo2"
-            ax.bar(x, value, width=.75, color=_HEADLINE_COLORS[family],
+            ax.bar(x, value, width=.75, color=_HEADLINE_COLORS[label if label in extra.index else family],
                    edgecolor=TEXT_COLOR, linewidth=.5, yerr=se,
                    error_kw={"ecolor": TEXT_COLOR, "elinewidth": .8, "capsize": 0})
             ax.annotate(f"{value:.1f}", (x, value + se), xytext=(0, 2),
                         textcoords="offset points", ha="center", fontsize=8)
         ax.set_title(title, fontsize=10)
         ax.set_xlim(-.5, len(labels) - .5)
-        ax.set_xticks(range(len(labels)), labels,
+        ax.set_xticks(range(len(labels)), ["GPN-Star (M)" if label == "GPN-Star-M" else label for label in labels],
                       rotation=45, ha="right", rotation_mode="anchor", fontsize=8)
         ax.set_ylim(0, 65)
         ax.set_yticks([0, 20, 40, 60])
@@ -2956,6 +2960,7 @@ def vep_performance_vs_throughput(output_dir: Path) -> None:
             local_data.load_plot_csv("mendelian_test_comparison"),
             local_data.load_plot_csv("h100_test_accuracy"),
             local_data.load_plot_csv("h100_scoring_rates"),
+            local_data.load_plot_csv("heldout_comparators"),
         ),
     )
 

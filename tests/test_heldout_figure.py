@@ -15,7 +15,11 @@ class HeldoutFigureTests(unittest.TestCase):
         paired = load_plot_csv("mendelian_test_comparison")
         measured = load_plot_csv("h100_test_accuracy")
         rates = load_plot_csv("h100_scoring_rates")
-        figure = plot_throughput(paired, measured, rates)
+        extras = load_plot_csv("heldout_comparators")
+        gpn = extras.query("model == 'GPN-Star-M' and subset == '_macro_avg_'").iloc[0]
+        self.assertEqual((gpn.n, gpn.n_positives), (9480, 948))
+        np.testing.assert_allclose([gpn.value, gpn.se], [.45367686068443486, .018682547588979127])
+        figure = plot_throughput(paired, measured, rates, extras)
         self.addCleanup(plt.close, figure)
         zero, probe, throughput = figure.axes
         macro = paired.query("split == 'test' and subset == '_macro_avg_'").set_index("readout")
@@ -24,6 +28,7 @@ class HeldoutFigureTests(unittest.TestCase):
             expected = list(macro.loc[readout, ["marin", "evo2_40b"]])
             if axis is zero:
                 expected.extend(accuracy[["Evo 2 7B", "Evo 2 1B base"]])
+                expected.extend(extras.query("split == 'test' and subset == '_macro_avg_'").value)
             np.testing.assert_allclose([bar.get_height() for bar in axis.patches], np.array(expected) * 100)
         points = np.concatenate([artist.get_offsets() for artist in throughput.collections])
         expected = [(r.variants_per_worker_hour / r.gpus_per_worker, 100 * accuracy[r.configuration])

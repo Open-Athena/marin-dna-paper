@@ -124,3 +124,4 @@ make reproduce-vep_performance_vs_throughput    # From both models' scores and f
 For the first download of the hardware or held-out inputs, set `FIGURE_FETCH=1`, `AWS_PROFILE` and `CW_PROFILE` (CoreWeave object storage). The cache lives in `plot_data/remote/paper-experiments/`. Ordinary figure rendering still needs only the committed CSVs. Use `uv run --project experiments --locked python -m experiments.reproduce --help` for alternate cache or output directories.
 
 The [experiment guide](experiments/README.md) covers each analysis, the original run records, and the paper-owned Iris commands for repeating GPU measurements.
+The [zero-shot comparator protocol](experiments/mendelian_heldout/README.md#reserved-test-zero-shot-comparators) covers GPN-Star-M reproduction and AlphaGenome acquisition.
