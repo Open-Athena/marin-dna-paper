@@ -272,7 +272,20 @@ Evo~2 40B scored higher than Marin DNA for splicing with both readouts
 The largest probe difference favoring Marin DNA was in ncRNA exons
 (56.2\% versus 23.4\%, Supplementary Figures~\ref{fig:benchmarks}
 and~\ref{fig:benchmark-probes}).
-
+\item Close by connecting the savings in training compute (approximately
+1,980-fold for the final model relative to Evo~2 40B) and inference cost
+to the practical question of reproducing predictions on a newer GPU.
+Using the standard compiled BF16 Transformer workflow on an RTX PRO 6000
+Blackwell, Marin DNA achieved pooled BRCA1 AUPRC of 0.38831 across 2,751
+variants, close to the archived 0.38840. For the original Evo~2 40B
+checkpoint, two H100s reproduced the GH200 scores exactly on eight
+Mendelian controls. A GB200 completed scoring but changed the sign of
+four scores (Spearman $\rho=0.524$ versus GH200). Use these cases to
+illustrate the value of a reusable inference workflow and of checking
+biological outputs after changing hardware. The Marin comparison measures
+agreement in AUPRC. Paired Hopper and Blackwell scores are still needed
+to establish agreement for individual variants (Supplementary
+Table~\ref{tab:hardware-portability}).
 \end{itemize}
 
 \subsection{Balancing and broadening training data improves variant prediction}
@@ -2061,6 +2074,94 @@ The BF16-minus-FP8 difference in chromosome-weighted macro-AUPRC was
 0.006013 (paired 95\% interval $[0.001996,0.010877]$). Its upper bound
 exceeded the 0.01 tolerance, so compatibility of the existing probes
 with FP8 embeddings remains unresolved~\citep{marindna430,marindna430code}.
+
+\subsection{Hardware portability and numerical robustness}\label{supp:portability}
+
+We compared the original Arc \texttt{evo2\_40b} checkpoint (revision
+\texttt{d529aa57}) on one CoreWeave GB200 and on two CoreWeave H100
+80~GB GPUs sharing one model. The reference was a previous single-GH200
+run. We took the first eight variants of the Mendelian development
+partition and verified both strand windows against GRCh38. Both new runs
+used the same weights, scorer, 8,192-base context, batch size of one and
+native FP8 input projections. The NVIDIA PyTorch 25.04 images used
+CUDA 12.9, Evo~2 0.6.0 and Vortex 1.1.0. Both runs produced scores
+and mean-pooled final-layer embeddings for both alleles. Every H100 scalar and embedding
+element matched the GH200 archive. The GB200 produced finite outputs
+but failed all four numerical checks on LLR differences, correlation,
+embedding similarity and frozen-probe probabilities
+(Table~\ref{tab:hardware-portability}). All eight variants
+were controls, so this panel cannot measure discrimination between
+damaging and neutral variants. The Arm GB200 and x86-64 H100 hosts also
+differed in library builds and model sharding. The
+\href{https://github.com/Open-Athena/marin-dna-paper/tree/4f8421534e0afbd82ed608425c6d4264397daa55/experiments/evo2_hardware}{reproduction instructions}
+link the weight and container digests, run environments and per-variant
+outputs, and rebuild the comparison from the archived scores and probes.
+
+\begin{table}[t]
+\centering
+\caption{Variant scoring on Blackwell GPUs. For Evo~2, each column
+compares the same eight variants with the GH200 reference. Scores are
+negative strand-averaged log-likelihood ratios (LLRs). For Marin DNA,
+entries are zero-shot AUPRCs on the same BRCA1 development variants.
+The GPU used for the archived BRCA1 reference is unverified.}
+\label{tab:hardware-portability}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Evo~2 40B} & $2\times$ H100 & GB200 \\
+\midrule
+Maximum absolute LLR difference & 0 & 7.893 \\
+Pearson correlation & 1 & 0.538 \\
+Spearman rank correlation & 1 & 0.524 \\
+Scores changing sign & 0/8 & 4/8 \\
+Minimum allele embedding cosine & 1.000 & 0.778 \\
+Maximum probe probability difference & 0 & 0.292 \\
+\midrule
+\textbf{Marin DNA 1B} & Archive & RTX PRO 6000 \\
+\midrule
+BRCA1 pooled ($n=2{,}751$) & 0.38840 & 0.38831 \\
+Missense ($n=2{,}010$) & 0.40346 & 0.40348 \\
+Splicing ($n=741$) & 0.30782 & 0.30723 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For Marin DNA, a saved notebook session on one RTX PRO 6000 Blackwell
+Server Edition records the complete BRCA1 saturation genome editing
+development set (598 positives). It used the Hugging Face Transformers
+checkpoint \texttt{marin-dna-exp135-m5.1} at \texttt{c0676b20},
+dataset \texttt{evals\_sge} at \texttt{225d3d1e}, and PyTorch
+2.13.0 with CUDA 13.0. Compiled BF16 inference scored 255 bases plus
+BOS on both strands at batch size 128 and returned both allele
+embeddings. We checked the notebook's reference AUPRCs against the
+\href{https://s3.console.aws.amazon.com/s3/object/oa-bolinas?prefix=snakemake/analysis/evals_v2/results/metrics/mix-v0.9-p1B-i24-exp135-m5.1-step-59158/sge.parquet}{archived BRCA1 metrics}
+for the negative strand-averaged LLR. The largest absolute difference
+from the RTX results was 0.00059 AUPRC, for splicing. The
+\href{https://github.com/Open-Athena/marin-dna/tree/7f5a000921f0fd25f84f5a5ebbb4815ecdf2a788/examples}{notebook and saved session}
+provide the scoring code, immutable input revisions and recorded outputs.
+A direct test of Marin DNA across generations would require paired
+per-variant outputs from Hopper and Blackwell on the same labeled cohort.
+Neither portability experiment recorded matched steady-state throughput
+on both generations. The Hopper timing workloads are described in
+Supplementary Section~\nameref{supp:inference}.
+
+Independent results help interpret the Evo~2 discrepancy. Arc specifies
+Hopper FP8 for the original 1B base, 20B and both 40B releases, and
+supports BF16 for the 7B releases~\citep{evo2requirements}. A contributor
+running Arc's generation test on a DGX B200 reported 33.05\% matching
+nucleotides for 1B base and 23.95\% for 40B, below the respective
+test expectations of 68.0\% and 91.15\%. The 7B passed at 89.45\%
+\citep{evo2b200generation}. NVIDIA measured mean negative log-likelihood
+of 0.922 for the original 40B on H200 and 1.789 on B300. Changing
+only the FP8 accumulation setting on H200 raised it to 1.791
+\citep{bionemoevo2}. In a separate BRCA1 classification experiment,
+\citet{ding2026evo2} measured 40B AUROC of 0.868 on H100 and 0.434
+on an RTX 5070 Ti. Emulating H100 arithmetic at the first FP8 input
+projection restored AUROC to 0.869 with the same weights. These results
+are consistent with sensitivity to FP8 accumulation in the original
+checkpoint. NVIDIA has since released fine-tuned 1B and 40B checkpoints
+with Blackwell support~\citep{bionemoevo2}. Our GB200 experiment tested
+only the original 40B.
 
 % Supplementary numbering uses distinct PDF anchors.
 \setcounter{figure}{0}
