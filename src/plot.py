@@ -1619,43 +1619,54 @@ def plot_missense(report_path: Path) -> Figure:
 _HEADLINE_COLORS = {"marin_dna": "#236759", "evo2": "#52677b", "GPN-Star-M": "#937436", "AlphaGenome": "#94647d"}
 
 
-def plot_throughput(heldout, accuracy, rates, comparators) -> Figure:
+TEST_MODEL_FAMILY = {
+    "Marin DNA 1B": "marin_dna",
+    "Evo 2 40B": "evo2",
+    "Evo 2 7B": "evo2",
+    "Evo 2 1B base": "evo2",
+    "GPN-Star-M": "GPN-Star-M",
+    "AlphaGenome": "AlphaGenome",
+}
+TEST_DISPLAY = {"GPN-Star-M": "GPN-Star (M)", "AlphaGenome": "AlphaGenome 1"}
+
+
+def reserved_readout_rows(summary, readout):
+    if not summary.split.eq("test").all():
+        raise ValueError("Expected the reserved test summary")
+    rows = summary[summary.readout == readout]
+    models = list(TEST_MODEL_FAMILY) if readout == "minus_llr_avg" else ["Marin DNA 1B", "Evo 2 40B"]
+    expected = pd.MultiIndex.from_product([models, [MACRO_SUBSET, *SUBSET_ORDER]],
+                                          names=["model", "subset"])
+    rows = rows.set_index(["model", "subset"])
+    if not rows.index.sort_values().equals(expected.sort_values()):
+        raise ValueError("Incomplete or unexpected reserved-test class or model")
+    return rows.loc[expected]
+
+
+def plot_throughput(summary, accuracy, rates) -> Figure:
     """Reserved-test Mendelian accuracy and H100-normalized scoring throughput."""
     fig = plt.figure(figsize=(5.0, 6.4))
     grid = fig.add_gridspec(2, 2, height_ratios=(1, 1.65),
                             left=.14, right=.97, top=.92, bottom=.18,
                             hspace=.95, wspace=.30, width_ratios=(6, 4))
-    test = heldout.loc[(heldout["split"] == "test") & (heldout["subset"] == MACRO_SUBSET)].set_index("readout")
-    assert test.index.is_unique and set(test.index) == {"minus_llr_avg", "probe_score"}
     assert accuracy["split"].eq("test").all() and accuracy["n"].eq(9480).all()
     timing = rates.merge(accuracy, on="configuration", validate="one_to_one")
     assert len(timing) == len(accuracy) == len(rates) == 5
     timed = timing.set_index("configuration")
-    extra = comparators.loc[(comparators["subset"] == MACRO_SUBSET) & (comparators["split"] == "test")].set_index("model")
-    assert extra.index.is_unique and set(extra.index) == set(comparators["model"])
-    small_evo = ["Evo 2 7B", "Evo 2 1B base"]
-    models = ["Marin DNA 1B", "Evo 2 40B"]
     for col, (readout, title) in enumerate([("minus_llr_avg", "Zero-shot"), ("probe_score", "Linear probe")]):
         ax = fig.add_subplot(grid[0, col])
-        labels = models + small_evo + list(extra.index) if col == 0 else models
-        for x, label in enumerate(labels):
-            if label in extra.index:
-                value, se = extra.loc[label, ["value", "se"]]
-            elif label in small_evo:
-                value, se = timed.loc[label, ["zero_shot_macro_auprc", "se"]]
-            else:
-                key = "marin" if label == "Marin DNA 1B" else "evo2_40b"
-                value, se = test.loc[readout, [key, key + "_se"]]
-            value, se = 100 * value, 100 * se
-            family = "marin_dna" if label == "Marin DNA 1B" else "evo2"
-            ax.bar(x, value, width=.75, color=_HEADLINE_COLORS[label if label in extra.index else family],
+        macro = reserved_readout_rows(summary, readout).xs(MACRO_SUBSET, level="subset")
+        labels = macro.index
+        for x, (label, row) in enumerate(macro.iterrows()):
+            value, se = 100 * row.value, 100 * row.se
+            ax.bar(x, value, width=.75, color=_HEADLINE_COLORS[TEST_MODEL_FAMILY[label]],
                    edgecolor=TEXT_COLOR, linewidth=.5, yerr=se,
                    error_kw={"ecolor": TEXT_COLOR, "elinewidth": .8, "capsize": 0})
             ax.annotate(f"{value:.1f}", (x, value + se), xytext=(0, 2),
                         textcoords="offset points", ha="center", fontsize=8)
         ax.set_title(title, fontsize=10)
         ax.set_xlim(-.5, len(labels) - .5)
-        ax.set_xticks(range(len(labels)), [{"GPN-Star-M": "GPN-Star (M)", "AlphaGenome": "AlphaGenome 1"}.get(label, label) for label in labels],
+        ax.set_xticks(range(len(labels)), [TEST_DISPLAY.get(label, label) for label in labels],
                       rotation=45, ha="right", rotation_mode="anchor", fontsize=8)
         ax.set_ylim(0, 65)
         ax.set_yticks([0, 20, 40, 60])
@@ -2070,22 +2081,14 @@ def _table_for_displays(
     return table
 
 
-def plot_mendelian_zero_shot_comparison() -> Figure:
-    """Render the six canonical-protocol zero-shot headline rows."""
-    rows = local_data.load_plot_polars("mendelian_zero_shot_comparison")
-    return render_heatmap(
-        _table_for_displays(rows, ZERO_SHOT_DISPLAYS),
+def plot_mendelian_heatmap(readout) -> Figure:
+    rows = reserved_readout_rows(local_data.load_plot_csv("mendelian_test_summary"), readout)
+    table = rows.value.unstack("subset") * 100
+    table.index = pd.MultiIndex.from_tuples(
+        [(TEST_DISPLAY.get(model, model), TEST_MODEL_FAMILY[model]) for model in table.index],
+        names=["method_display", "family"],
     )
-
-
-def plot_mendelian_probe_comparison() -> Figure:
-    """Render only the four probe rows that overlap the zero-shot panel."""
-    return render_heatmap(
-        _table_for_displays(
-            local_data.load_plot_polars("mendelian_probe_comparison"),
-            PROBE_DISPLAYS,
-        ),
-    )
+    return render_heatmap(table)
 
 
 # Specialist
@@ -2957,10 +2960,9 @@ def vep_performance_vs_throughput(output_dir: Path) -> None:
         output_dir,
         "vep_performance_vs_throughput",
         lambda _: plot_throughput(
-            local_data.load_plot_csv("mendelian_test_comparison"),
+            local_data.load_plot_csv("mendelian_test_summary"),
             local_data.load_plot_csv("h100_test_accuracy"),
             local_data.load_plot_csv("h100_scoring_rates"),
-            local_data.load_plot_csv("heldout_comparators"),
         ),
     )
 
@@ -3011,7 +3013,7 @@ def mendelian_zero_shot_comparison(output_dir: Path) -> None:
     render(
         output_dir,
         "mendelian_zero_shot_comparison",
-        lambda _: plot_mendelian_zero_shot_comparison(),
+        lambda _: plot_mendelian_heatmap("minus_llr_avg"),
     )
 
 
@@ -3022,7 +3024,7 @@ def mendelian_probe_comparison(output_dir: Path) -> None:
     render(
         output_dir,
         "mendelian_probe_comparison",
-        lambda _: plot_mendelian_probe_comparison(),
+        lambda _: plot_mendelian_heatmap("probe_score"),
     )
 
 

@@ -35,6 +35,21 @@
       "uri": "s3://oa-bolinas/snakemake/analysis/evals_v2/results/probe/mix-v0.9-p1B-i24-exp135-m5.1-step-59158/mendelian_traits.joblib",
       "sha256": "6693ef8c8126ca4182c2b61d6e1ef001f2ae51ac2eb04c5b19b4961fa4cb0cc5",
       "bytes": 867065
+    },
+    "train.parquet": {
+      "uri": "https://huggingface.co/datasets/bolinas-dna/evals_mendelian_traits/resolve/4aed58e50c5dea0b878a665007af2ef9e5108e9f/train.parquet",
+      "sha256": "919abf532debd9f5e339b94cd4eef9868cbfa92dbe4fc57a0b1398da481f469f",
+      "bytes": 1071404
+    },
+    "evo_train_scores.parquet": {
+      "uri": "s3://oa-bolinas/analysis/evo2_embeddings/mendelian_traits/scores/evo2_40b_train.parquet",
+      "sha256": "f6898689fe792b1647f6d63cba9e15edfd79b00bdaf461910ce0849510dcf645",
+      "bytes": 1060830393
+    },
+    "marin_train_scores.parquet": {
+      "uri": "s3://oa-bolinas/snakemake/analysis/evals_v2/results/scores/mix-v0.9-p1B-i24-exp135-m5.1-step-59158/mendelian_traits.parquet",
+      "sha256": "2145a2791164a76329a59387ee7dbe35bfbfc1420bc6a4a7f47105053e027701",
+      "bytes": 125653158
     }
   },
   "results": {

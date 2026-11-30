@@ -16,13 +16,13 @@ CSV_vep_by_sequence_likelihood := plot_data/vep_by_sequence_likelihood.csv
 CSV_missense_readout_scaling := plot_data/missense_readout_scaling.csv plot_data/sequence_loss_scaling_results.csv plot_data/vep_by_model_size.csv
 CSV_mixture_zero_shot_trajectories := plot_data/mixture_zero_shot_trajectories.csv
 CSV_mixture_probe_trajectories := plot_data/mixture_probe_trajectories.csv
-CSV_mendelian_zero_shot_comparison := plot_data/mendelian_zero_shot_comparison.csv
-CSV_mendelian_probe_comparison := plot_data/mendelian_probe_comparison.csv
+CSV_mendelian_zero_shot_comparison := plot_data/mendelian_test_summary.csv
+CSV_mendelian_probe_comparison := plot_data/mendelian_test_summary.csv
 CSV_region_specialist_performance := plot_data/region_specialist_performance.csv
 CSV_hyperparameter_transfer := plot_data/hyperparameter_transfer.csv
 CSV_regional_hyperparameter_transfer := plot_data/regional_hyperparameter_transfer.csv
 CSV_sequence_loss_scaling := plot_data/sequence_loss_scaling_results.csv plot_data/sequence_loss_scaling_history.csv
-CSV_vep_performance_vs_throughput := plot_data/heldout_comparators.csv plot_data/mendelian_test_comparison.csv plot_data/h100_test_accuracy.csv plot_data/h100_scoring_rates.csv
+CSV_vep_performance_vs_throughput := plot_data/mendelian_test_summary.csv plot_data/h100_test_accuracy.csv plot_data/h100_scoring_rates.csv
 CSV_training_dataset_provenance := data/dataset_provenance/training_datasets.csv data/dataset_provenance/training_dataset_provenance.svg.in
 CSV_dataset_timetree := plot_data/dataset_timetree.csv
 
@@ -41,7 +41,7 @@ fetch-sweeps:
 EXPERIMENT := uv run --project experiments --locked python -m experiments.reproduce
 .PHONY: reproduce-vep_performance_vs_throughput reproduce-evo2_hardware reproduce-h100_scoring_rates
 reproduce-vep_performance_vs_throughput: data-vep_performance_vs_throughput
-	$(MAKE) figure-vep_performance_vs_throughput
+	$(MAKE) figure-vep_performance_vs_throughput figure-mendelian_zero_shot_comparison figure-mendelian_probe_comparison
 reproduce-evo2_hardware:
 	$(EXPERIMENT) hardware $(if $(filter 1,$(FIGURE_FETCH)),--fetch)
 reproduce-h100_scoring_rates:

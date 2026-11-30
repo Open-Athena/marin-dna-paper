@@ -54,6 +54,27 @@ def pooled_results(
     return point, bootstrap
 
 
+def pooled_summary(eligible, models):
+    """Bootstrap intact matched groups within each class, then average each draw."""
+    rng = np.random.default_rng(0)
+    records, points, samples = [], [], []
+
+    def record(subset, rows, point, sample):
+        errors = sample.std(axis=0, ddof=1)
+        for model, value, se in zip(models, point, errors, strict=True):
+            records.append(dict(model=model, subset=subset, n=len(rows),
+                                n_positives=int(rows.label.sum()), value=value, se=se, split="test"))
+
+    for subset in HEADLINE:
+        rows = eligible[eligible.subset == subset]
+        point, sample = pooled_results(rows, rows[models].to_numpy(), rng, 1000)
+        record(subset, rows, point, sample)
+        points.append(point)
+        samples.append(sample)
+    record(MACRO_AVG_SUBSET, eligible, np.mean(points, axis=0), np.mean(samples, axis=0))
+    return pd.DataFrame(records)
+
+
 def chromosome_results(
     rows: pd.DataFrame, scores: np.ndarray, chromosomes: pd.Index, draws: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray]:

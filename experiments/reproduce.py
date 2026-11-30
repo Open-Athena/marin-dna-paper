@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import joblib
+import pandas as pd
 from threadpoolctl import threadpool_limits
 
 from experiments.artifacts import cached
@@ -12,8 +14,9 @@ from experiments.mendelian_heldout.comparators import export_comparators
 from experiments.evo2_hardware.export_scores import export_scores
 from experiments.h100_scoring_rates.export_rates import export_rates
 from experiments.mendelian_heldout.h100_accuracy import export_accuracy
-from experiments.mendelian_heldout.mendelian_holdout import apply_probes
+from experiments.mendelian_heldout.mendelian_holdout import IDENTITY, apply_probes
 from experiments.mendelian_heldout.mendelian_holdout_metrics import paired_comparison
+from experiments.mendelian_heldout.verification import check_annotations, check_predictions, check_training
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -22,30 +25,51 @@ HELDOUT = HERE / "mendelian_heldout"
 
 
 def throughput(cache, stage, fetch):
-    inputs = json.loads((HELDOUT / "sources.json").read_text())["inputs"]
+    manifest = json.loads((HELDOUT / "sources.json").read_text())
+    inputs = manifest["inputs"]
     timing = json.loads((TIMING / "sources.json").read_text())
     release = cached(cache / "test.parquet", inputs["test.parquet"], fetch)
+    development = cached(cache / "train.parquet", inputs["train.parquet"], fetch)
+    train = pd.read_parquet(development, columns=[*IDENTITY, "label", "match_group"])
+    annotations = pd.read_parquet(release, columns=[*IDENTITY, "label", "match_group"])
     # The Evo 40B run supplies both its timed scores and the embeddings for the frozen probes.
     for model in ("evo40b", "evo1b", "evo7b"):
         spec = timing["runs"][model]["scores"]
-        cached(cache / model / Path(spec["uri"]).name, spec, fetch)
+        path = cached(cache / model / Path(spec["uri"]).name, spec, fetch)
+        check_annotations(annotations, path)
     for segment, files in timing["paired_control"]["segments"].items():
-        cached(cache / "paired" / segment / "scores.parquet", files["scores.parquet"], fetch)
+        path = cached(cache / "paired" / segment / "scores.parquet", files["scores.parquet"], fetch)
+        check_annotations(annotations, path, label="target")
 
     evo_scores = cache / "evo40b" / Path(inputs["evo_scores.parquet"]["uri"]).name
     marin_scores = cached(cache / "marin_scores.parquet", inputs["marin_scores.parquet"], fetch)
+    check_annotations(annotations, marin_scores)
     predictions = {}
     for model, scores, probe in [
         ("marin", marin_scores, "marin_development.joblib"),
         ("evo2_40b", evo_scores, "evo_development.joblib"),
     ]:
         classifiers = cached(cache / probe, inputs[probe], fetch)
+        train_name = probe.replace("_development.joblib", "_train_scores.parquet")
+        train_scores = cached(cache / train_name, inputs[train_name], fetch)
+        check_training(train, annotations, joblib.load(classifiers), train_scores)
         predictions[model] = apply_probes(release, scores, classifiers, model)
 
+        name = "marin_predictions.parquet" if model == "marin" else "evo2_test_predictions.parquet"
+        spec = inputs[name] if model == "marin" else manifest["results"][name]
+        check_predictions(predictions[model], cached(cache / name, spec, fetch))
+
     comparison = stage / "mendelian_test_comparison.csv"
-    paired_comparison(release, predictions).to_csv(comparison, index=False)
-    export_comparators(release, cache, stage / "heldout_comparators.csv", fetch)
-    export_accuracy(release, cache, comparison, stage / "h100_test_accuracy.csv")
+    paired = paired_comparison(release, predictions)
+    paired.to_csv(comparison, index=False)
+    extras = export_comparators(release, cache, stage / "heldout_comparators.csv", fetch)
+    small_evo = export_accuracy(release, cache, comparison, stage / "h100_test_accuracy.csv")
+    rows = []
+    for key, model in [("marin", "Marin DNA 1B"), ("evo2_40b", "Evo 2 40B")]:
+        rows.append(paired.assign(model=model, value=paired[key], se=paired[key + "_se"]))
+    rows.extend(table.assign(readout="minus_llr_avg") for table in [small_evo, extras])
+    columns = ["split", "model", "readout", "subset", "n", "n_positives", "value", "se"]
+    pd.concat(rows)[columns].to_csv(stage / "mendelian_test_summary.csv", index=False)
     export_rates(stage / "h100_scoring_rates.csv")
 
 

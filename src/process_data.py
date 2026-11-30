@@ -980,8 +980,8 @@ RECIPES = {
     },
     "mixture_zero_shot_trajectories": lambda: {"mixture_zero_shot_trajectories": prepare_trajectories("llr")},
     "mixture_probe_trajectories": lambda: {"mixture_probe_trajectories": prepare_trajectories("probe")},
-    "mendelian_zero_shot_comparison": lambda: {"mendelian_zero_shot_comparison": prepare_zero_shot_comparison()},
-    "mendelian_probe_comparison": lambda: {"mendelian_probe_comparison": prepare_probe_comparison()},
+    "development_mendelian_zero_shot_comparison": lambda: {"mendelian_zero_shot_comparison": prepare_zero_shot_comparison()},
+    "development_mendelian_probe_comparison": lambda: {"mendelian_probe_comparison": prepare_probe_comparison()},
     "region_specialist_performance": lambda: {"region_specialist_performance": prepare_specialists()},
     "hyperparameter_transfer": lambda: {"hyperparameter_transfer": local_data.load_transfer()},
     "regional_hyperparameter_transfer": lambda: {"regional_hyperparameter_transfer": local_data.load_transfer()},
@@ -993,9 +993,13 @@ RECIPES = {
 }
 
 
+TEST_FIGURES = ("vep_performance_vs_throughput", "mendelian_zero_shot_comparison",
+                "mendelian_probe_comparison")
+
+
 def export(name: str, output_dir: Path) -> None:
     """Validate a complete figure's data before replacing any of its exports."""
-    if name == "vep_performance_vs_throughput":
+    if name in TEST_FIGURES:
         root = local_data.ROOT.parent
         cmd = ["uv", "run", "--project", "experiments", "--locked", "python", "-m",
                "experiments.reproduce", "throughput", "--output-dir", str(output_dir.resolve())]
@@ -1045,7 +1049,7 @@ def _register(name):
         export(name, output_dir)
 
 
-DATA_COMMANDS = (*RECIPES, "vep_performance_vs_throughput")
+DATA_COMMANDS = (*RECIPES, *TEST_FIGURES)
 
 
 for _name in DATA_COMMANDS:
@@ -1056,7 +1060,7 @@ for _name in DATA_COMMANDS:
 @click.pass_obj
 def all_data(output_dir: Path) -> None:
     """Prepare every data-driven figure, reusing shared source calculations."""
-    for name in DATA_COMMANDS:
+    for name in (*RECIPES, TEST_FIGURES[0]):
         export(name, output_dir)
 
 

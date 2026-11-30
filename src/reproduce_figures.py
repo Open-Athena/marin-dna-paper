@@ -4,6 +4,7 @@ import csv
 import os
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +17,7 @@ PAPER = local_data.ROOT.parent
 SOURCES = PAPER / "data/figure_reproduction"
 FIGURES = {
     "1": ["multispecies_training_sequences", "next_base_prediction", "variant_scoring_workflow"],
+    "2": ["vep_performance_vs_throughput"],
     "3": ["upstream_coding_mixture_balance"],
     "4": ["missense_readout_scaling"],
     "5": ["training_dataset_provenance"],
@@ -137,6 +139,8 @@ def reproduce(figures, output, refit=False):
         restore_sweeps(output / "sweeps")
     if refit:
         refit_probes(figures, output / "refitted")
+    if figures.intersection({"2", "S2", "S3"}):
+        process_data.export("vep_performance_vs_throughput", tables)
     process_data.REBUILD_PREDICTIONS = True
     env = {**os.environ, "FIGURE_TABLE_DIR": str(tables), "FIGURE_FETCH": "0"}
     for number, names in FIGURES.items():
@@ -166,16 +170,19 @@ def main():
     p.add_argument("action", choices=["fetch", "build"])
     p.add_argument("figures", nargs="+", choices=[*FIGURES, "all"])
     p.add_argument("--refit-probes", action="store_true",
-                   help="Use the original nested chromosome CV on embeddings for S3/S5")
+                   help="Use the original nested chromosome CV on embeddings for S5")
     p.add_argument("--output", type=Path, help="Empty output directory for build")
     args = p.parse_args()
     figures = set(FIGURES if "all" in args.figures else args.figures)
     local_data.FETCH = args.action == "fetch"
     os.environ.pop("FIGURE_FETCH", None)
-    if args.refit_probes and not figures.intersection({"S3", "S5"}):
-        p.error("--refit-probes requires S3 or S5")
+    if args.refit_probes and "S5" not in figures:
+        p.error("--refit-probes requires S5")
     verify_inputs(figures, args.refit_probes)
     if args.action == "fetch":
+        if figures.intersection({"2", "S2", "S3"}):
+            with TemporaryDirectory() as tmp:
+                process_data.export("vep_performance_vs_throughput", Path(tmp))
         print("All selected input hashes verified.")
     if args.action == "build":
         if not args.output:

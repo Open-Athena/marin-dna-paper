@@ -13,12 +13,12 @@ from experiments.mendelian_heldout.mendelian_holdout import (
     TEST_SHA256,
     check_digest,
 )
-from experiments.mendelian_heldout.mendelian_holdout_metrics import pooled_results
+from experiments.mendelian_heldout.mendelian_holdout_metrics import pooled_summary
 
 HERE = Path(__file__).resolve().parent
 
 
-def export_accuracy(release: Path, archive: Path, comparison_path: Path, output: Path) -> None:
+def export_accuracy(release: Path, archive: Path, comparison_path: Path, output: Path) -> pd.DataFrame:
     check_digest(release, TEST_SHA256)
     frame = pd.read_parquet(release, columns=[*IDENTITY, "label", "match_group"]).set_index(IDENTITY)
     sources = json.loads((HERE.parent / "h100_scoring_rates/sources.json").read_text())
@@ -56,18 +56,10 @@ def export_accuracy(release: Path, archive: Path, comparison_path: Path, output:
         raise ValueError("Unexpected eight-class test cohort")
     comparison = pd.read_csv(comparison_path)
     macro = comparison.query("readout == 'minus_llr_avg' and subset == '_macro_avg_'").iloc[0]
-    result = []
-    for configs in (["Compiled BF16", "Optimized FP8"], ["Evo 2 1B base", "Evo 2 7B"]):
-        rng = np.random.default_rng(0)
-        points, bootstraps = [], []
-        for subset in HEADLINE:
-            rows = eligible[eligible.subset == subset]
-            point, samples = pooled_results(rows, rows[configs].to_numpy(), rng, 1000)
-            points.append(point)
-            bootstraps.append(samples)
-        means = np.mean(points, axis=0)
-        errors = np.mean(bootstraps, axis=0).std(axis=0, ddof=1)
-        result.extend(zip(configs, means, errors, strict=True))
+    small_evo = ["Evo 2 1B base", "Evo 2 7B"]
+    classes = pooled_summary(eligible, ["Compiled BF16", "Optimized FP8", *small_evo])
+    result = list(classes.query("subset == '_macro_avg_'")[["model", "value", "se"]]
+                  .itertuples(index=False, name=None))
     evo = np.mean(
         [
             average_precision_score(g.label, g["Evo 2 40B"])
@@ -78,3 +70,4 @@ def export_accuracy(release: Path, archive: Path, comparison_path: Path, output:
     result.append(("Evo 2 40B", evo, macro.evo2_40b_se))
     table = pd.DataFrame(result, columns=["configuration", "zero_shot_macro_auprc", "se"])
     table.assign(split="test", n=n, n_positives=positives).to_csv(output, index=False)
+    return classes[classes.model.isin(small_evo)]
