@@ -1,13 +1,13 @@
 split,model,readout,subset,n,n_positives,value,se
-test,Marin DNA 1B,minus_llr_avg,missense_variant,4200,420,0.39476253170111536,0.020947410648504142
-test,Marin DNA 1B,minus_llr_avg,splicing,2310,231,0.4339532705610655,0.031961908970274545
-test,Marin DNA 1B,minus_llr_avg,5_prime_UTR_variant,950,95,0.16468391026439685,0.022336304796031912
-test,Marin DNA 1B,minus_llr_avg,tss_proximal,650,65,0.26601678269191437,0.04577173546483248
-test,Marin DNA 1B,minus_llr_avg,non_coding_transcript_exon_variant,440,44,0.6903420526168098,0.0629413620326807
-test,Marin DNA 1B,minus_llr_avg,3_prime_UTR_variant,330,33,0.38544488482714456,0.07332820832707147
-test,Marin DNA 1B,minus_llr_avg,distal,410,41,0.24706769931358813,0.041894486787769206
-test,Marin DNA 1B,minus_llr_avg,synonymous_variant,190,19,0.45010358569684455,0.09861354957128525
-test,Marin DNA 1B,minus_llr_avg,_macro_avg_,9480,948,0.3790468397091099,0.0198485745492568
+test,Marin DNA 1B,minus_llr_avg,missense_variant,4200,420,0.3944219243189109,0.02092488679529959
+test,Marin DNA 1B,minus_llr_avg,splicing,2310,231,0.43389364560161936,0.03201868320604865
+test,Marin DNA 1B,minus_llr_avg,5_prime_UTR_variant,950,95,0.1647531921965002,0.022312116498353282
+test,Marin DNA 1B,minus_llr_avg,tss_proximal,650,65,0.26592830826140446,0.04570356724284363
+test,Marin DNA 1B,minus_llr_avg,non_coding_transcript_exon_variant,440,44,0.6922156355906001,0.06259461330329785
+test,Marin DNA 1B,minus_llr_avg,3_prime_UTR_variant,330,33,0.3862367591471631,0.0729803658406208
+test,Marin DNA 1B,minus_llr_avg,distal,410,41,0.24858992235145416,0.04276151985369831
+test,Marin DNA 1B,minus_llr_avg,synonymous_variant,190,19,0.4516224626420493,0.10052247556623292
+test,Marin DNA 1B,minus_llr_avg,_macro_avg_,9480,948,0.3797077312637127,0.020002039730271627
 test,Marin DNA 1B,probe_score,missense_variant,4200,420,0.5074521906590548,0.022960396788873894
 test,Marin DNA 1B,probe_score,splicing,2310,231,0.49216787449355076,0.03217582019565068
 test,Marin DNA 1B,probe_score,5_prime_UTR_variant,950,95,0.2956237067733543,0.041125286972526424

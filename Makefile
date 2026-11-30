@@ -22,7 +22,7 @@ CSV_region_specialist_performance := plot_data/region_specialist_performance.csv
 CSV_hyperparameter_transfer := plot_data/hyperparameter_transfer.csv
 CSV_regional_hyperparameter_transfer := plot_data/regional_hyperparameter_transfer.csv
 CSV_sequence_loss_scaling := plot_data/sequence_loss_scaling_results.csv plot_data/sequence_loss_scaling_history.csv
-CSV_vep_performance_vs_throughput := plot_data/mendelian_test_summary.csv plot_data/h100_test_accuracy.csv plot_data/h100_scoring_rates.csv
+CSV_vep_performance_vs_throughput := plot_data/mendelian_test_summary.csv plot_data/h100_scoring_rates.csv
 CSV_training_dataset_provenance := data/dataset_provenance/training_datasets.csv data/dataset_provenance/training_dataset_provenance.svg.in
 CSV_dataset_timetree := plot_data/dataset_timetree.csv
 

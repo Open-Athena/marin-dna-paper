@@ -65,6 +65,11 @@ def throughput(cache, stage, fetch, verify_probes=False):
     if verify_probes:
         verify_frozen_probes(cache, fetch, inputs, release, annotations, prediction_paths)
     predictions = {model: pd.read_parquet(path) for model, path in prediction_paths.items()}
+    # Use the timed BF16 zero-shot scores and the archived development-fitted probe predictions.
+    bf16 = pd.read_parquet(cache / "paired/01-bf16/scores.parquet", columns=[*IDENTITY, "minus_llr_avg"])
+    predictions["marin"] = predictions["marin"].drop(columns="minus_llr_avg").merge(
+        bf16, on=IDENTITY, how="outer", validate="one_to_one"
+    )
 
     comparison = stage / "mendelian_test_comparison.csv"
     paired = paired_comparison(release, predictions)
