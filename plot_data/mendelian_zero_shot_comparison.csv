@@ -10,17 +10,6 @@ mix-v0.9-p1B-i24-exp135-m5.1-step-59158,exp135-1B-m5.1,marin_dna,LLR,non_coding_
 mix-v0.9-p1B-i24-exp135-m5.1-step-59158,exp135-1B-m5.1,marin_dna,LLR,mature_miRNA_variant,0.5162037037037037,0.28830761977945746,40,4,s3://oa-bolinas/snakemake/analysis/evals_v2/results/metrics/mix-v0.9-p1B-i24-exp135-m5.1-step-59158/mendelian_traits.parquet
 mix-v0.9-p1B-i24-exp135-m5.1-step-59158,exp135-1B-m5.1,marin_dna,LLR,_global_,0.40021077060566623,0.01164437571991511,16140,1614,s3://oa-bolinas/snakemake/analysis/evals_v2/results/metrics/mix-v0.9-p1B-i24-exp135-m5.1-step-59158/mendelian_traits.parquet
 mix-v0.9-p1B-i24-exp135-m5.1-step-59158,exp135-1B-m5.1,marin_dna,LLR,_macro_avg_,0.3945297748349852,0.015540376069768845,8,8,s3://oa-bolinas/snakemake/analysis/evals_v2/results/metrics/mix-v0.9-p1B-i24-exp135-m5.1-step-59158/mendelian_traits.parquet
-AlphaGenome,AlphaGenome,alphagenome,L2,splicing,0.5226745905118321,0.027304417503151705,3190,319,s3://oa-bolinas/snakemake/alphagenome_eval/results/metrics/mendelian_traits.parquet
-AlphaGenome,AlphaGenome,alphagenome,L2,missense_variant,0.11743469081505487,0.006210017719786247,5800,580,s3://oa-bolinas/snakemake/alphagenome_eval/results/metrics/mendelian_traits.parquet
-AlphaGenome,AlphaGenome,alphagenome,L2,synonymous_variant,0.4673680902641678,0.06963114121078583,460,46,s3://oa-bolinas/snakemake/alphagenome_eval/results/metrics/mendelian_traits.parquet
-AlphaGenome,AlphaGenome,alphagenome,L2,5_prime_UTR_variant,0.3768064904342352,0.02844290335468507,2100,210,s3://oa-bolinas/snakemake/alphagenome_eval/results/metrics/mendelian_traits.parquet
-AlphaGenome,AlphaGenome,alphagenome,L2,tss_proximal,0.5644967927946908,0.02964608861698406,2050,205,s3://oa-bolinas/snakemake/alphagenome_eval/results/metrics/mendelian_traits.parquet
-AlphaGenome,AlphaGenome,alphagenome,L2,3_prime_UTR_variant,0.47593816948064477,0.052877176956252166,770,77,s3://oa-bolinas/snakemake/alphagenome_eval/results/metrics/mendelian_traits.parquet
-AlphaGenome,AlphaGenome,alphagenome,L2,distal,0.36967613279726597,0.06212216469145556,580,58,s3://oa-bolinas/snakemake/alphagenome_eval/results/metrics/mendelian_traits.parquet
-AlphaGenome,AlphaGenome,alphagenome,L2,non_coding_transcript_exon_variant,0.3116814379015099,0.03345956589826772,1150,115,s3://oa-bolinas/snakemake/alphagenome_eval/results/metrics/mendelian_traits.parquet
-AlphaGenome,AlphaGenome,alphagenome,L2,mature_miRNA_variant,0.4007644007644008,0.18931272205564273,40,4,s3://oa-bolinas/snakemake/alphagenome_eval/results/metrics/mendelian_traits.parquet
-AlphaGenome,AlphaGenome,alphagenome,L2,_global_,0.343487266404196,0.010233599522267506,16140,1614,s3://oa-bolinas/snakemake/alphagenome_eval/results/metrics/mendelian_traits.parquet
-AlphaGenome,AlphaGenome,alphagenome,L2,_macro_avg_,0.4007595493749252,0.01535780665798981,8,8,s3://oa-bolinas/snakemake/alphagenome_eval/results/metrics/mendelian_traits.parquet
 GPN-Star-M,GPN-Star (M),gpn_star,cLLR,splicing,0.626489422627245,0.023641955173517214,3190,319,s3://oa-bolinas/snakemake/gpn_star_eval/results/metrics/mendelian_traits.parquet
 GPN-Star-M,GPN-Star (M),gpn_star,cLLR,missense_variant,0.6307756835057544,0.01807731357017182,5800,580,s3://oa-bolinas/snakemake/gpn_star_eval/results/metrics/mendelian_traits.parquet
 GPN-Star-M,GPN-Star (M),gpn_star,cLLR,synonymous_variant,0.4723614300489178,0.05928278123673191,460,46,s3://oa-bolinas/snakemake/gpn_star_eval/results/metrics/mendelian_traits.parquet

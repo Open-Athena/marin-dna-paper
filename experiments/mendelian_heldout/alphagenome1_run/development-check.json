@@ -1,0 +1,35 @@
+{
+  "original_commit": "017b37238a4a67c60f28ff8de869b9e931a8308f",
+  "archived_reference": {
+    "uri": "s3://oa-bolinas/snakemake/alphagenome_eval/results/per_track_l2/mendelian_traits.parquet",
+    "sha256": "cb295bd2b768e711e6045fa14424c19e1401916ff3a1c3ed779d305c520b6453"
+  },
+  "variants": 8,
+  "tracks": 4430,
+  "fresh_max_absolute_difference": 0.0,
+  "archive_mismatches": 35337,
+  "archive_max_absolute_difference": 0.12204232811927795,
+  "archive_vs_fresh_rank_correlation": 0.9285714285714287,
+  "artifacts": {
+    "archival-client-today.parquet": {
+      "uri": "s3://oa-bolinas/analysis/paper-issue-22/mendelian_traits/test/run/alphagenome1-20261130/eea8ca689804a1517a71b33a1b62317cf58cc8487b24f4b8f8a85193c0b04d30/archival-client-today.parquet",
+      "bytes": 2619345,
+      "sha256": "eea8ca689804a1517a71b33a1b62317cf58cc8487b24f4b8f8a85193c0b04d30"
+    },
+    "parity/batch-00000.parquet": {
+      "uri": "s3://oa-bolinas/analysis/paper-issue-22/mendelian_traits/test/run/alphagenome1-20261130/3d464f751fb6264eb614ab3831a342dbe0990ff6c0e43bf22c13878405dec483/batch-00000.parquet",
+      "bytes": 2867800,
+      "sha256": "3d464f751fb6264eb614ab3831a342dbe0990ff6c0e43bf22c13878405dec483"
+    },
+    "repeat/batch-00000.parquet": {
+      "uri": "s3://oa-bolinas/analysis/paper-issue-22/mendelian_traits/test/run/alphagenome1-20261130/3d464f751fb6264eb614ab3831a342dbe0990ff6c0e43bf22c13878405dec483/batch-00000.parquet",
+      "bytes": 2867800,
+      "sha256": "3d464f751fb6264eb614ab3831a342dbe0990ff6c0e43bf22c13878405dec483"
+    },
+    "fresh-check/parity.json": {
+      "uri": "s3://oa-bolinas/analysis/paper-issue-22/mendelian_traits/test/run/alphagenome1-20261130/100686aa4485e2d13872adc7355d1f88e2c546bc921e372872474c06d5acc3ba/parity.json",
+      "bytes": 400053,
+      "sha256": "100686aa4485e2d13872adc7355d1f88e2c546bc921e372872474c06d5acc3ba"
+    }
+  }
+}

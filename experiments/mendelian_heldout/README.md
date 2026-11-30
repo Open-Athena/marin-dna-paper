@@ -35,20 +35,8 @@ uv run --project experiments --locked python -m experiments.reproduce comparator
 
 ### AlphaGenome acquisition
 
-Live acquisition is explicit and requires `ALPHA_GENOME_API_KEY`. Run from the paper repo root. Set `DATA` to your artifact directory. Supply the pinned development and test releases (`train.parquet` and `test.parquet` at revision `4aed58e`) and download the historical development per-track reference from `s3://oa-bolinas/snakemake/alphagenome_eval/results/per_track_l2/mendelian_traits.parquet` as `ag-dev-reference.parquet`.
+Live acquisition is explicit and requires `ALPHA_GENOME_API_KEY`. Run from the paper repo root. Set `DATA` to your artifact directory. Supply the pinned development and test releases (`train.parquet` and `test.parquet` at revision `4aed58e`).
 
-First check the first eight pinned development variants against their archived per-track values. The original workflow used the default checkpoint. This implementation requests AlphaGenome 1 ALL_FOLDS explicitly and checks every track with relative tolerance 1e-4 and absolute tolerance 1e-6. A failed check requires investigating model, track ordering and scorer differences before collecting test scores. [Original workflow](https://github.com/Open-Athena/marin-dna/blob/75a66669e90e6a6bde297415beb5e21a14b6d28f/src/marin_dna/pipelines/evals/alphagenome.py)
-
-```sh
-uv run --project experiments --locked --with alphagenome==2.0.0 python -m experiments.mendelian_heldout.alphagenome parity \
-  --release "$DATA/train.parquet" --reference "$DATA/ag-dev-reference.parquet" --work "$DATA/ag-parity"
-```
-
-After parity succeeds, scoring the test release takes one API request per variant before retries. Rerun the same command to resume. It reuses completed 32-variant batches and records the checkpoint, SDK version, release digest, track names and strands. The paper score is the maximum raw full-window L2_DIFF_LOG1P across all tracks from the seven assay families.
-
-```sh
-uv run --project experiments --locked --with alphagenome==2.0.0 python -m experiments.mendelian_heldout.alphagenome test \
-  --release "$DATA/test.parquet" --parity "$DATA/ag-parity/parity.json" --work "$DATA/ag-test"
-```
-
-Once verified, archive `ag-test/scores.parquet`, the configuration and track metadata, and the development parity receipt. Add an `AlphaGenome` entry to `comparators.json` with the score artifact's URI, byte size and SHA-256, and a nested `parity` object with the same fields for the receipt. Run `FIGURE_FETCH=1 make reproduce-vep_performance_vs_throughput` and commit the updated compact CSV and rendered figure. Ordinary figure reproduction uses pinned artifacts and makes no live prediction calls.
+The [completed AlphaGenome 1 experiment](alphagenome1_run/README.md) documents the discrepancy with the May archive, the independent fresh reference and the exact commands used for the paper.
+For a new acquisition, record the development reference, compare all tracks before scoring the test set, and keep the parity receipt with the score artifacts.
+The scorer defaults to one worker and accepts up to four concurrent requests. Rerunning the same command resumes at the first incomplete batch.
