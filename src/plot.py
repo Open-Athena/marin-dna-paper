@@ -12,6 +12,7 @@ import tempfile
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
+from string import Template
 from typing import Any, NamedTuple
 from xml.etree import ElementTree
 
@@ -3076,8 +3077,27 @@ def next_base_prediction(output_dir: Path) -> None:
 @cli.command("training_dataset_provenance")
 @click.pass_obj
 def training_dataset_provenance(output_dir: Path) -> None:
-    """Convert the authored training-dataset provenance diagram."""
-    render_artwork(output_dir, "training_dataset_provenance")
+    """Draw token bars from the sequence counts in the pinned dataset inventory."""
+    source = local_data.ROOT.parent / "data/dataset_provenance"
+    inventory = pd.read_csv(source / "training_datasets.csv")
+    tokens = inventory.sequences * inventory.window_bp
+    if not tokens.equals(inventory.nucleotide_tokens) or not inventory.region.is_unique:
+        raise ValueError("Inconsistent dataset inventory")
+    fields = {}
+    for region, total in zip(inventory.region, tokens, strict=True):
+        # Axis ticks are 136 SVG units apart per 20 billion nucleotide tokens.
+        width = round(total / 1e9 * 136 / 20)
+        fields[f"{region}_width"] = width
+        fields[f"{region}_x"] = 340 + width + (-7 if region == "CDS" else 6)
+        fields[f"{region}_label"] = f"{total / 1e9:.1f}B"
+    svg = Template((source / "training_dataset_provenance.svg.in").read_text()).substitute(fields)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    name = "training_dataset_provenance"
+    with tempfile.TemporaryDirectory(dir=output_dir) as tmp:
+        staging = Path(tmp)
+        (staging / f"{name}.svg").write_text(svg)
+        cairosvg.svg2pdf(bytestring=svg.encode(), write_to=str(staging / f"{name}.pdf"))
+        _publish(staging, output_dir, [f"{name}.svg", f"{name}.pdf"])
 
 
 @cli.command("variant_scoring_workflow")

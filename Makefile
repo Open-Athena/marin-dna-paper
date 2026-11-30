@@ -5,8 +5,8 @@ PROCESS_DATA := $(FIGURE_PYTHON) src/process_data.py
 FIGURE_CODE := src/plot.py src/local_data.py src/metrics.py pyproject.toml uv.lock
 
 DATA_FIGURES := upstream_coding_mixture_balance vep_by_model_size vep_by_sequence_likelihood missense_readout_scaling mixture_zero_shot_trajectories mixture_probe_trajectories mendelian_zero_shot_comparison mendelian_probe_comparison region_specialist_performance hyperparameter_transfer regional_hyperparameter_transfer sequence_loss_scaling vep_performance_vs_throughput dataset_timetree
-SCHEMATIC_FIGURES := multispecies_training_sequences next_base_prediction
-ARTWORK_FIGURES := variant_scoring_workflow training_dataset_provenance
+SCHEMATIC_FIGURES := multispecies_training_sequences next_base_prediction training_dataset_provenance
+ARTWORK_FIGURES := variant_scoring_workflow
 ALL_FIGURES := $(DATA_FIGURES) $(SCHEMATIC_FIGURES) $(ARTWORK_FIGURES)
 GENERATED_SVGS := $(addprefix figures/,$(addsuffix .svg,$(DATA_FIGURES) $(SCHEMATIC_FIGURES)))
 
@@ -23,6 +23,7 @@ CSV_hyperparameter_transfer := plot_data/hyperparameter_transfer.csv
 CSV_regional_hyperparameter_transfer := plot_data/regional_hyperparameter_transfer.csv
 CSV_sequence_loss_scaling := plot_data/sequence_loss_scaling_results.csv plot_data/sequence_loss_scaling_history.csv
 CSV_vep_performance_vs_throughput := plot_data/heldout_comparators.csv plot_data/mendelian_test_comparison.csv plot_data/h100_test_accuracy.csv plot_data/h100_scoring_rates.csv
+CSV_training_dataset_provenance := data/dataset_provenance/training_datasets.csv data/dataset_provenance/training_dataset_provenance.svg.in
 CSV_dataset_timetree := plot_data/dataset_timetree.csv
 
 .PHONY: all figures figures-all process-data fetch-data fetch-sweeps figure-clean clean mrproper

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
+import shutil
 import tempfile
 from dataclasses import dataclass
 from functools import cache
@@ -28,14 +30,23 @@ class MissingData(RuntimeError):
     pass
 
 
-def local_path(source: str | Path) -> Path:
+def local_path(source: str | Path, *, cache_path: Path | None = None,
+               sha256: str | None = None) -> Path:
     source = str(source)
     parsed = urlparse(source)
     if parsed.scheme not in {"s3", "https", "http"}:
         path = Path(source)
     else:
-        path = ROOT / "remote" / parsed.scheme / parsed.netloc / parsed.path.lstrip("/")
+        path = cache_path or ROOT / "remote" / parsed.scheme / parsed.netloc / parsed.path.lstrip("/")
+
+    def verify(snapshot):
+        if sha256 is not None:
+            with snapshot.open("rb") as handle:
+                if hashlib.file_digest(handle, "sha256").hexdigest() != sha256:
+                    raise ValueError(f"SHA-256 mismatch for {source} (expected {sha256})")
+
     if path.is_file():
+        verify(path)
         return path
     if not (FETCH or os.getenv("FIGURE_FETCH") == "1") or parsed.scheme not in {
         "s3",
@@ -56,8 +67,9 @@ def local_path(source: str | Path) -> Path:
                 parsed.netloc, parsed.path.lstrip("/"), str(temporary)
             )
         else:
-            with urlopen(source) as response:
-                temporary.write_bytes(response.read())
+            with urlopen(source, timeout=120) as response, temporary.open("wb") as out:
+                shutil.copyfileobj(response, out)
+        verify(temporary)
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
@@ -119,7 +131,7 @@ def load_scaling_history() -> pd.DataFrame:
 
 def load_plot_csv(name: str) -> pd.DataFrame:
     """Read an exported plotting table without altering stored binary floats."""
-    return pd.read_csv(local_path(ROOT / f"{name}.csv"), float_precision="round_trip")
+    return pd.read_csv(local_path(Path(os.getenv("FIGURE_TABLE_DIR", ROOT)) / f"{name}.csv"), float_precision="round_trip")
 
 
 def load_plot_polars(name: str) -> pl.DataFrame:
