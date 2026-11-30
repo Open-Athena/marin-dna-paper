@@ -980,6 +980,7 @@ RECIPES = {
         "sequence_loss_scaling_history": local_data.load_scaling_history(),
     },
     "vep_performance_vs_throughput": lambda: {
+        "mendelian_test_comparison": local_data.load_plot_csv("mendelian_test_comparison"),
         "mendelian_zero_shot_comparison": prepare_zero_shot_comparison(),
         "mendelian_probe_comparison": prepare_probe_comparison(),
         "gh200_scoring_rates": local_data.load_plot_csv("gh200_scoring_rates"),

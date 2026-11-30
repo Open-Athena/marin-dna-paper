@@ -1631,39 +1631,49 @@ _HEADLINE_COLORS = {
 }
 
 
-def plot_throughput(zero_shot, probes, rates) -> Figure:
-    """Mendelian aggregate scores and deployed GH200 throughput (Figure 2)."""
+def plot_throughput(zero_shot, probes, rates, heldout) -> Figure:
+    """Development and reserved-test Mendelian scores with deployed GH200 throughput."""
     fig = plt.figure(figsize=(5.0, 6.4))
-    grid = fig.add_gridspec(2, 2, height_ratios=(1, 1.65),
-                            left=.14, right=.97, top=.92, bottom=.18,
-                            hspace=.95, wspace=.30, width_ratios=(6, 4))
+    top = fig.add_gridspec(1, 2, left=.26, right=.96, bottom=.58, top=.88, wspace=.18)
+    bottom = fig.add_gridspec(1, 1, left=.14, right=.97, bottom=.18, top=.47)
     zero = zero_shot[zero_shot["subset"] == MACRO_SUBSET].set_index("method_id")
     probe = probes[probes["subset"] == MACRO_SUBSET].set_index("method_id")
+    test = heldout.loc[(heldout["split"] == "test") & (heldout["subset"] == MACRO_SUBSET)].set_index("readout")
+    assert test.index.is_unique and set(test.index) == {"minus_llr_avg", "probe_score"}
+    test_models = {"mix-v0.9-p1B-i24-exp135-m5.1-step-59158": "marin", "evo2_40b": "evo2_40b"}
     ids = list(_HEADLINE_MODELS)
-    for col, (scores, title, models) in enumerate([
-        (zero, "Zero-shot", ids), (probe, "Linear probe", ids[:4])
+    for col, (scores, title, readout, models) in enumerate([
+        (zero, "Zero-shot", "minus_llr_avg", ids),
+        (probe, "Linear probe", "probe_score", ids[:4]),
     ]):
-        ax = fig.add_subplot(grid[0, col])
+        ax = fig.add_subplot(top[0, col])
         assert scores.index.is_unique and set(scores.index) == set(models)
-        for x, model in enumerate(models):
+        for y, model in enumerate(models):
             score = scores.loc[model]
-            value, se = 100 * score["value"], 100 * score["se"]
-            ax.bar(x, value, width=.75, color=_HEADLINE_COLORS[score["family"]],
-                   edgecolor=TEXT_COLOR, linewidth=.5, yerr=se,
-                   error_kw={"ecolor": TEXT_COLOR, "elinewidth": .8, "capsize": 0})
-            ax.annotate(f"{value:.1f}", (x, value + se), xytext=(0, 2),
-                        textcoords="offset points", ha="center", fontsize=8)
+            color = _HEADLINE_COLORS[score["family"]]
+            ax.errorbar(100 * score["value"], y - (.16 if model in test_models else 0),
+                        xerr=100 * score["se"], fmt="o", color=color, mfc="white",
+                        ms=4.5, lw=1.1, capsize=2)
+            if model in test_models:
+                key = test_models[model]
+                ax.errorbar(100 * test.loc[readout, key], y + .16,
+                            xerr=100 * test.loc[readout, key + "_se"], fmt="D",
+                            color=color, ms=4, lw=1.1, capsize=2)
         ax.set_title(title, fontsize=10)
-        ax.set_xlim(-.5, len(models) - .5)
-        ax.set_xticks(range(len(models)), [_HEADLINE_MODELS[m] for m in models],
-                      rotation=45, ha="right", rotation_mode="anchor", fontsize=8)
-        ax.set_ylim(0, 65)
-        ax.set_yticks([0, 20, 40, 60])
-        if col == 0:
-            ax.set_ylabel("Macro-AUPRC (%)", fontsize=9)
-
+        ax.set_xlim(20, 60)
+        ax.set_xticks([20, 30, 40, 50, 60])
+        ax.set_xlabel("Macro-AUPRC (%)", fontsize=8)
+        ax.set_ylim(len(ids) - .5, -.5)
+        ax.set_yticks(range(len(ids)), list(_HEADLINE_MODELS.values()) if col == 0 else [])
+        ax.tick_params(axis="y", labelsize=8, length=0)
+        ax.grid(axis="x", color="#dedbd6", linewidth=.5)
     fig.text(.02, .98, "A   Mendelian variant prediction", va="top", weight="bold")
-    ax = fig.add_subplot(grid[1, :])
+    handles = [Line2D([], [], linestyle="none", marker=m, color=TEXT_COLOR,
+                      markerfacecolor=fill, markersize=5, label=label)
+               for m, fill, label in [("o", "white", "Development"), ("D", TEXT_COLOR, "Reserved test")]]
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(.19, .957),
+               ncol=2, frameon=False, fontsize=8, handletextpad=.3)
+    ax = fig.add_subplot(bottom[0, 0])
     ax.set_title("B   Performance versus scoring throughput", loc="left",
                  weight="bold", fontsize=10, pad=10)
     timing = rates.join(zero[["value", "family"]], on="method_id", validate="many_to_one")
@@ -1684,7 +1694,7 @@ def plot_throughput(zero_shot, probes, rates) -> Figure:
     ax.set_xlim(400, 2.5e6)
     ax.set_ylim(30, 43)
     ax.set_xlabel("Variants scored per hour on one GH200")
-    ax.set_ylabel("Zero-shot macro-AUPRC (%)", fontsize=9)
+    ax.set_ylabel("Development zero-shot macro-AUPRC (%)", fontsize=9)
     ax.grid(which="major", color="#dedbd6", linewidth=.5)
     speed = rates.set_index("configuration")["variants_per_hour"]
     fast, slow = speed["Optimized FP8"], speed["Evo 2 40B"]
@@ -2964,6 +2974,7 @@ def vep_performance_vs_throughput(output_dir: Path) -> None:
             local_data.load_plot_csv("mendelian_zero_shot_comparison"),
             local_data.load_plot_csv("mendelian_probe_comparison"),
             local_data.load_plot_csv("gh200_scoring_rates"),
+            local_data.load_plot_csv("mendelian_test_comparison"),
         ),
     )
 

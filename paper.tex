@@ -223,13 +223,15 @@ assessing both variant-prediction performance and computational cost.
 \caption{Competitive variant prediction at substantially lower computational cost.
 \textbf{A}, Mendelian macro-AUPRC across eight variant classes. Error bars show $\pm$ one
 standard error for each model (Section~\nameref{methods:statistics}).
+Open circles show development performance. Filled diamonds show independent
+test performance for the final Marin DNA 1B and Evo~2 40B checkpoints.
 Zero-shot scoring averages pooled per-class
 AUPRC. Linear probing averages chromosome-weighted per-class AUPRC.
 Compare models within each scoring method. Marin DNA and Evo~2 are single-sequence
 models, GPN-Star uses alignments, and AlphaGenome uses experimental
-supervision. Per-class results appear
+supervision. Development per-class results appear
 in Supplementary Figures~\ref{fig:benchmarks} and~\ref{fig:benchmark-probes}.
-\textbf{B}, The same zero-shot scores versus measured GH200 throughput.
+\textbf{B}, Development zero-shot scores versus measured GH200 throughput.
 Both Marin DNA points use the Staged 1B model's benchmark score. Its
 deployed context is 255 bases plus BOS (256 tokens), versus 8,192 tokens
 for Evo~2. At these contexts, scoring one million variants takes an
@@ -243,23 +245,19 @@ BF16-trained probes remains unresolved.}
 \end{figure}
 
 \begin{itemize}
-\item The 1B model achieves competitive Mendelian variant prediction with
-substantially lower cost than Evo 2 40B~\citep{brixi2026evo2}. Lead with the
-aggregate comparison: a small zero-shot advantage and a larger advantage
-under linear probing, to be summarized in Figure~\ref{fig:throughput}A.
-Use Supplementary Figures~\ref{fig:benchmarks} and~\ref{fig:benchmark-probes}
-for the current aggregate evidence. Define a probe briefly as a simple predictor
-trained
-with labeled examples on frozen model representations. Use
-Figure~\ref{fig:throughput}B to connect performance to practical scoring speed,
-with the planned compute comparison alongside it: approximately
-$1{,}980\times$ fewer final-model training FLOPs and
-$2{,}330\times$ faster scoring in the reported comparison. Keep the deployed
-256- versus 8,192-token contexts beside the throughput claim; these are not
-equal-context measurements or total research costs. Explain AUPRC as a
-ranking-performance measure where higher is better; refer to Methods
-Sections~\nameref{methods:statistics} and~\nameref{methods:efficiency} for
-details.
+\item On development chromosomes, Marin DNA 1B and Evo~2 40B achieved
+zero-shot macro-AUPRCs of 39.45\% and 38.24\%, respectively.
+Linear probes trained on frozen representations achieved 47.79\% and
+36.71\% in chromosome-held-out development folds.
+On reserved chromosomes, the same checkpoints scored 37.90\% and
+38.16\% zero-shot. The Marin-minus-Evo difference was
+$-0.25$ percentage points (paired 95\% interval $-4.50$ to $+4.09$).
+With probes fitted on development labels and applied unchanged to test
+variants, macro-AUPRC was 47.23\% for Marin and 40.08\% for Evo,
+a difference of $+7.15$ points (paired 95\% interval $-2.54$ to $+10.32$).
+Both intervals include zero. The zero-shot point estimates were close,
+and the probe point estimate favored Marin on both partitions
+(Figure~\ref{fig:throughput}A).
 \item To make the scoring throughput in Figure~\ref{fig:throughput}B concrete,
 consider prioritizing one million candidate variants by scoring their reference
 and alternate sequences.
@@ -1095,8 +1093,8 @@ high-impact annotations, including stop gains and canonical splice
 donor and acceptor variants. The splicing category therefore includes
 splice-region and near-exon variants rather than canonical
 splice-disrupting variants.
-All reported comparisons used the development partition of each benchmark.
-Separate chromosomes were reserved for independent evaluation
+Both benchmarks have development and reserved chromosomes. We evaluated the
+final Marin DNA and Evo~2 40B checkpoints on the reserved Mendelian partition
 (Table~\ref{tab:benchmarks}).
 
 The Mendelian benchmark was derived from TraitGym, with additional
@@ -1203,9 +1201,11 @@ and even autosomes and chromosome Y to a reserved test partition
 (Table~\ref{tab:benchmarks}).
 Each Mendelian matched group and each SGE gene was assigned entirely
 to one partition.
-All performance results reported here use the development partition,
-rather than the reserved test partition.
-For linear probes, predictions were obtained by holding out each
+Model selection, scaling analyses and mixture comparisons used development data.
+For the independent Mendelian evaluation we scored all 9,490 reserved
+variants with both final checkpoints and matched predictions by chromosome,
+position and alleles, verifying consequence class against the release.
+For development linear probes, predictions were obtained by holding out each
 development chromosome in turn, fitting on the remaining development
 chromosomes, and selecting regularization by chromosome-grouped
 cross-validation within the fitting data
@@ -1317,8 +1317,11 @@ across up to five chromosome-grouped inner cross-validation folds.
 Feature means and standard deviations were estimated using only
 the training portion of each fit and applied to standardize the
 corresponding held-out features.
-Each reported probe score was the predicted probability of the
-positive class from the fit that held out the variant's chromosome.
+Each development probe score was the predicted probability from the fit
+that held out the variant's chromosome. For the reserved test, we applied
+each model's eight archived class-specific probes fitted on all eligible
+development examples. Feature transformations, regularization and weights
+were frozen before evaluating test labels.
 Evaluation aggregation and uncertainty estimation are described
 in Section~\nameref{methods:statistics}.
 
@@ -1342,7 +1345,8 @@ different chromosome-held-out probe fits to have identical calibration.
 
 We summarized Mendelian performance using an unweighted macro-average
 across the eight variant classes with at least 30 development positives
-(16,100 variants in total; Table~\ref{tab:benchmarks}).
+(16,100 development variants and 9,480 reserved test variants, including
+948 test positives; Table~\ref{tab:benchmarks}).
 Figure~\ref{fig:throughput}A uses pooled AUPRC within each class for
 zero-shot scoring and chromosome-weighted AUPRC for linear probes
 (Supplementary Figures~\ref{fig:benchmarks}
@@ -1360,9 +1364,8 @@ The corresponding linear-probe trajectories use chromosome-weighted
 AUPRC within each class (Supplementary
 Figure~\ref{fig:mixture-probe}).
 
-All comparisons used the development partition.
-Linear-probe predictions were obtained from chromosome-held-out
-fits within this partition (Section~\nameref{methods:probes}).
+For development comparisons, linear-probe predictions came from
+chromosome-held-out fits within the development partition (Section~\nameref{methods:probes}).
 Figure~\ref{fig:throughput} uses the available class-level results
 for each model and scoring method.
 For the Marin DNA scaling comparisons, we instead restricted the
@@ -1406,9 +1409,16 @@ sample standard deviation of the defined replicates
 These uncertainty estimates describe variation in evaluation samples
 for fixed model predictions, rather than variation across
 independently trained models.
-Uncertainty in differences between models requires a separate
-paired analysis. The available paired zero-shot comparisons are
-described in Supplementary Section~\nameref{supp:comparators}.
+For the independent test we used the same bootstrap draw for both models
+and recomputed the eight-class mean within each draw. We resampled intact
+matched groups within each class for zero-shot scoring, and whole
+chromosomes jointly across classes for probes. We report the 2.5th and
+97.5th percentiles of the paired Marin-minus-Evo differences, in percentage
+points. All 1,000 draws (seed 0) were defined for both readouts.
+Per-class results, predictions and code are listed in the
+\href{https://github.com/jeromekelleher-bot/marin-dna/tree/f12a6a2d205a8a9ca913c34d82ea4205b369bdaf/experiments/mendelian_heldout}{held-out experiment record}.
+The historical paired development comparisons are described in
+Supplementary Section~\nameref{supp:comparators}.
 
 
 \subsection{Comparator model evaluation}
@@ -1953,8 +1963,8 @@ missing. Chromosome-grouped folds are formed without stratifying on
 labels. Both labels were present in the training and validation sets
 of every inner fold for the reported Marin DNA scaling probes.
 A separate classifier fitted on all eligible development examples is
-saved for reuse. Reported predictions come exclusively from the outer
-chromosome holdouts~\citep{marindnabencheval,marindnaevo2code}.
+saved for reuse. These classifiers produced the reserved-test predictions.
+Development predictions come from the outer chromosome holdouts~\citep{marindnabencheval,marindnaevo2code}.
 
 \subsection{Comparator evaluation details}\label{supp:comparators}
 
@@ -1964,7 +1974,9 @@ The Evo~2 workflow loaded Arc Institute's released checkpoints by name
 The scoring workflow (\texttt{75a66669}) processed both full allele windows
 together on each strand without caching the shared prefix and extracted
 embeddings from the \texttt{norm} module~\citep{marindnaevo2code}.
-The weight revisions were not recorded.
+The historical development runs did not record their weight revisions.
+For the independent test, Evo~2 40B used the released weights at revision
+\texttt{d529aa57} and Marin DNA 1B used revision \texttt{c0676b20}.
 We used the \href{https://gist.github.com/gonzalobenegas/3649e68fb63ca1f3443e4486078eb4d8/1bce02fe0d831382d24ecbac305d401f153c65fc}{pooled zero-shot metrics}
 and the separate \href{https://gist.github.com/gonzalobenegas/3649e68fb63ca1f3443e4486078eb4d8/3ac60cd5e37148fd135c4d55bed12386dc065dc6}{chromosome-weighted metrics}
 from revisions \texttt{1bce02fe} and \texttt{3ac60cd5}, respectively.
@@ -2059,7 +2071,7 @@ dataset. \textbf{(B)} Zoom in on mammalian orders. Counts show annotation-derive
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mendelian_zero_shot_comparison.pdf}
-\caption{Zero-shot Mendelian benchmark comparison. Entries report AUPRC (\%);
+\caption{Zero-shot Mendelian development benchmark comparison. Entries report AUPRC (\%);
 Macro Avg is the unweighted mean across variant classes. Marin DNA and Evo 2 use
 the negative strand-averaged LLR, GPN-Star uses the negative calibrated LLR,
 and AlphaGenome uses the maximum L2
@@ -2069,7 +2081,7 @@ reference/alternate prediction score.}\label{fig:benchmarks}
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mendelian_probe_comparison.pdf}
-\caption{Linear-probe Mendelian benchmark comparison. AUPRC is a
+\caption{Linear-probe Mendelian development benchmark comparison. AUPRC is a
 sample-size-weighted average across chromosomes and is not directly comparable
 with Figure~\ref{fig:benchmarks}. GPN-Star and AlphaGenome are absent because
 compatible probe results are unavailable.}\label{fig:benchmark-probes}
