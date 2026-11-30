@@ -15,4 +15,4 @@ Rebuild the comparison figure from the paper repository root with `make figure-v
 
 The [paper reproduction recipe](../../experiments/mendelian_heldout/README.md) runs from this repository.
 
-The [zero-shot comparator export](../../plot_data/heldout_comparators.csv) reports GPN-Star-M on the same reserved variants. Its macro-AUPRC was 45.37% (bootstrap SE 1.87 percentage points). The [paper-owned reproduction and AlphaGenome scoring commands](../../experiments/mendelian_heldout/README.md#reserved-test-zero-shot-comparators) describe both workflows.
+The [zero-shot comparator export](../../plot_data/heldout_comparators.csv) reports both comparators on the same reserved variants. GPN-Star-M achieved 45.37% macro-AUPRC (bootstrap SE 1.87 percentage points) and AlphaGenome 1 achieved 37.80% (SE 2.04 percentage points). The [paper-owned reproduction and AlphaGenome scoring commands](../../experiments/mendelian_heldout/README.md#reserved-test-zero-shot-comparators) describe both workflows.

@@ -1,0 +1,17 @@
+{
+  "scores.parquet": {
+    "uri": "s3://oa-bolinas/analysis/paper-issue-22/mendelian_traits/test/run/alphagenome1-20261130/b18e2f73b1112b391a69ca710d0bf17b08bd967d5bed0f7b2aa06ac62bfb9968/scores.parquet",
+    "bytes": 321794093,
+    "sha256": "b18e2f73b1112b391a69ca710d0bf17b08bd967d5bed0f7b2aa06ac62bfb9968"
+  },
+  "tracks.json": {
+    "uri": "s3://oa-bolinas/analysis/paper-issue-22/mendelian_traits/test/run/alphagenome1-20261130/09047f60065d429cc62e10bc5af4e408a630f5e41856004f683e314108c3a9fc/tracks.json",
+    "bytes": 364085,
+    "sha256": "09047f60065d429cc62e10bc5af4e408a630f5e41856004f683e314108c3a9fc"
+  },
+  "config.json": {
+    "uri": "s3://oa-bolinas/analysis/paper-issue-22/mendelian_traits/test/run/alphagenome1-20261130/31c3a253201c515d6d86e9e2e167fe6d81f32a9aa35c747b712bd6ff7d6b50ef/config.json",
+    "bytes": 508,
+    "sha256": "31c3a253201c515d6d86e9e2e167fe6d81f32a9aa35c747b712bd6ff7d6b50ef"
+  }
+}

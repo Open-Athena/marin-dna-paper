@@ -4,6 +4,12 @@ We used the human AlphaGenome 1 ALL_FOLDS checkpoint, SDK 2.0.0 v1 interface, fo
 The per-variant score is the maximum across 4,430 tracks in seven assay families.
 We fixed this protocol before scoring the test release.
 
+## Reserved-test result
+
+All 9,490 released test variants had finite scores across all 4,430 tracks. The eight prespecified classes covered 9,480 variants, including 948 positives. Their unweighted macro-AUPRC was **37.80%**, with a matched-group bootstrap SE of **2.04 percentage points** (1,000 draws, seed 0). The remaining ten mature-miRNA variants were scored and excluded from the macro by design.
+
+The [plotting CSV](../../../plot_data/heldout_comparators.csv) includes each class and the macro-average. The [test artifact manifest](test.json) records SHA-256 hashes, byte counts and storage locations for the per-track scores, track metadata and request configuration. The [comparator manifest](../comparators.json) pins the cross-client check receipt used by the offline analysis.
+
 ## Development discrepancy
 
 The May 2026 archive differed from a fresh run on the first eight pinned development variants at 35,337 of 35,440 track values (relative tolerance 1e-4, absolute tolerance 1e-6).

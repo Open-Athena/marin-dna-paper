@@ -225,7 +225,7 @@ assessing both variant-prediction performance and computational cost.
 classes (9,480 variants, 948 positives). Error bars show $\pm$ one
 bootstrap standard error. Zero-shot scores use pooled average precision
 within each class. GPN-Star (M) uses the negative calibrated likelihood ratio
-from the 447-way mammalian alignment (45.37\% macro-AUPRC, SE 1.87 percentage points).
+from the 447-way mammalian alignment. AlphaGenome~1 uses the maximum predicted change across 4,430 functional-genomics tracks.
 Frozen probes fitted on development chromosomes use
 chromosome-weighted average precision within each test class.
 \textbf{B}, Reserved-test zero-shot macro-AUPRC versus complete variants
@@ -259,8 +259,9 @@ scoring at 256 tokens for Marin DNA and 8,192 bases for Evo~2.
 Section~\nameref{methods:efficiency} gives the timing protocol.
 \item Alignment-based GPN-Star achieved the highest development zero-shot
 macro-AUPRC among the models in Supplementary Figure~\ref{fig:benchmarks}.
-The independent comparison in Figure~\ref{fig:throughput}A also includes
-AlphaGenome~1, which uses experimental functional-genomics supervision.
+On the same eight reserved-test classes, GPN-Star (M) achieved
+45.37\% macro-AUPRC (SE 1.87 percentage points) and AlphaGenome~1
+achieved 37.80\% (SE 2.04 percentage points; Figure~\ref{fig:throughput}A).
 
 \end{itemize}
 

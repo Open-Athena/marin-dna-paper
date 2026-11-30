@@ -1,12 +1,13 @@
 # Mendelian prediction on reserved chromosomes
 
-`make reproduce-vep_performance_vs_throughput` rebuilds the three headline tables and renders the figure. Set `FIGURE_FETCH=1` to retrieve missing inputs; use `AWS_PROFILE` for AWS and `CW_PROFILE` for CoreWeave. To verify an independent export, run the following from the paper repo root.
+`make reproduce-vep_performance_vs_throughput` rebuilds the four headline tables and renders the figure. Set `FIGURE_FETCH=1` to retrieve missing inputs; use `AWS_PROFILE` for AWS and `CW_PROFILE` for CoreWeave. To verify an independent export, run the following from the paper repo root.
 
 ```sh
 uv run --locked --project experiments python -m experiments.reproduce throughput --output-dir /tmp/heldout
 cmp /tmp/heldout/mendelian_test_comparison.csv plot_data/mendelian_test_comparison.csv
 cmp /tmp/heldout/h100_test_accuracy.csv plot_data/h100_test_accuracy.csv
 cmp /tmp/heldout/h100_scoring_rates.csv plot_data/h100_scoring_rates.csv
+cmp /tmp/heldout/heldout_comparators.csv plot_data/heldout_comparators.csv
 ```
 
 The recipe verifies the input hashes, applies both sets of development-fitted probes to the archived Marin A10G and Evo H100 embeddings, then pairs predictions by variant. The [paired analysis](mendelian_holdout_metrics.py) checks identities, splits and matched groups and resamples the two models together. The [H100 analysis](h100_accuracy.py) reads the scores produced by each timed configuration. The two Marin precisions have separate accuracy values in that panel.
@@ -27,7 +28,7 @@ The original A10G job used the MarinDNA evaluation workflow. Its EC2 launch file
 
 The figure reproduction downloads the checksum-pinned GPN-Star-M predictions when fetching is enabled. It selects the test rows, aligns all 9,490 alleles to the release and negates the calibrated LLR. The eight-class macro uses 9,480 variants and 948 positives. Its SE is the sample standard deviation of the 1,000 matched-group bootstrap macro estimates (seed 0). Per-class and macro results are exported to `plot_data/heldout_comparators.csv`. [Producer archive](https://gist.github.com/gonzalobenegas/db282f89aa00244fbb7437dce0f069ef/02484d50d9bfd80337e313652b26f98a9362b6b1)
 
-To reproduce only the comparator CSV using the public artifacts, run this from the repository root. Omit `--fetch` when the inputs are cached.
+To reproduce only the comparator CSV, run this from the repository root. Fetching the AlphaGenome scores and cross-client check receipt requires read access to `s3://oa-bolinas`. Set `AWS_PROFILE` to a profile with that access. Once the inputs are cached, omit `--fetch` to reproduce the table offline.
 
 ```sh
 uv run --project experiments --locked python -m experiments.reproduce comparators --fetch

@@ -19,6 +19,11 @@ class HeldoutFigureTests(unittest.TestCase):
         gpn = extras.query("model == 'GPN-Star-M' and subset == '_macro_avg_'").iloc[0]
         self.assertEqual((gpn.n, gpn.n_positives), (9480, 948))
         np.testing.assert_allclose([gpn.value, gpn.se], [.45367686068443486, .018682547588979127])
+        ag = extras.query("model == 'AlphaGenome' and subset == '_macro_avg_'").iloc[0]
+        self.assertEqual((ag.split, ag.n, ag.n_positives), ("test", 9480, 948))
+        np.testing.assert_allclose([ag.value, ag.se], [.3779544497382447, .020412114722203323])
+        development = load_plot_csv("mendelian_zero_shot_comparison")
+        self.assertFalse(development.method_display.str.contains("AlphaGenome", case=False).any())
         figure = plot_throughput(paired, measured, rates, extras)
         self.addCleanup(plt.close, figure)
         zero, probe, throughput = figure.axes
