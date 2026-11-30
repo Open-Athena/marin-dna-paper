@@ -28,7 +28,9 @@ uv run --locked python src/plot.py --output-dir /tmp/figures vep_by_model_size
 ```
 
 Plot commands, CSV basenames, and figure filenames share descriptive labels,
-not manuscript figure numbers. Figures 2A, S2 and S3 read `mendelian_test_summary.csv`. A figure with multiple tables adds a descriptive
+not manuscript figure numbers. Figures 2A, S2 and S3 read `mendelian_test_summary.csv`. Both panels of
+Figure 2 take Marin's zero-shot macro-AUPRC from the compiled BF16 row of
+`h100_test_accuracy.csv`. A figure with multiple tables adds a descriptive
 suffix, such as `upstream_coding_mixture_balance_endpoints.csv` and
 `upstream_coding_mixture_balance_trajectories.csv`. The standalone zero-shot
 mixture trajectory figure remains available even though its content is now in

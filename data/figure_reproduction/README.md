@@ -15,7 +15,7 @@ The historical input manifest covers 4.97 GB including local records. Figures 2,
 | Figure | Build argument | Verified starting point and quantities |
 |---|---|---|
 | 1 | `1` | Code for the training-sequence and next-base panels, authored SVG for variant scoring. All three newly built PDFs matched the published pages pixel for pixel at 120 dpi. |
-| 2 | `2` | Reserved-test predictions and development-fitted probes for panel A, configuration-specific scores and H100 timing records for panel B. Figures 2A, S2 and S3 read the same [class and macro estimates](../../plot_data/mendelian_test_summary.csv). |
+| 2 | `2` | Panel A uses the [reserved-test summaries](../../plot_data/mendelian_test_summary.csv) and development-fitted probes. Both panels take Marin DNA zero-shot accuracy from the [compiled BF16 H100 run](../../plot_data/h100_test_accuracy.csv). Panel B pairs each model's timed scores with its H100 rate. |
 | 3 | `3` | Archived strand scores at the four historical step-22,000 endpoints and at 24 selected trajectory checkpoints. The two-class means are 37.25% balanced, 30.92% proportional, 29.84% CDS and 28.49% upstream. The trajectory follows the three historical lineages. |
 | 4 | `4` | Eight terminal W&B monitoring losses, 16 paired Marin prediction files, and Evo 2 development predictions for 1B base, 7B and 40B. The fitted exponent is 0.169713 with RMSE 0.005875. All six plotted Evo cells have per-variant support. |
 | 5 | `5` | Five pinned card-derived sequence counts multiplied by 255 nucleotide tokens per row. The total is 112,975,098,510 tokens. The authored scale is 136 SVG units per 20B tokens. Exact counts round three bar ends by one SVG unit relative to the original drawing. All five displayed labels agree. |

@@ -30,15 +30,18 @@ class HeldoutFigureTests(unittest.TestCase):
         zero, probe, throughput = figure.axes
         macro = paired.query("split == 'test' and subset == '_macro_avg_'").set_index("readout")
         accuracy = measured.query("split == 'test'").set_index("configuration").zero_shot_macro_auprc
+        bf16 = measured.set_index("configuration").loc["Compiled BF16"]
         for axis, readout in [(zero, "minus_llr_avg"), (probe, "probe_score")]:
             expected = list(macro.loc[readout, ["marin", "evo2_40b"]])
             if axis is zero:
+                expected[0] = bf16.zero_shot_macro_auprc
                 expected.extend(accuracy[["Evo 2 7B", "Evo 2 1B base"]])
                 expected.extend(extras.query("split == 'test' and subset == '_macro_avg_'").value)
             heights = [bar.get_height() for bar in axis.patches]
             np.testing.assert_allclose(heights, np.array(expected) * 100)
             errors = list(macro.loc[readout, ["marin_se", "evo2_40b_se"]])
             if axis is zero:
+                errors[0] = bf16.se
                 errors.extend(measured.set_index("configuration").loc[["Evo 2 7B", "Evo 2 1B base"], "se"])
                 errors.extend(extras.query("subset == '_macro_avg_'").se)
             for container, height, error in zip(axis.containers[1::2], heights, errors, strict=True):
@@ -60,9 +63,17 @@ class HeldoutFigureTests(unittest.TestCase):
                 self.assertAlmostEqual(by_class.value.mean(), values.loc[MACRO_SUBSET, "value"])
                 name = TEST_DISPLAY.get(model, model)
                 row = cells[names.index(name)]
-                self.assertAlmostEqual(row[0], heights[bar_names.index(name)])
+                self.assertAlmostEqual(row[0], 100 * values.loc[MACRO_SUBSET, "value"])
+                if model != "Marin DNA 1B" or axis is probe:
+                    self.assertAlmostEqual(row[0], heights[bar_names.index(name)])
                 np.testing.assert_allclose(row[1:], 100 * by_class.value)
-        points = np.concatenate([artist.get_offsets() for artist in throughput.collections])
-        expected = [(r.variants_per_worker_hour / r.gpus_per_worker, 100 * accuracy[r.configuration])
-                    for r in rates.itertuples()]
-        np.testing.assert_allclose(points, expected)
+        self.assertCountEqual([label.get_text() for label in throughput.texts],
+                              ["Marin DNA 1B", "Evo 2 40B", "Evo 2 7B", "Evo 2 1B base"])
+        self.assertEqual(throughput.get_xscale(), "log")
+        self.assertFalse(any("FP8" in label.get_text() for label in figure.texts))
+        rates = rates.set_index("configuration")
+        for label, artist in zip(throughput.texts, throughput.collections, strict=True):
+            config = "Compiled BF16" if label.get_text() == "Marin DNA 1B" else label.get_text()
+            rate = rates.loc[config]
+            per_gpu = rate.variants_per_worker_hour / rate.gpus_per_worker
+            np.testing.assert_allclose(artist.get_offsets(), [[per_gpu, 100 * accuracy[config]]])
