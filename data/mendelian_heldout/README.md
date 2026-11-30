@@ -2,6 +2,8 @@
 
 The two models scored the same 9,490 variants on even autosomes and chromosome Y. The eight consequence classes selected on development chromosomes cover 9,480 test variants, including 948 positives. The remaining ten mature-miRNA variants are outside the prespecified macro-average.
 
+The table summarizes the original reserved-test evaluation used for the supplementary per-class comparisons.
+
 | Pooled macro-AUPRC (% ± SE) | Marin DNA 1B | Evo 2 40B | Marin minus Evo (paired 95% interval, percentage points) |
 |---|---:|---:|---:|
 | Zero-shot | 37.90 ± 1.98 | 38.16 ± 1.96 | −0.25 (−4.50 to +4.09) |
@@ -27,7 +29,7 @@ Entries give reserved-test probe AUPRC (% ± one SE). The archived estimate weig
 
 The Marin-minus-Evo probe difference decreased from +7.15 to +5.51 points. The archived paired 95% interval included zero (−2.54 to +10.32 points). The pooled interval is positive (+1.42 to +10.38 points). The model with the higher probe estimate stayed the same in every class. Compared with pooled zero-shot scores, the probe macro was 3.41 points higher for Marin and 2.35 points lower for Evo. Both readouts matched on every eligible allele. [Original comparison, including class SEs and paired intervals](mendelian_test_comparison_legacy.csv)
 
-Rebuild the comparison figure from the paper repository root with `make figure-vep_performance_vs_throughput`. The throughput panel joins [test accuracy from the timed configurations](../../plot_data/h100_test_accuracy.csv) to the [H100 rates](../../plot_data/h100_scoring_rates.csv) by configuration. The Marin zero-shot bar uses the original reserved-test evaluation (37.90%). The BF16 and FP8 throughput points use the corresponding H100 outputs (37.97% and 38.04%). The [pinned experiment](https://github.com/jeromekelleher-bot/marin-dna/tree/7dfcb3971f710a57f65ad9d653e47ff89a87a760/experiments/mendelian_heldout) gives the CPU commands, prediction locations and SHA-256 hashes for the original chromosome-weighted probe analysis.
+Rebuild the comparison figure from the paper repository root with `make figure-vep_performance_vs_throughput`. The throughput panel joins [test accuracy from the timed configurations](../../plot_data/h100_test_accuracy.csv) to the [H100 rates](../../plot_data/h100_scoring_rates.csv) by configuration. Both Figure 2 panels use the compiled H100 BF16 predictions for Marin zero-shot accuracy (37.97%, SE 2.00 percentage points). The paired difference from Evo 2 40B is −0.18 points (95% interval −4.42 to +4.17). The probe bars and supplementary class comparisons use the original evaluation above. The [pinned experiment](https://github.com/jeromekelleher-bot/marin-dna/tree/7dfcb3971f710a57f65ad9d653e47ff89a87a760/experiments/mendelian_heldout) gives the CPU commands, prediction locations and SHA-256 hashes for the original chromosome-weighted probe analysis.
 
 The [paper reproduction recipe](../../experiments/mendelian_heldout/README.md) runs from this repository.
 

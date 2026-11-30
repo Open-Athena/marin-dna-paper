@@ -1650,12 +1650,15 @@ def plot_throughput(summary, accuracy, rates) -> Figure:
                             left=.14, right=.97, top=.92, bottom=.18,
                             hspace=.95, wspace=.30, width_ratios=(6, 4))
     assert accuracy["split"].eq("test").all() and accuracy["n"].eq(9480).all()
+    configurations = ["Compiled BF16", "Evo 2 40B", "Evo 2 7B", "Evo 2 1B base"]
     timing = rates.merge(accuracy, on="configuration", validate="one_to_one")
-    assert len(timing) == len(accuracy) == len(rates) == 5
-    timed = timing.set_index("configuration")
+    timed = timing.set_index("configuration").loc[configurations]
     for col, (readout, title) in enumerate([("minus_llr_avg", "Zero-shot"), ("probe_score", "Linear probe")]):
         ax = fig.add_subplot(grid[0, col])
-        macro = reserved_readout_rows(summary, readout).xs(MACRO_SUBSET, level="subset")
+        macro = reserved_readout_rows(summary, readout).xs(MACRO_SUBSET, level="subset").copy()
+        if readout == "minus_llr_avg":
+            bf16 = timed.loc["Compiled BF16"]
+            macro.loc["Marin DNA 1B", ["value", "se"]] = [bf16.zero_shot_macro_auprc, bf16.se]
         labels = macro.index
         for x, (label, row) in enumerate(macro.iterrows()):
             value, se = 100 * row.value, 100 * row.se
@@ -1677,18 +1680,15 @@ def plot_throughput(summary, accuracy, rates) -> Figure:
     ax = fig.add_subplot(grid[1, :])
     ax.set_title("B   Performance versus scoring throughput", loc="left",
                  weight="bold", fontsize=10, pad=10)
-    offsets = {"Optimized FP8": (-4, 9), "Compiled BF16": (-4, -16),
+    offsets = {"Compiled BF16": (-5, 6),
                "Evo 2 40B": (5, 5), "Evo 2 7B": (5, 4), "Evo 2 1B base": (5, -9)}
-    for row in timing.itertuples():
-        config = row.configuration
-        marin = config in {"Optimized FP8", "Compiled BF16"}
-        color = _HEADLINE_COLORS["marin_dna" if marin else "evo2"]
-        ax.scatter(row.variants_per_h100_hour, 100 * row.zero_shot_macro_auprc, s=34, edgecolors=color,
-                   facecolors="white" if config == "Compiled BF16" else color, zorder=3)
-        label = f"Marin DNA 1B · {config}" if marin else config
+    for config, row in timed.iterrows():
+        label = "Marin DNA 1B" if config == "Compiled BF16" else config
+        color = _HEADLINE_COLORS[TEST_MODEL_FAMILY[label]]
+        ax.scatter(row.variants_per_h100_hour, 100 * row.zero_shot_macro_auprc, s=34, color=color, zorder=3)
         ax.annotate(label, (row.variants_per_h100_hour, 100 * row.zero_shot_macro_auprc),
                     xytext=offsets[config], textcoords="offset points",
-                    ha="right" if marin else "left", color=color, fontsize=8)
+                    ha="right" if config == "Compiled BF16" else "left", color=color, fontsize=8)
     ax.set_xscale("log")
     ax.set_xlim(200, 1.7e6)
     ax.set_ylim(28, 43)
@@ -1697,9 +1697,10 @@ def plot_throughput(summary, accuracy, rates) -> Figure:
     ax.grid(which="major", color="#dedbd6", linewidth=.5)
     gpu_hours = 1e6 / timed["variants_per_h100_hour"]
     fig.text(.14, .053, "H100-hours to score one million variants", weight="bold", fontsize=9)
-    fig.text(.14, .02, f"Marin DNA BF16  {gpu_hours['Compiled BF16']:.2f}     "
-             f"Marin DNA FP8  {gpu_hours['Optimized FP8']:.2f}     Evo 2 40B  {gpu_hours['Evo 2 40B']:,.0f}",
-             fontsize=8.5)
+    fig.text(.14, .02, f"Marin DNA 1B  {gpu_hours['Compiled BF16']:.2f}    "
+             f"Evo 2 1B  {gpu_hours['Evo 2 1B base']:.0f}    Evo 2 7B  {gpu_hours['Evo 2 7B']:.0f}    "
+             f"Evo 2 40B  {gpu_hours['Evo 2 40B']:,.0f}",
+             fontsize=8)
     return fig
 
 

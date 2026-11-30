@@ -232,7 +232,8 @@ from the 447-way mammalian alignment. AlphaGenome~1 uses the largest of 4,430 tr
 each the L2 distance between $\log(1+x)$-transformed reference and alternate predictions.
 \textbf{B}, Reserved-test zero-shot macro-AUPRC versus complete variants
 per H100-hour. Each point uses scores from the timed configuration.
-Marin DNA used 255 bases plus BOS and Evo~2 used 8,192 bases.
+Both panels use the same zero-shot predictions from compiled BF16
+Marin DNA 1B. Marin DNA used 255 bases plus BOS and Evo~2 used 8,192 bases.
 Each Evo~2 40B worker used two H100s. Its per-GPU rate is half the
 worker rate. Timings include both alleles, both strands and pooled
 embeddings (Table~\ref{tab:scoring-cost}).}
@@ -241,27 +242,29 @@ embeddings (Table~\ref{tab:scoring-cost}).}
 
 \begin{itemize}
 \item On the reserved test chromosomes, Marin DNA 1B and Evo~2 40B
-achieved zero-shot macro-AUPRCs of 37.90\% and 38.16\%, respectively.
+achieved zero-shot macro-AUPRCs of 37.97\% and 38.16\%, respectively.
 The Marin-minus-Evo difference was
-$-0.25$ percentage points (paired 95\% interval $-4.50$ to $+4.09$).
+$-0.18$ percentage points (paired 95\% interval $-4.42$ to $+4.17$).
 With probes fitted on development labels and applied unchanged to test
 variants, macro-AUPRC was 41.31\% for Marin and 35.81\% for Evo.
 The probe difference favored Marin by $+5.51$ points (paired 95\%
 interval $+1.42$ to $+10.38$). Relative to zero-shot scoring, Marin's
-probe point estimate was 3.41 points higher and Evo's was 2.35 points
+probe point estimate was 3.34 points higher and Evo's was 2.35 points
 lower (Figure~\ref{fig:throughput}A).
-\item To make the scoring throughput in Figure~\ref{fig:throughput}B concrete,
-consider prioritizing one million candidate variants by scoring their reference
-and alternate sequences.
-At the measured rates, scoring one million variants requires an estimated
-1.26 H100-hours for compiled BF16 Marin DNA and 1.57 H100-hours for
-optimized FP8. Evo~2 1B, 7B and 40B require approximately 91, 333 and
-3,174 H100-hours, respectively. These estimates extrapolate steady-state
-scoring at 256 tokens for Marin DNA and 8,192 bases for Evo~2.
-Section~\nameref{methods:efficiency} gives the timing protocol.
+\item Use one million candidate variants to illustrate the cost of scoring
+both alleles on both strands (Figure~\ref{fig:throughput}B). At the
+measured rates, Marin DNA 1B requires an estimated 1.26 H100-hours,
+compared with 91, 333 and 3,174 H100-hours for Evo~2 1B, 7B and 40B.
+This is an approximately 2,500-fold reduction in GPU time relative to
+Evo~2 40B and a 73-fold reduction relative to Evo~2 1B. Explain how
+these comparisons reflect both model size and deployed sequence context.
+Even the two 1B models scored different window lengths (256 tokens for
+Marin DNA and 8,192 bases for Evo~2). Emphasize that Marin DNA achieves
+this performance with conventional compiled BF16 Transformer inference
+(Table~\ref{tab:scoring-cost}).
 \item On the reserved test partition, GPN-Star (M) had the highest zero-shot
 macro-AUPRC (45.37\%, SE 1.87 percentage points). Its missense AUPRC was
-59.7\%, compared with 39.5\% for Marin DNA, 32.0\% for Evo~2 40B and
+59.7\%, compared with 39.4\% for Marin DNA, 32.0\% for Evo~2 40B and
 11.6\% for AlphaGenome~1. AlphaGenome~1 reached 37.80\% macro-AUPRC
 (SE 2.04 points) and had the highest promoter AUPRC (51.6\%).
 Evo~2 40B scored higher than Marin DNA for splicing with both readouts
@@ -1452,19 +1455,25 @@ zero-shot macro-AUPRC from each configuration's own scores on the 9,480
 eligible variants. For the throughput axis we counted complete variants
 per H100-hour at each model's deployed context length.
 
-One H100 ran Marin DNA in BF16, FP8, FP8 and BF16 order.
-Each segment started a fresh process, warmed up on each strand and timed
-three full paired-strand passes. We used the median of the six durations
-per precision (43.03 seconds for BF16 and 53.71 seconds for FP8).
-The two segments for each precision produced identical zero-shot scores.
+Marin DNA used BF16 with default-mode \texttt{torch.compile}
+(PyTorch 2.10.0, CUDA 12.8). The BF16 measurements came from the
+first and last segments of an interleaved BF16/FP8 experiment on one
+H100 (Supplementary Section~\nameref{supp:inference}). Each segment
+started a fresh process. After one warmup batch per strand, we timed
+three passes per strand, summing the forward and reverse durations for
+each repetition. The median of the six BF16 totals was 43.03 seconds.
+The timers included transfers from pretokenized host tensors and copying
+and collating outputs, with CUDA synchronization at each boundary.
+Strand averaging and metric calculation followed timing.
+
 Evo~2 1B and 7B each used one H100 and timed both strands after a separate
 warmup batch per strand. Four two-H100 workers scored disjoint partitions
 for Evo~2 40B. Their archived whole-second logs yielded 54,187 summed
 worker-seconds across 9,486 timed variants after excluding the first
 variant on each worker. Multiplying worker-seconds by two gives GPU-seconds.
-We excluded model setup and final artifact writes. Marin timing includes
-transfers from pretokenized host tensors. Evo inputs were staged on
-the device before timing. The
+Evo inputs were staged on the device before timing. All rates exclude
+model setup and final artifact writes. Context lengths, batch sizes
+and rates per H100 are given in Table~\ref{tab:scoring-cost}. The
 \href{https://github.com/Open-Athena/marin-dna-paper/tree/main/experiments/h100_scoring_rates}{H100 experiment record}
 contains the timing inputs and per-run measurements.
 
@@ -1482,24 +1491,12 @@ Model/configuration & Context (tokens) & Batch & H100s/worker &
 Variants/H100-hour & H100-hours/1M \\
 \midrule
 Marin DNA 1B, compiled BF16 & 256 & 128 & 1 & 793,924 & 1.26 \\
-Marin DNA 1B, optimized FP8 & 256 & 128 & 1 & 636,094 & 1.57 \\
 Evo~2 1B base & 8,192 & 16 & 1 & 10,935 & 91.45 \\
 Evo~2 7B & 8,192 & 8 & 1 & 3,001 & 333.20 \\
 Evo~2 40B & 8,192 & 1 & 2 & 315 & 3,173.51 \\
 \bottomrule
 \end{tabular}
 \end{table*}
-
-We assessed the numerical accuracy of optimized FP8 inference
-against compiled BF16 using variant-level likelihood ratios
-and the eight-class zero-shot Mendelian macro-AUPRC on the
-development partition.
-The upper bound of the paired 95\% bootstrap confidence interval
-for the AUPRC reduction was below the prespecified tolerance
-of 0.01.
-A separate evaluation using existing BF16-trained linear probes
-did not establish compatibility with FP8 embeddings
-\citep{marindna430}.
 
 We estimated final-model training compute using only the stages
 inherited by the selected Staged Marin DNA 1B checkpoint,
@@ -1977,29 +1974,65 @@ same draw for both models. It calculated the eight-class macro-AUPRC
 difference on each draw and took the 2.5th and 97.5th percentiles
 \citep{marindnapaired}. The scaling summaries provide only individual-model SEs.
 
-\subsection{Historical GH200 inference benchmarks and precision checks}\label{supp:inference}
+\subsection{Inference optimization and numerical precision}\label{supp:inference}
 
-For both Marin DNA measurements the checkpoint was
-\nolinkurl{mix-v0.9-p1B-i24-exp135-m5.1-step-59158}. The FP8 run used the
+We compared compiled BF16 and optimized FP8 inference on the same
 \href{https://huggingface.co/marin-dna/marin-dna-exp135-m5.1/tree/c0676b2012b8b9c526deb26ff517f6b92b6d375d}{released checkpoint}
-at revision \texttt{c0676b20} and 5,800 missense variants from the
+(\nolinkurl{mix-v0.9-p1B-i24-exp135-m5.1-step-59158}, revision
+\texttt{c0676b20}). Both benchmarks used the
 \href{https://huggingface.co/datasets/marin-dna/evals_mendelian_traits_harness_255/tree/7b92f047f9a36f90e9ac47886afa2a99264ee35c}{pretokenized Mendelian benchmark}
-at \texttt{7b92f047}. The benchmark used PyTorch 2.10.0, CUDA 12.8 and
-Transformer Engine 2.13, with delayed E4M3 FP8 scaling, a one-entry
-maximum history, fused MLP and QKV projections and default-mode
-\texttt{torch.compile} (recompilation limit 64). Batches contained 128
-variants, with four loader workers and prefetch factor two.
-After a warmup batch on each strand, each timed pass included host/device
-transfers, output copying and collation, with CUDA synchronization at the
-boundaries. Strand averaging and metric calculation followed timing.
-Both strands took 14.830, 14.214 and 14.226 seconds across the three
-repetitions (1,467,776 variants per hour from the unrounded median).
-A compiled-BF16 control in the same benchmark reached 968,291 variants
-per hour~\citep{marindna430,marindna430code}.
+at \texttt{7b92f047}, batch size 128, four loader workers and prefetch
+factor two. The optimized configuration used Transformer Engine 2.13
+with delayed E4M3 FP8 scaling, a one-entry maximum history, fused MLP
+and QKV projections and default-mode \texttt{torch.compile}
+(recompilation limit 64) under PyTorch 2.10.0 and CUDA 12.8.
 
-The historical BF16 run (PyTorch 2.10.0, CUDA 12.8) extracted and
-tokenized windows on demand for 23,853 SGE development variants. Timing
-used median prediction-callback intervals after the compilation batch. For batch size $B$ and steady-state seconds per
+\begin{table}[t]
+\centering\small
+\caption{Marin DNA 1B throughput in complete variants per GPU-hour.
+H100 rates use the median of six passes over 9,490 reserved test variants
+per precision. GH200 rates use the median of three passes over 5,800
+development missense variants. Both workloads returned likelihood ratios,
+Jensen--Shannon divergences and pooled allele embeddings on both strands.}
+\label{tab:precision-throughput}
+\begin{tabular}{lrrr}
+\toprule
+GPU & Compiled BF16 & Optimized FP8 & FP8/BF16 \\
+\midrule
+H100  & 793,924 & 636,094   & 0.80 \\
+GH200 & 968,291 & 1,467,776 & 1.52 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On the H100, two FP8 segments ran between the two BF16 segments
+described in Section~\nameref{methods:efficiency}, each using the same
+9,490 reserved test variants. The six paired-strand FP8 times ranged
+from 47.89 to 68.98 seconds (median 53.71). The first BF16 segment was
+faster than the last, and the ranges for the two precisions overlapped.
+FP8 delivered 80\% of the BF16 throughput on this run
+(Table~\ref{tab:precision-throughput}). The two segments at each
+precision gave identical zero-shot scores within that precision.
+Reserved-test macro-AUPRC was 37.97\% for BF16 and 38.04\% for FP8.
+The \href{https://github.com/Open-Athena/marin-dna-paper/tree/main/experiments/h100_scoring_rates}{H100 reproduction instructions}
+link the worker code, environment records, individual timings and
+telemetry. Running \texttt{make reproduce-h100\_scoring\_rates}
+rebuilds the rates from the archived measurements.
+
+On the GH200, each configuration scored 5,800 development missense
+variants. After a warmup batch on each strand, three timed repetitions
+included host/device transfers, output copying and collation, with CUDA
+synchronization at the boundaries. Strand averaging and metric calculation
+followed timing. Paired-strand FP8 times were 14.830, 14.214 and 14.226
+seconds, compared with a BF16 median of 21.564 seconds. FP8 throughput
+was 1.52 times the compiled BF16 control on this workload. The pinned
+benchmark includes the environments and reproduction commands for both the
+likelihood and embedding runs~\citep{marindna430,marindna430code}.
+
+A separate historical GH200 BF16 run (PyTorch 2.10.0, CUDA 12.8) extracted
+and tokenized windows on demand for 23,853 SGE development variants.
+It yielded 953,551 variants per hour using median prediction-callback
+intervals after the compilation batch. For batch size $B$ and steady-state seconds per
 strand-batch $t$, throughput was $3{,}600B/(2t)$~\citep{marindna354,marindna354code}.
 The Evo~2 runs used the same conversion with late-batch times of 2.46,
 4.64 and 2.87 seconds at batch sizes 16, 8 and 1 for 1B, 7B and 40B.
@@ -2009,19 +2042,25 @@ preceded each timed strand loop. Rates exclude model loading and roughly
 ten initial batches. Matched repeated timings across models are unavailable
 \citep{marindna131,marindnaevo2code}.
 
-For the FP8 quality check, the mean absolute change in LLR from compiled
-BF16 was 0.3538 and Spearman's rank correlation was 0.9873 across 16,140
-variants. The eight-class zero-shot macro-AUPRC was 0.394749 for the BF16
-validation run and 0.394394 for FP8. We paired predictions by variant
+On the 16,140 Mendelian development variants, the mean absolute change
+in LLR between compiled BF16 and FP8 was 0.3538 and Spearman's rank
+correlation was 0.9873. The eight-class zero-shot macro-AUPRC was
+0.394749 for BF16 and 0.394394 for FP8. We paired predictions by variant
 and resampled matched groups within each eligible class, using the same
 draw for both precisions and averaging the eight class differences
 (10,000 draws, seed~430). The BF16-minus-FP8 difference was 0.000355
-(95\% percentile interval $[-0.004271,0.005190]$). Enabling embedding
-output left LLR and Jensen--Shannon divergence unchanged on the parity
-sample. Applying classifiers fitted on all eligible development variants to both sets
-of embeddings gave an in-sample chromosome-weighted macro-AUPRC difference
-of 0.006483. For the mean of pooled class AUPRCs, the paired 95\% interval
-extended to 0.010877, beyond the 0.01 tolerance~\citep{marindna430,marindna430code}.
+(95\% percentile interval $[-0.004271,0.005190]$), with an upper bound
+below the prespecified tolerance of 0.01. Enabling embedding output left
+LLR and Jensen--Shannon divergence unchanged on the parity sample.
+
+To check compatibility with existing linear probes, we applied the same
+BF16-trained classifiers to both sets of embeddings for all 16,100
+eligible development variants. This was an in-sample comparison.
+The BF16-minus-FP8 difference in chromosome-weighted macro-AUPRC was
+0.006483. For the mean of pooled class AUPRCs, the difference was
+0.006013 (paired 95\% interval $[0.001996,0.010877]$). Its upper bound
+exceeded the 0.01 tolerance, so compatibility of the existing probes
+with FP8 embeddings remains unresolved~\citep{marindna430,marindna430code}.
 
 % Supplementary numbering uses distinct PDF anchors.
 \setcounter{figure}{0}
@@ -2041,7 +2080,9 @@ dataset. \textbf{(B)} Zoom in on mammalian orders. Counts show annotation-derive
 \includegraphics[width=\linewidth]{figures/mendelian_zero_shot_comparison.pdf}
 \caption{Zero-shot performance on the reserved Mendelian test partition.
 Cells show pooled class AUPRC (\%) for the eight eligible classes.
-Macro Avg is their unweighted mean, as in Figure~\ref{fig:throughput}A.
+Macro Avg is their unweighted mean. The Marin DNA row uses the original
+reserved-test scores (A10G). Figure~\ref{fig:throughput} uses the
+compiled BF16 H100 zero-shot scores on the same variants.
 Marin DNA and Evo~2 use the negative strand-averaged LLR, GPN-Star (M)
 uses the negative calibrated LLR and AlphaGenome~1 uses the maximum
 track score.}\label{fig:benchmarks}
