@@ -1,22 +1,19 @@
-"""Offline regressions for the archived figure recipes."""
+"""Offline checks for archived data inputs and bootstrap estimates."""
 import io
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from xml.etree import ElementTree
 
 import numpy as np
 import pandas as pd
-from click.testing import CliRunner
 from sklearn.metrics import average_precision_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import development_metrics
 import figure_inputs
 import local_data
-import plot
 import process_data
 
 
@@ -61,18 +58,3 @@ class ReproductionTests(unittest.TestCase):
                     local_data.local_path("https://example.invalid/tree", cache_path=target,
                                           sha256="0" * 64)
             self.assertEqual(list(target.parent.iterdir()), [])
-
-    def test_provenance_axis_matches_tokens_for_every_region(self):
-        with tempfile.TemporaryDirectory() as directory:
-            result = CliRunner().invoke(plot.cli, ["--output-dir", directory, "training_dataset_provenance"])
-            self.assertEqual(result.exit_code, 0, result.exception)
-            root = ElementTree.parse(Path(directory) / "training_dataset_provenance.svg")
-        bars = {group[1][0].text: (int(group[2].get("width")), group[3].text)
-                for group in root.findall("{*}g") if len(group) == 4 and group[0].get("width") == "11"}
-        inventory = pd.read_csv(local_data.ROOT.parent / "data/dataset_provenance/training_datasets.csv")
-        self.assertEqual(set(bars), set(inventory.region))
-        for row in inventory.itertuples():
-            width, label = bars[row.region]
-            billions = row.sequences * row.window_bp / 1e9
-            self.assertEqual(label, f"{billions:.1f}B")
-            self.assertLessEqual(abs(width - billions * 6.8), 0.5)

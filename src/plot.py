@@ -1643,64 +1643,74 @@ def reserved_readout_rows(summary, readout):
     return rows.loc[expected]
 
 
-def plot_throughput(summary, accuracy, rates) -> Figure:
-    """Reserved-test Mendelian accuracy and H100-normalized scoring throughput."""
-    fig = plt.figure(figsize=(5.0, 6.4))
-    grid = fig.add_gridspec(2, 2, height_ratios=(1, 1.65),
-                            left=.14, right=.97, top=.92, bottom=.18,
-                            hspace=.95, wspace=.30, width_ratios=(6, 4))
-    assert accuracy["split"].eq("test").all() and accuracy["n"].eq(9480).all()
-    configurations = ["Compiled BF16", "Evo 2 40B", "Evo 2 7B", "Evo 2 1B base"]
-    timing = rates.merge(accuracy, on="configuration", validate="one_to_one")
-    timed = timing.set_index("configuration").loc[configurations]
-    for col, (readout, title) in enumerate([("minus_llr_avg", "Zero-shot"), ("probe_score", "Linear probe")]):
-        ax = fig.add_subplot(grid[0, col])
-        macro = reserved_readout_rows(summary, readout).xs(MACRO_SUBSET, level="subset").copy()
-        if readout == "minus_llr_avg":
-            bf16 = timed.loc["Compiled BF16"]
-            macro.loc["Marin DNA 1B", ["value", "se"]] = [bf16.zero_shot_macro_auprc, bf16.se]
-        labels = macro.index
-        for x, (label, row) in enumerate(macro.iterrows()):
-            value, se = 100 * row.value, 100 * row.se
-            ax.bar(x, value, width=.75, color=_HEADLINE_COLORS[TEST_MODEL_FAMILY[label]],
-                   edgecolor=TEXT_COLOR, linewidth=.5, yerr=se,
-                   error_kw={"ecolor": TEXT_COLOR, "elinewidth": .8, "capsize": 0})
-            ax.annotate(f"{value:.1f}", (x, value + se), xytext=(0, 2),
-                        textcoords="offset points", ha="center", fontsize=8)
-        ax.set_title(title, fontsize=10)
-        ax.set_xlim(-.5, len(labels) - .5)
-        ax.set_xticks(range(len(labels)), [TEST_DISPLAY.get(label, label) for label in labels],
-                      rotation=45, ha="right", rotation_mode="anchor", fontsize=8)
-        ax.set_ylim(0, 65)
-        ax.set_yticks([0, 20, 40, 60])
-        if col == 0:
-            ax.set_ylabel("Macro-AUPRC (%)", fontsize=9)
+# AWS Price List, US East (N. Virginia), shared Linux On-Demand p5.48xlarge.
+# Accessed 2026-11-30, SKU 3D4V8UAYEMB38GU2, eight H100s per instance.
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261124231417/us-east-1/index.csv
+AWS_USD_PER_H100_HOUR = 55.04 / 8
 
-    fig.text(.02, .98, "A   Reserved-test Mendelian variant prediction", va="top", weight="bold")
-    ax = fig.add_subplot(grid[1, :])
-    ax.set_title("B   Performance versus scoring throughput", loc="left",
-                 weight="bold", fontsize=10, pad=10)
-    offsets = {"Compiled BF16": (-5, 6),
-               "Evo 2 40B": (5, 5), "Evo 2 7B": (5, 4), "Evo 2 1B base": (5, -9)}
-    for config, row in timed.iterrows():
-        label = "Marin DNA 1B" if config == "Compiled BF16" else config
-        color = _HEADLINE_COLORS[TEST_MODEL_FAMILY[label]]
-        ax.scatter(row.variants_per_h100_hour, 100 * row.zero_shot_macro_auprc, s=34, color=color, zorder=3)
-        ax.annotate(label, (row.variants_per_h100_hour, 100 * row.zero_shot_macro_auprc),
-                    xytext=offsets[config], textcoords="offset points",
-                    ha="right" if config == "Compiled BF16" else "left", color=color, fontsize=8)
-    ax.set_xscale("log")
-    ax.set_xlim(200, 1.7e6)
-    ax.set_ylim(28, 43)
-    ax.set_xlabel("Complete variants per H100-hour")
-    ax.set_ylabel("Zero-shot macro-AUPRC (%)", fontsize=9)
-    ax.grid(which="major", color="#dedbd6", linewidth=.5)
-    gpu_hours = 1e6 / timed["variants_per_h100_hour"]
-    fig.text(.14, .053, "H100-hours to score one million variants", weight="bold", fontsize=9)
-    fig.text(.14, .02, f"Marin DNA 1B  {gpu_hours['Compiled BF16']:.2f}    "
-             f"Evo 2 1B  {gpu_hours['Evo 2 1B base']:.0f}    Evo 2 7B  {gpu_hours['Evo 2 7B']:.0f}    "
-             f"Evo 2 40B  {gpu_hours['Evo 2 40B']:,.0f}",
-             fontsize=8)
+
+def plot_throughput(summary, rates, *, usd_per_h100_hour=AWS_USD_PER_H100_HOUR) -> Figure:
+    """Reserved-test predictive performance and estimated cost per million variants."""
+    fig, axes = plt.subplots(1, 5, figsize=(6.75, 2.10), sharey=True,
+                             gridspec_kw={"width_ratios": [1.16, 1.63, 1.63, .95, 1.05]})
+    fig.subplots_adjust(left=.008, right=.992, top=.72, bottom=.12, wspace=.22)
+    names, zero, probe, hours, dollars = axes
+    models = list(TEST_MODEL_FAMILY)
+    names.set_ylim(len(models) - .5, -.5)
+
+    for ax in (names, hours, dollars):
+        ax.set_axis_off()
+    for ax, title in zip(axes, ["Model", "Zero-shot", "Linear probe", "H100-hours", "AWS cost (USD)"], strict=True):
+        align = "left" if ax is names else "right" if ax in (hours, dollars) else "center"
+        ax.set_title(title, loc=align, fontsize=8.5, weight="normal", pad=4)
+    for left_ax, right_ax, heading in [(zero, probe, "Macro-AUPRC (%)"),
+                                        (hours, dollars, "Cost per million variants")]:
+        left, right = left_ax.get_position().x0, right_ax.get_position().x1
+        fig.text((left + right) / 2, .855, heading, ha="center", va="bottom", fontsize=9, weight="bold")
+        fig.add_artist(Line2D([left, right], [.831, .831], transform=fig.transFigure,
+                              color="#b8b8b8", linewidth=.5))
+
+    for ax, readout in [(zero, "minus_llr_avg"), (probe, "probe_score")]:
+        macro = reserved_readout_rows(summary, readout).xs(MACRO_SUBSET, level="subset")
+        ax.set_xlim(0, 50)
+        ax.set_xticks([0, 25, 50])
+        ax.get_xticklabels()[0].set_ha("left")
+        ax.get_xticklabels()[-1].set_ha("right")
+        ax.tick_params(axis="x", labelsize=7.5, length=2, pad=2)
+        ax.tick_params(axis="y", left=False, labelleft=False)
+        ax.grid(False)
+        ax.spines[["left", "top", "right"]].set_visible(False)
+        ax.spines["bottom"].set_linewidth(.5)
+        for y, model in enumerate(models):
+            if model not in macro.index:
+                ax.text(25, y, "—", ha="center", va="center", fontsize=9)
+                continue
+            row = macro.loc[model]
+            value, error = 100 * row.value, 100 * row.se
+            ax.barh(y, value, height=.68, color=_HEADLINE_COLORS[TEST_MODEL_FAMILY[model]],
+                    xerr=error, error_kw={"ecolor": TEXT_COLOR, "elinewidth": .9,
+                                          "capsize": 1.8, "capthick": .8})
+            ax.text(2, y, f"{value:.1f}", ha="left", va="center", color="white",
+                    fontsize=8.5, weight="bold")
+
+    rate = rates.set_index("configuration").variants_per_h100_hour
+    if not rate.index.is_unique:
+        raise ValueError("Expected one H100 timing per configuration")
+    for y, model in enumerate(models):
+        weight = "bold" if model == "Marin DNA 1B" else "normal"
+        names.text(0, y, TEST_DISPLAY.get(model, model), va="center", weight=weight, fontsize=9)
+        hours_text = cost_text = "—"
+        if TEST_MODEL_FAMILY[model] in ("marin_dna", "evo2"):
+            config = "Compiled BF16" if model == "Marin DNA 1B" else model
+            gpu_hours = 1_000_000 / rate.loc[config]
+            cost = gpu_hours * usd_per_h100_hour
+            hours_text = f"{gpu_hours:.2f}" if gpu_hours < 10 else f"{gpu_hours:,.0f}"
+            # Round estimated bills to dollars, tens or hundreds at this workload scale.
+            quantum = 100 if cost >= 10_000 else 10 if cost >= 100 else 1
+            cost_text = f"${round(cost / quantum) * quantum:,.0f}"
+        for ax, label in [(hours, hours_text), (dollars, cost_text)]:
+            ax.text(1, y, label, transform=ax.get_yaxis_transform(), ha="right", va="center",
+                    fontsize=9, weight=weight)
     return fig
 
 
@@ -2956,15 +2966,15 @@ def sequence_loss_scaling(output_dir: Path) -> None:
 @cli.command("vep_performance_vs_throughput")
 @click.pass_obj
 def vep_performance_vs_throughput(output_dir: Path) -> None:
-    """Reserved-test VEP performance and H100 inference throughput."""
+    """Reserved-test VEP performance and estimated scoring costs."""
     render(
         output_dir,
         "vep_performance_vs_throughput",
         lambda _: plot_throughput(
             local_data.load_plot_csv("mendelian_test_summary"),
-            local_data.load_plot_csv("h100_test_accuracy"),
             local_data.load_plot_csv("h100_scoring_rates"),
         ),
+        fixed_size=True,
     )
 
 

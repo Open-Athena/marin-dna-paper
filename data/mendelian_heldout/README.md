@@ -2,11 +2,11 @@
 
 The two models scored the same 9,490 variants on even autosomes and chromosome Y. The eight consequence classes selected on development chromosomes cover 9,480 test variants, including 948 positives. The remaining ten mature-miRNA variants are outside the prespecified macro-average.
 
-The table summarizes the original reserved-test evaluation used for the supplementary per-class comparisons.
+Figures 2, S2 and S3 use these reserved-test estimates. Marin's zero-shot readout uses the compiled BF16 H100 predictions and its probe readout uses the original frozen probe predictions.
 
 | Pooled macro-AUPRC (% ± SE) | Marin DNA 1B | Evo 2 40B | Marin minus Evo (paired 95% interval, percentage points) |
 |---|---:|---:|---:|
-| Zero-shot | 37.90 ± 1.98 | 38.16 ± 1.96 | −0.25 (−4.50 to +4.09) |
+| Zero-shot | 37.97 ± 2.00 | 38.16 ± 1.96 | −0.18 (−4.42 to +4.17) |
 | Linear probe | 41.31 ± 2.35 | 35.81 ± 1.90 | +5.51 (+1.42 to +10.38) |
 
 Both readouts rank the same variants across chromosomes within each class. The macro is the unweighted mean of the eight class AUPRCs. Each of the 1,000 bootstrap replicates (seed 0) resamples intact groups of one pathogenic variant and nine controls within each class. Models and readouts share the draws. SEs are sample standard deviations. The paired interval uses the 2.5th and 97.5th percentiles of the within-draw difference in macro-AUPRC. All draws were defined. [Paired results](../../plot_data/mendelian_test_comparison.csv) · [Shared figure table](../../plot_data/mendelian_test_summary.csv)
@@ -27,9 +27,9 @@ Entries give reserved-test probe AUPRC (% ± one SE). The archived estimate weig
 | Synonymous | 45.44 ± 8.24 | 38.05 ± 11.54 | 53.81 ± 12.48 | 50.91 ± 10.32 |
 | **Eight-class macro** | 47.23 ± 2.70 | 41.31 ± 2.35 | 40.08 ± 2.05 | 35.81 ± 1.90 |
 
-The Marin-minus-Evo probe difference decreased from +7.15 to +5.51 points. The archived paired 95% interval included zero (−2.54 to +10.32 points). The pooled interval is positive (+1.42 to +10.38 points). The model with the higher probe estimate stayed the same in every class. Compared with pooled zero-shot scores, the probe macro was 3.41 points higher for Marin and 2.35 points lower for Evo. Both readouts matched on every eligible allele. [Original comparison, including class SEs and paired intervals](mendelian_test_comparison_legacy.csv)
+The Marin-minus-Evo probe difference decreased from +7.15 to +5.51 points. The archived paired 95% interval included zero (−2.54 to +10.32 points). The pooled interval is positive (+1.42 to +10.38 points). The model with the higher probe estimate stayed the same in every class. Compared with pooled zero-shot scores, the probe macro was 3.34 points higher for Marin and 2.35 points lower for Evo. Both readouts matched on every eligible allele. [Original comparison, including class SEs and paired intervals](mendelian_test_comparison_legacy.csv)
 
-Rebuild the comparison figure from the paper repository root with `make figure-vep_performance_vs_throughput`. The throughput panel joins [test accuracy from the timed configurations](../../plot_data/h100_test_accuracy.csv) to the [H100 rates](../../plot_data/h100_scoring_rates.csv) by configuration. Both Figure 2 panels use the compiled H100 BF16 predictions for Marin zero-shot accuracy (37.97%, SE 2.00 percentage points). The paired difference from Evo 2 40B is −0.18 points (95% interval −4.42 to +4.17). The probe bars and supplementary class comparisons use the original evaluation above. The [pinned experiment](https://github.com/jeromekelleher-bot/marin-dna/tree/7dfcb3971f710a57f65ad9d653e47ff89a87a760/experiments/mendelian_heldout) gives the CPU commands, prediction locations and SHA-256 hashes for the original chromosome-weighted probe analysis.
+Rebuild the comparison figure from the paper repository root with `make figure-vep_performance_vs_throughput`. The cost columns extrapolate the [unrounded per-GPU rates](../../plot_data/h100_scoring_rates.csv) to one million variants. The AWS-equivalent hourly price is a parameter of the plotting function. The [pinned experiment](https://github.com/jeromekelleher-bot/marin-dna/tree/7dfcb3971f710a57f65ad9d653e47ff89a87a760/experiments/mendelian_heldout) gives the CPU commands, prediction locations and SHA-256 hashes for the original chromosome-weighted probe analysis.
 
 The [paper reproduction recipe](../../experiments/mendelian_heldout/README.md) runs from this repository.
 
