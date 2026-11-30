@@ -28,7 +28,7 @@ uv run --locked python src/plot.py --output-dir /tmp/figures vep_by_model_size
 ```
 
 Plot commands, CSV basenames, and figure filenames share descriptive labels,
-not manuscript figure numbers. A figure with multiple tables adds a descriptive
+not manuscript figure numbers. Figures 2A, S2 and S3 read `mendelian_test_summary.csv`. A figure with multiple tables adds a descriptive
 suffix, such as `upstream_coding_mixture_balance_endpoints.csv` and
 `upstream_coding_mixture_balance_trajectories.csv`. The standalone zero-shot
 mixture trajectory figure remains available even though its content is now in
@@ -48,6 +48,7 @@ From the repository root, fetch the frozen source inputs once, then rebuild into
 
 ```sh
 uv sync --locked
+uv sync --project experiments --locked
 AWS_PROFILE=marin-dna uv run --locked python src/reproduce_figures.py fetch all
 uv run --offline --locked python src/reproduce_figures.py build all --output "$(mktemp -d)"
 ```
@@ -55,7 +56,7 @@ uv run --offline --locked python src/reproduce_figures.py build all --output "$(
 You can replace `all` with manuscript figure numbers, for example `4 S6 S7`.
 The [figure reproduction guide](data/figure_reproduction/README.md) identifies each panel’s
 starting point, the archived checkpoint inventories, the separate probe-refitting command
-and the results of the offline checks. Figure 2 uses the held-out experiment below.
+and the results of the offline checks. Figures 2, S2 and S3 share the held-out experiment below.
 
 ## Prepare plotting data
 

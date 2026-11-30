@@ -7,8 +7,7 @@ import pandas as pd
 
 from experiments.artifacts import cached
 from experiments.mendelian_heldout.mendelian_holdout import HEADLINE, VARIANT_KEY
-from experiments.mendelian_heldout.mendelian_holdout_metrics import pooled_results
-from src.metrics import MACRO_AVG_SUBSET
+from experiments.mendelian_heldout.mendelian_holdout_metrics import pooled_summary
 
 HERE = Path(__file__).resolve().parent
 
@@ -45,15 +44,7 @@ def export_comparators(release_path, cache, output, fetch):
         eligible = frame[frame.subset.isin(HEADLINE)]
         if (len(frame), len(eligible), eligible.label.sum()) != (9490, 9480, 948):
             raise ValueError("Unexpected reserved-test cohort")
-        rng = np.random.default_rng(0)
-        points, samples = [], []
-        for subset in HEADLINE:
-            rows = eligible[eligible.subset == subset]
-            point, bootstrap = pooled_results(rows, rows[["score"]].to_numpy(), rng, 1000)
-            points.append(point[0])
-            samples.append(bootstrap[:, 0])
-            records.append((model, subset, len(rows), rows.label.sum(), point[0], samples[-1].std(ddof=1)))
-        records.append((model, MACRO_AVG_SUBSET, len(eligible), eligible.label.sum(),
-                        np.mean(points), np.mean(samples, axis=0).std(ddof=1)))
-    pd.DataFrame(records, columns=["model", "subset", "n", "n_positives", "value", "se"]).assign(
-        split="test").to_csv(output, index=False)
+        records.append(pooled_summary(eligible.rename(columns={"score": model}), [model]))
+    table = pd.concat(records, ignore_index=True)
+    table.to_csv(output, index=False)
+    return table

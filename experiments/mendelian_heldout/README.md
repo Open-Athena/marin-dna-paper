@@ -1,16 +1,19 @@
 # Mendelian prediction on reserved chromosomes
 
-`make reproduce-vep_performance_vs_throughput` rebuilds the four headline tables and renders the figure. Set `FIGURE_FETCH=1` to retrieve missing inputs; use `AWS_PROFILE` for AWS and `CW_PROFILE` for CoreWeave. To verify an independent export, run the following from the paper repo root.
+`make reproduce-vep_performance_vs_throughput` rebuilds the test summaries and renders Figures 2, S2 and S3. All three accuracy panels read the same [per-class and macro table](../../plot_data/mendelian_test_summary.csv). Set `FIGURE_FETCH=1` to retrieve missing inputs; use `AWS_PROFILE` for AWS and `CW_PROFILE` for CoreWeave. To verify an independent export, run the following from the paper repo root.
 
 ```sh
 uv run --locked --project experiments python -m experiments.reproduce throughput --output-dir /tmp/heldout
 cmp /tmp/heldout/mendelian_test_comparison.csv plot_data/mendelian_test_comparison.csv
+cmp /tmp/heldout/mendelian_test_summary.csv plot_data/mendelian_test_summary.csv
 cmp /tmp/heldout/h100_test_accuracy.csv plot_data/h100_test_accuracy.csv
 cmp /tmp/heldout/h100_scoring_rates.csv plot_data/h100_scoring_rates.csv
 cmp /tmp/heldout/heldout_comparators.csv plot_data/heldout_comparators.csv
 ```
 
 The recipe verifies the input hashes, applies both sets of development-fitted probes to the archived Marin A10G and Evo H100 embeddings, then pairs predictions by variant. The [paired analysis](mendelian_holdout_metrics.py) checks identities, splits and matched groups and resamples the two models together. The [H100 analysis](h100_accuracy.py) reads the scores produced by each timed configuration. The two Marin precisions have separate accuracy values in that panel.
+
+The reconstruction compares allele coordinates, consequence class, benchmark label and matched group to the pinned benchmark wherever the score archive carries these annotations. AlphaGenome and GPN-Star carry allele keys, so their labels and classes come from one-to-one joins to the release. All six zero-shot bundles cover 9,490 unique test alleles. The ten mature-miRNA variants (one positive) are outside the eight eligible classes. Each available probe has finite probabilities for the other 9,480 alleles. The reproduction checks each archived classifier’s positive count, training count and scaler sample count against its development class, recovers all 16 stored scaler means and variances from the allele embeddings on disjoint development chromosomes (absolute tolerance $10^{-12}$), and reapplies the frozen pipelines to recover the archived variant predictions. Evo 2 1B and 7B have no archived test probe predictions. GPN-Star and AlphaGenome have no compatible probes.
 
 To apply the frozen probes to another scoring run on the pinned release, select `--model marin` or `--model evo2_40b` and supply the corresponding trusted development classifiers.
 

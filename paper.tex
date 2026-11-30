@@ -213,9 +213,11 @@ sequence likelihoods, or using a linear classifier trained on frozen
 model representations (Figure~1). Human clinical genetics provides
 extensive evidence for evaluating these predictions, including curated
 resources such as ClinVar~\citep{landrum2020clinvar,clinvarresource} and
-OMIM~\citep{amberger2015omim}. We compare Marin DNA against Evo 2 40B,
+OMIM~\citep{amberger2015omim}. Our main single-sequence comparator is Evo~2 40B,
 a demanding, broadly evaluated single-sequence baseline~\citep{brixi2026evo2},
-assessing both variant-prediction performance and computational cost.
+for which we assess both variant-prediction performance and computational cost.
+The reserved-test zero-shot comparison also includes two smaller Evo~2 models,
+alignment-based GPN-Star (M) and experimentally supervised AlphaGenome~1.
 
 \begin{figure}
 \centering
@@ -225,7 +227,8 @@ assessing both variant-prediction performance and computational cost.
 classes (9,480 variants, 948 positives). Error bars show $\pm$ one
 bootstrap standard error. Zero-shot scores use pooled average precision
 within each class. GPN-Star (M) uses the negative calibrated likelihood ratio
-from the 447-way mammalian alignment. AlphaGenome~1 uses the maximum predicted change across 4,430 functional-genomics tracks.
+from the 447-way mammalian alignment. AlphaGenome~1 uses the largest of 4,430 track scores,
+each the L2 distance between $\log(1+x)$-transformed reference and alternate predictions.
 Frozen probes fitted on development chromosomes use
 chromosome-weighted average precision within each test class.
 \textbf{B}, Reserved-test zero-shot macro-AUPRC versus complete variants
@@ -257,11 +260,16 @@ optimized FP8. Evo~2 1B, 7B and 40B require approximately 91, 333 and
 3,174 H100-hours, respectively. These estimates extrapolate steady-state
 scoring at 256 tokens for Marin DNA and 8,192 bases for Evo~2.
 Section~\nameref{methods:efficiency} gives the timing protocol.
-\item Alignment-based GPN-Star achieved the highest development zero-shot
-macro-AUPRC among the models in Supplementary Figure~\ref{fig:benchmarks}.
-On the same eight reserved-test classes, GPN-Star (M) achieved
-45.37\% macro-AUPRC (SE 1.87 percentage points) and AlphaGenome~1
-achieved 37.80\% (SE 2.04 percentage points; Figure~\ref{fig:throughput}A).
+\item On the reserved test partition, GPN-Star (M) had the highest zero-shot
+macro-AUPRC (45.37\%, SE 1.87 percentage points). Its missense AUPRC was
+59.7\%, compared with 39.5\% for Marin DNA, 32.0\% for Evo~2 40B and
+11.6\% for AlphaGenome~1. AlphaGenome~1 reached 37.80\% macro-AUPRC
+(SE 2.04 points) and had the highest promoter AUPRC (51.6\%).
+Evo~2 40B scored higher than Marin DNA for splicing with both readouts
+(59.7\% versus 43.4\% zero-shot and 64.9\% versus 51.1\% with probes).
+The largest probe difference favoring Marin DNA was in ncRNA exons
+(69.1\% versus 31.4\%, Supplementary Figures~\ref{fig:benchmarks}
+and~\ref{fig:benchmark-probes}).
 
 \end{itemize}
 
@@ -1076,7 +1084,7 @@ donor and acceptor variants. The splicing category therefore includes
 splice-region and near-exon variants rather than canonical
 splice-disrupting variants.
 Both benchmarks have development and reserved chromosomes. We evaluated the
-final Marin DNA and Evo~2 40B checkpoints on the reserved Mendelian partition
+final Marin DNA checkpoint and five comparator models on the reserved Mendelian partition
 (Table~\ref{tab:benchmarks}).
 
 The Mendelian benchmark was derived from TraitGym, with additional
@@ -1137,7 +1145,9 @@ assay-specific calibration thresholds~\citep{sgebenchcard}.
 variant-effect benchmarks.
 Development comprises odd autosomes and chromosome X; the reserved
 test partition comprises even autosomes and chromosome Y.
-Reported performance comparisons use the development partition.
+Figure~\ref{fig:throughput} reports the final Mendelian test comparison.
+The mixture and scaling experiments in Figures~\ref{fig:mixtures}
+and~\ref{fig:missense-scaling} use development variants.
 Positive counts represent pathogenic SNVs for Mendelian disease
 and abnormal functional effects for SGE.
 Mature miRNA is included in the release totals but excluded from
@@ -1185,8 +1195,10 @@ Each Mendelian matched group and each SGE gene was assigned entirely
 to one partition.
 Model selection, scaling analyses and mixture comparisons used development data.
 For the independent Mendelian evaluation we scored all 9,490 reserved
-variants with both final checkpoints and matched predictions by chromosome,
-position and alleles, verifying consequence class against the release.
+variants with all six models and matched predictions by chromosome,
+position, reference and alternate allele. The pinned release supplied the
+consequence class, benchmark label and matched group for each allele.
+We checked these annotations against the score bundles that contained them.
 For development linear probes, predictions were obtained by holding out each
 development chromosome in turn, fitting on the remaining development
 chromosomes, and selecting regularization by chromosome-grouped
@@ -1372,7 +1384,7 @@ controls, and recalculated average precision.
 For an unweighted mean of $K$ classes, whose matched groups were
 disjoint, we combined the class-level standard errors as
 $\sqrt{\sum_{k=1}^{K}\mathrm{SE}_k^2}/K$.
-This procedure was used for the two-class mean and the eight-class
+This procedure was used for the development two-class mean and eight-class
 zero-shot macro-average.
 For chromosome-weighted AUPRC, we resampled contributing chromosomes
 with replacement and recalculated the weighted average using the
@@ -1391,7 +1403,7 @@ sample standard deviation of the defined replicates
 These uncertainty estimates describe variation in evaluation samples
 for fixed model predictions, rather than variation across
 independently trained models.
-For the independent test we used the same bootstrap draw for both models
+For the reserved test we used the same bootstrap draws across models within each readout
 and recomputed the eight-class mean within each draw. We resampled intact
 matched groups within each class for zero-shot scoring, and whole
 chromosomes jointly across classes for probes. We report the 2.5th and
@@ -1407,7 +1419,7 @@ Supplementary Section~\nameref{supp:comparators}.
 \label{methods:comparators}
 
 We evaluated the Evo~2 1B base, 7B, and 40B checkpoints on the
-Mendelian development partition
+Mendelian development and reserved test partitions
 \citep{brixi2026evo2,marindna131,marindnaevo2code}.
 Like Marin DNA, Evo~2 operates on individual DNA sequences.
 We evaluated reference and alternate alleles on both strands using
@@ -1418,7 +1430,9 @@ For linear probing, we averaged the frozen model's final normalized
 hidden states across sequence positions and strands, retained the
 resulting embeddings in single precision, and used the same feature
 construction and chromosome-held-out classifier-fitting procedure
-as for Marin DNA.
+as for Marin DNA. For the reserved-test comparison, archived probe predictions
+were available for Marin DNA 1B and Evo~2 40B. We verified them by applying
+the saved full-development classifiers to the test embeddings.
 The archived Evo~2 missense scaling results include 5,800 variants
 for both scoring methods at each model size.
 Although these counts match the Marin DNA evaluation, individual
@@ -1934,7 +1948,10 @@ Development predictions come from the outer chromosome holdouts~\citep{marindnab
 
 \subsection{Comparator evaluation details}\label{supp:comparators}
 
-All three comparator workflows used the Mendelian \texttt{train} split at revision \texttt{4aed58e}~\citep{mendeliancard}.
+Figure~\ref{fig:throughput}A and Supplementary Figures~\ref{fig:benchmarks}
+and~\ref{fig:benchmark-probes} use the Mendelian \texttt{test} split at
+revision \texttt{4aed58e}. Historical development analyses used the
+\texttt{train} split of the same release~\citep{mendeliancard}.
 The Evo~2 workflow loaded Arc Institute's released checkpoints by name
 (\texttt{evo2\_1b\_base}, \texttt{evo2\_7b}, \texttt{evo2\_40b}).
 The scoring workflow (\texttt{75a66669}) processed both full allele windows
@@ -1943,7 +1960,7 @@ embeddings from the \texttt{norm} module~\citep{marindnaevo2code}.
 The historical development runs did not record their weight revisions.
 For the independent test, Evo~2 40B used the released weights at revision
 \texttt{d529aa57} and Marin DNA 1B used revision \texttt{c0676b20}.
-We used the \href{https://gist.github.com/gonzalobenegas/3649e68fb63ca1f3443e4486078eb4d8/1bce02fe0d831382d24ecbac305d401f153c65fc}{pooled zero-shot metrics}
+For the historical development analyses, we used the \href{https://gist.github.com/gonzalobenegas/3649e68fb63ca1f3443e4486078eb4d8/1bce02fe0d831382d24ecbac305d401f153c65fc}{pooled zero-shot metrics}
 and the separate \href{https://gist.github.com/gonzalobenegas/3649e68fb63ca1f3443e4486078eb4d8/3ac60cd5e37148fd135c4d55bed12386dc065dc6}{chromosome-weighted metrics}
 from revisions \texttt{1bce02fe} and \texttt{3ac60cd5}, respectively.
 The latter were calculated for the out-of-fold probe scores and the LLR
@@ -1957,7 +1974,7 @@ reference pentanucleotide and alternate base
 We selected development and reserved-test rows separately from the
 \href{https://gist.github.com/gonzalobenegas/db282f89aa00244fbb7437dce0f069ef/02484d50d9bfd80337e313652b26f98a9362b6b1}{released predictions}
 at revision \texttt{02484d50}, verified chromosome, position and both
-alleles in benchmark row order and negated the calibrated LLR~\citep{marindnagpnworkflow}.
+alleles against the benchmark and negated the calibrated LLR~\citep{marindnagpnworkflow}.
 
 For AlphaGenome we requested 1-Mb forward-strand human predictions
 from the AlphaGenome~1 all-folds checkpoint. Each track score was the L2 norm of the difference between
@@ -1968,7 +1985,9 @@ tracks for each variant. Before test acquisition, the current client
 (version 2.0.0, v1 interface) and the original scoring workflow with client
 0.6.1 produced identical values across 4,430 tracks for each of eight
 development variants. Both differed from the archived May scores. The
-reported AlphaGenome result therefore uses a fresh scoring run
+reserved-test figures use the completed 30 November run, archived with its
+cross-client comparison and SHA-256 hashes in the
+\href{https://github.com/Open-Athena/marin-dna-paper/blob/main/experiments/mendelian_heldout/comparators.json}{comparator manifest}
 \citep{marindnaagworkflow}.
 
 A separate historical analysis paired the Staged checkpoint's zero-shot
@@ -2041,18 +2060,23 @@ dataset. \textbf{(B)} Zoom in on mammalian orders. Counts show annotation-derive
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mendelian_zero_shot_comparison.pdf}
-\caption{Zero-shot Mendelian development benchmark comparison. Entries report AUPRC (\%);
-Macro Avg is the unweighted mean across variant classes. Marin DNA and Evo 2 use
-the negative strand-averaged LLR and GPN-Star uses the negative calibrated LLR.}\label{fig:benchmarks}
+\caption{Zero-shot performance on the reserved Mendelian test partition.
+Cells show pooled class AUPRC (\%) for the eight eligible classes.
+Macro Avg is their unweighted mean, as in Figure~\ref{fig:throughput}A.
+Marin DNA and Evo~2 use the negative strand-averaged LLR, GPN-Star (M)
+uses the negative calibrated LLR and AlphaGenome~1 uses the maximum
+track score.}\label{fig:benchmarks}
 \end{figure}
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mendelian_probe_comparison.pdf}
-\caption{Linear-probe Mendelian development benchmark comparison. AUPRC is a
-sample-size-weighted average across chromosomes and is not directly comparable
-with Figure~\ref{fig:benchmarks}. GPN-Star and AlphaGenome are absent because
-compatible probe results are unavailable.}\label{fig:benchmark-probes}
+\caption{Linear-probe performance on the reserved Mendelian test partition.
+Development-fitted probes were applied unchanged to test embeddings.
+Cells show class AUPRC (\%), weighted by the number of variants per
+contributing chromosome. Macro Avg is the unweighted eight-class mean
+in Figure~\ref{fig:throughput}A. Rows show the models with available
+reserved-test probe predictions.}\label{fig:benchmark-probes}
 \end{figure}
 
 \begin{figure}
