@@ -16,7 +16,7 @@ source = release(Path("test.parquet"))
 pq.write_table(source.select(META), "variants.parquet")
 args = [
     sys.executable,
-    str(Path(__file__).with_name("evo2.py")),
+    str(Path(__file__).with_name("score_evo2.py")),
     "--model",
     model,
     "--checkpoint",

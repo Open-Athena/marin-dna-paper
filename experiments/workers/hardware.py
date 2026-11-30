@@ -17,7 +17,7 @@ out = Path(f"{kind}-eight.parquet")
 subprocess.run(
     [
         sys.executable,
-        str(Path(__file__).with_name("evo2.py")),
+        str(Path(__file__).with_name("score_evo2.py")),
         "--model",
         "evo2_40b",
         "--checkpoint",

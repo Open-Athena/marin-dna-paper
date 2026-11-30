@@ -19,13 +19,19 @@ uv run --locked --project experiments python -m experiments.launch paired --conf
 
 For submission, install the Marin Iris CLI and configure read access to the archived input in CoreWeave object storage (`CW_PROFILE`). The GPU worker needs access to model checkpoints and write access to the output bucket. The image, input archive and checkpoint digests come from the experiment manifests. The archive contains the original genome, model runtime or wheels for that job. The launcher passes its signed URL as an Iris secret.
 
-The [paper workers](workers/) define variant selection, GPU layout, repetitions, and output validation. The Evo workers use the [shared MarinDNA scorer](https://github.com/Open-Athena/marin-dna/pull/601) with local checkpoint and Parquet arguments. The launcher stages its pinned, checksum-verified source in the native Evo image. Use `--scorer-checkout /path/to/marin-dna` to stage that same commit from local Git. The Marin worker imports model loading, quantization and scoring operations from the original checksum-pinned benchmark runtime. Both environments remain separate from the CPU analysis.
+The [paper workers](workers/) define variant selection, GPU layout, repetitions, and output validation. The hardware, timing and sharded Evo jobs all call [score_evo2.py](workers/score_evo2.py) from this checkout. It reads a variant Parquet file, reference FASTA and local checkpoint, calls the native Evo 2 model installed from the archived wheels, and writes row-aligned strand scores and optional embeddings and timings. Windowing and scoring follow the [original MarinDNA implementation](https://github.com/Open-Athena/marin-dna/blob/75a66669e90e6a6bde297415beb5e21a14b6d28f/scripts/evo2_eval/_evo2_scoring.py). The Marin worker uses the model and scoring operations in its archived benchmark runtime.
 
 ### Verification
 
 ```sh
 uv run --locked --project experiments python -m pytest -q experiments
 uv run --locked python -m unittest discover -s tests
+```
+
+The Evo scorer tests use a small stand-in model and run on CPU. Include PyTorch and tqdm to run them alongside the analysis tests.
+
+```sh
+uv run --locked --project experiments --index https://download.pytorch.org/whl/cpu --with torch==2.13.0 --with tqdm python -m pytest -q experiments
 ```
 
 The migrated code retains the [MarinDNA Apache 2.0 license](../src/LICENSE). Each experiment directory links its original commit for the exact historical worker sources and environment records.

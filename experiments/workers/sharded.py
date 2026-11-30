@@ -35,7 +35,7 @@ def score(index, source):
     env.pop("RANK", None)
     args = [
         sys.executable,
-        str(Path(__file__).with_name("evo2.py")),
+        str(Path(__file__).with_name("score_evo2.py")),
         "--model",
         "evo2_40b",
         "--checkpoint",

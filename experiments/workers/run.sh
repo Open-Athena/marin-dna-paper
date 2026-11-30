@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Iris stages this directory, including the pinned upstream scorer, as the job workspace.
+# Iris stages this directory as the job workspace.
 set -euo pipefail
 export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 TOKENIZERS_PARALLELISM=false PIP_CONSTRAINT=""
 export RATE_WORKSPACE="$PWD"
@@ -24,8 +24,7 @@ esac
 
 python3 -m pip --disable-pip-version-check install --target "$PWD/runtime-site" \
     --no-index --no-deps --ignore-installed wheels/*.whl > install.log
-tar -xzf scorer.tar.gz
-export PYTHONPATH="$PWD/src:$PWD/runtime-site"
+export PYTHONPATH="$PWD/runtime-site"
 touch -r genome.fa.gz genome.fa.gz.fai genome.fa.gz.gzi
 python3 -m pip freeze > environment.txt
 case "$RATE_KIND" in
