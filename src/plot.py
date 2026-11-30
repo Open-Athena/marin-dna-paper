@@ -1615,82 +1615,74 @@ def plot_missense(report_path: Path) -> Figure:
 
 # Throughput
 
-_HEADLINE_MODELS = {
-    "mix-v0.9-p1B-i24-exp135-m5.1-step-59158": "Marin DNA 1B",
-    "evo2_40b": "Evo 2 40B",
-    "evo2_7b": "Evo 2 7B",
-    "evo2_1b_base": "Evo 2 1B base",
-    "GPN-Star-M": "GPN-Star (M)",
-    "AlphaGenome": "AlphaGenome",
-}
-_HEADLINE_COLORS = {
-    "marin_dna": "#236759",
-    "evo2": "#52677b",
-    "gpn_star": "#937436",
-    "alphagenome": "#94647d",
-}
+_HEADLINE_COLORS = {"marin_dna": "#236759", "evo2": "#52677b"}
 
 
-def plot_throughput(zero_shot, probes, rates) -> Figure:
-    """Mendelian aggregate scores and deployed GH200 throughput (Figure 2)."""
+def plot_throughput(heldout, accuracy, rates) -> Figure:
+    """Reserved-test Mendelian accuracy and H100-normalized scoring throughput."""
     fig = plt.figure(figsize=(5.0, 6.4))
     grid = fig.add_gridspec(2, 2, height_ratios=(1, 1.65),
                             left=.14, right=.97, top=.92, bottom=.18,
                             hspace=.95, wspace=.30, width_ratios=(6, 4))
-    zero = zero_shot[zero_shot["subset"] == MACRO_SUBSET].set_index("method_id")
-    probe = probes[probes["subset"] == MACRO_SUBSET].set_index("method_id")
-    ids = list(_HEADLINE_MODELS)
-    for col, (scores, title, models) in enumerate([
-        (zero, "Zero-shot", ids), (probe, "Linear probe", ids[:4])
-    ]):
+    test = heldout.loc[(heldout["split"] == "test") & (heldout["subset"] == MACRO_SUBSET)].set_index("readout")
+    assert test.index.is_unique and set(test.index) == {"minus_llr_avg", "probe_score"}
+    assert accuracy["split"].eq("test").all() and accuracy["n"].eq(9480).all()
+    timing = rates.merge(accuracy, on="configuration", validate="one_to_one")
+    assert len(timing) == len(accuracy) == len(rates) == 5
+    timed = timing.set_index("configuration")
+    small_evo = ["Evo 2 7B", "Evo 2 1B base"]
+    models = ["Marin DNA 1B", "Evo 2 40B"]
+    for col, (readout, title) in enumerate([("minus_llr_avg", "Zero-shot"), ("probe_score", "Linear probe")]):
         ax = fig.add_subplot(grid[0, col])
-        assert scores.index.is_unique and set(scores.index) == set(models)
-        for x, model in enumerate(models):
-            score = scores.loc[model]
-            value, se = 100 * score["value"], 100 * score["se"]
-            ax.bar(x, value, width=.75, color=_HEADLINE_COLORS[score["family"]],
+        labels = models + small_evo if col == 0 else models
+        for x, label in enumerate(labels):
+            if label in small_evo:
+                value, se = timed.loc[label, ["zero_shot_macro_auprc", "se"]]
+            else:
+                key = "marin" if label == "Marin DNA 1B" else "evo2_40b"
+                value, se = test.loc[readout, [key, key + "_se"]]
+            value, se = 100 * value, 100 * se
+            family = "marin_dna" if label == "Marin DNA 1B" else "evo2"
+            ax.bar(x, value, width=.75, color=_HEADLINE_COLORS[family],
                    edgecolor=TEXT_COLOR, linewidth=.5, yerr=se,
                    error_kw={"ecolor": TEXT_COLOR, "elinewidth": .8, "capsize": 0})
             ax.annotate(f"{value:.1f}", (x, value + se), xytext=(0, 2),
                         textcoords="offset points", ha="center", fontsize=8)
         ax.set_title(title, fontsize=10)
-        ax.set_xlim(-.5, len(models) - .5)
-        ax.set_xticks(range(len(models)), [_HEADLINE_MODELS[m] for m in models],
+        ax.set_xlim(-.5, len(labels) - .5)
+        ax.set_xticks(range(len(labels)), labels,
                       rotation=45, ha="right", rotation_mode="anchor", fontsize=8)
         ax.set_ylim(0, 65)
         ax.set_yticks([0, 20, 40, 60])
         if col == 0:
             ax.set_ylabel("Macro-AUPRC (%)", fontsize=9)
 
-    fig.text(.02, .98, "A   Mendelian variant prediction", va="top", weight="bold")
+    fig.text(.02, .98, "A   Reserved-test Mendelian variant prediction", va="top", weight="bold")
     ax = fig.add_subplot(grid[1, :])
     ax.set_title("B   Performance versus scoring throughput", loc="left",
                  weight="bold", fontsize=10, pad=10)
-    timing = rates.join(zero[["value", "family"]], on="method_id", validate="many_to_one")
-    assert len(timing) == 5 and timing["value"].notna().all()
     offsets = {"Optimized FP8": (-4, 9), "Compiled BF16": (-4, -16),
                "Evo 2 40B": (5, 5), "Evo 2 7B": (5, 4), "Evo 2 1B base": (5, -9)}
     for row in timing.itertuples():
         config = row.configuration
-        color = _HEADLINE_COLORS[row.family]
-        marin = row.family == "marin_dna"
-        ax.scatter(row.variants_per_hour, 100 * row.value, s=34, edgecolors=color,
+        marin = config in {"Optimized FP8", "Compiled BF16"}
+        color = _HEADLINE_COLORS["marin_dna" if marin else "evo2"]
+        ax.scatter(row.variants_per_h100_hour, 100 * row.zero_shot_macro_auprc, s=34, edgecolors=color,
                    facecolors="white" if config == "Compiled BF16" else color, zorder=3)
         label = f"Marin DNA 1B · {config}" if marin else config
-        ax.annotate(label, (row.variants_per_hour, 100 * row.value),
+        ax.annotate(label, (row.variants_per_h100_hour, 100 * row.zero_shot_macro_auprc),
                     xytext=offsets[config], textcoords="offset points",
                     ha="right" if marin else "left", color=color, fontsize=8)
     ax.set_xscale("log")
-    ax.set_xlim(400, 2.5e6)
-    ax.set_ylim(30, 43)
-    ax.set_xlabel("Variants scored per hour on one GH200")
+    ax.set_xlim(200, 1.7e6)
+    ax.set_ylim(28, 43)
+    ax.set_xlabel("Complete variants per H100-hour")
     ax.set_ylabel("Zero-shot macro-AUPRC (%)", fontsize=9)
     ax.grid(which="major", color="#dedbd6", linewidth=.5)
-    speed = rates.set_index("configuration")["variants_per_hour"]
-    fast, slow = speed["Optimized FP8"], speed["Evo 2 40B"]
-    fig.text(.14, .053, "Scoring one million variants", weight="bold", fontsize=9)
-    fig.text(.14, .02, f"Marin DNA FP8  {60e6 / fast:.0f} min     Evo 2 40B  "
-             f"{1e6 / slow / 24:.0f} days     ({round(fast / slow, -1):,.0f}× throughput)",
+    gpu_hours = 1e6 / timed["variants_per_h100_hour"]
+    fig.text(.14, .053, "H100-hours to score one million variants", weight="bold", fontsize=9)
+    fig.text(.14, .02, f"Marin DNA BF16  {gpu_hours['Compiled BF16']:.2f}     "
+             f"Marin DNA FP8  {gpu_hours['Optimized FP8']:.2f}     Evo 2 40B  {gpu_hours['Evo 2 40B']:,.0f}",
              fontsize=8.5)
     return fig
 
@@ -2956,14 +2948,14 @@ def sequence_loss_scaling(output_dir: Path) -> None:
 @cli.command("vep_performance_vs_throughput")
 @click.pass_obj
 def vep_performance_vs_throughput(output_dir: Path) -> None:
-    """Historical VEP performance and inference throughput."""
+    """Reserved-test VEP performance and H100 inference throughput."""
     render(
         output_dir,
         "vep_performance_vs_throughput",
         lambda _: plot_throughput(
-            local_data.load_plot_csv("mendelian_zero_shot_comparison"),
-            local_data.load_plot_csv("mendelian_probe_comparison"),
-            local_data.load_plot_csv("gh200_scoring_rates"),
+            local_data.load_plot_csv("mendelian_test_comparison"),
+            local_data.load_plot_csv("h100_test_accuracy"),
+            local_data.load_plot_csv("h100_scoring_rates"),
         ),
     )
 
