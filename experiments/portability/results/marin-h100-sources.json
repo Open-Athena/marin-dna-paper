@@ -1,0 +1,22 @@
+[
+  {
+    "uri": "s3://marin-us-east-02a/marin/experiments/paper-replications/marin-paper-paired-3448a1660253/marin-h100-bf16.parquet",
+    "source_sha256": "8696a9f6898fac3cb344a733791cb26c05b7b661f85fa0b4db892ce91810dd77",
+    "local_sha256": "2a4fba4114aae8d282cd897f2fc588aa11bd5e8ceb6dd06ab1a3b0aeb30bfac2"
+  },
+  {
+    "uri": "s3://marin-us-east-02a/marin/experiments/paper-replications/marin-paper-paired-3448a1660253/marin-h100-bf16.json",
+    "source_sha256": "094eadc341045b0e5395097b9d1f46fe277711f8eda1b95c58f9f0622fedb6c1",
+    "local_sha256": "094eadc341045b0e5395097b9d1f46fe277711f8eda1b95c58f9f0622fedb6c1"
+  },
+  {
+    "uri": "s3://marin-us-east-02a/marin/experiments/paper-replications/marin-paper-paired-3448a1660253/marin-h100-fp8.parquet",
+    "source_sha256": "5fea1a6d21fb3e404a21a56de2e9948d6d4bc57d16d8a556a0bd5182daf7bc19",
+    "local_sha256": "eb7af9bd7184a0bb535428d4282357a380bed2c25433ec40f6ec5b7724c46619"
+  },
+  {
+    "uri": "s3://marin-us-east-02a/marin/experiments/paper-replications/marin-paper-paired-3448a1660253/marin-h100-fp8.json",
+    "source_sha256": "a15bc0ef1c16e711b83d9a508386ebb38cada215c296bc14e4f24a1a93f6fd36",
+    "local_sha256": "a15bc0ef1c16e711b83d9a508386ebb38cada215c296bc14e4f24a1a93f6fd36"
+  }
+]

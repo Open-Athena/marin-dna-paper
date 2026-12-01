@@ -1,0 +1,7 @@
+[
+  {
+    "uri": "s3://marin-us-east-02a/marin/experiments/paper-replications/marin-paper-h100-d9b301a52b85/evo-h100.parquet",
+    "source_sha256": "6be580e41e5103675e7755066265fd0fe1444ce97b7f6ae33722ae0d21665b79",
+    "local_sha256": "10e70372df9bafd4a48e03f2c2a35c7ad77e71338047fea0ce05c97db8ec7534"
+  }
+]

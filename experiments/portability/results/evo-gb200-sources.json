@@ -1,0 +1,7 @@
+[
+  {
+    "uri": "s3://marin-us-east-02a/marin/experiments/paper-replications/marin-paper-gb200-1c599ba80961/evo-gb200.parquet",
+    "source_sha256": "d63484ec9a3e8d8879f2d6e5ec80d3831dcf19f2ec139e253453523a32f9eba2",
+    "local_sha256": "c2a59f60cdfca37e4bb09c741a8203c0df0a242e1765da6b8844e524f706f234"
+  }
+]

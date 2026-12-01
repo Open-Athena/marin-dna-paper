@@ -1,0 +1,8 @@
+{
+  "device": "TPU v6 lite",
+  "seconds": 12.699312638000038,
+  "python": "3.12.16",
+  "jax": "0.11.1",
+  "levanter": "0.2.0",
+  "checkpoint": "c0676b2012b8b9c526deb26ff517f6b92b6d375d"
+}

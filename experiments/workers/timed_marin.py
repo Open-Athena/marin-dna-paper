@@ -126,6 +126,14 @@ def main() -> None:
 
     tokenizer = AutoTokenizer.from_pretrained("ckpt")
     harness = pd.read_parquet("harness.parquet")
+    expected_count = 9490
+    if os.getenv("S5_PANEL"):
+        panel = pd.read_csv(Path(__file__).with_name("panel100.csv"), dtype={"chrom": str})
+        keys = VARIANT_KEY_COLUMNS + ["subset", "match_group", "target"]
+        harness = panel.rename(columns={"label": "target"})[keys].merge(
+            harness, on=keys, how="left", validate="one_to_many", sort=False
+        )
+        expected_count = len(panel)
     prepared = prepare_harness_llr(harness, tokenizer, subset=None)
     model = AutoModelForCausalLM.from_pretrained(
         "ckpt",
@@ -192,7 +200,7 @@ def main() -> None:
     embedding_checksum = float(averaged_embeddings.astype(np.float64).sum())
 
     n_variants = len(scores)
-    assert n_variants == 9490 and averaged_embeddings.shape == (9490, 3840)
+    assert n_variants == expected_count and averaged_embeddings.shape == (expected_count, 3840)
     assert scores[VARIANT_KEY_COLUMNS].equals(plus_keys)
     assert np.isfinite(averaged_embeddings).all()
     scores["jsd_avg"] = (plus_output[:, 1] + minus_output[:, 1]) * 0.5

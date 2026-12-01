@@ -42,6 +42,10 @@ EXPERIMENT := uv run --project experiments --locked python -m experiments.reprod
 .PHONY: reproduce-vep_performance_vs_throughput reproduce-evo2_hardware reproduce-h100_scoring_rates
 reproduce-vep_performance_vs_throughput: data-vep_performance_vs_throughput
 	$(MAKE) figure-vep_performance_vs_throughput figure-mendelian_zero_shot_comparison figure-mendelian_probe_comparison
+.PHONY: reproduce-portability
+reproduce-portability:
+	uv run --locked --project experiments python -m experiments.portability.summarize experiments/portability/results --latex experiments/portability/table_rows.tex
+
 reproduce-evo2_hardware:
 	$(EXPERIMENT) hardware $(if $(filter 1,$(FIGURE_FETCH)),--fetch)
 reproduce-h100_scoring_rates:
@@ -93,7 +97,7 @@ $(foreach name,$(SCHEMATIC_FIGURES) $(ARTWORK_FIGURES),$(eval .PHONY: fetch-figu
 $(foreach name,$(SCHEMATIC_FIGURES) $(ARTWORK_FIGURES),$(eval fetch-figure-$(name): figure-$(name)))
 
 # Figures are built explicitly with `make figures` or `make figure-<name>`.
-paper.pdf: paper.tex paper.bib oup-contemporary.cls vancouver-authoryear.bst
+paper.pdf: paper.tex experiments/portability/table_rows.tex paper.bib oup-contemporary.cls vancouver-authoryear.bst
 	pdflatex -interaction=nonstopmode -halt-on-error paper.tex
 	@if grep -q '\\citation{' paper.aux && grep -q '\\bibdata{' paper.aux; then bibtex paper; fi
 	pdflatex -interaction=nonstopmode -halt-on-error paper.tex
