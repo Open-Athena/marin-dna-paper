@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-01",
+  "panel_sha256": "b876a304ef9266534eed54e2e44f1bc7c66a394bf343800eccbb5861122cc8b9",
+  "jobs": {
+    "Evo 2 40B on H100": "/jk/marin-paper-h100-d9b301a52b85",
+    "Evo 2 40B on GB200": "/jk/marin-paper-gb200-1c599ba80961",
+    "Marin BF16 and FP8 on H100": "/jk/marin-paper-paired-3448a1660253",
+    "Marin BF16 and FP8 on GB200": "/jk/marin-paper-paired-a4b7d8126fb7",
+    "Marin BF16 on TPU v6e-4": "/jk/marin-s5-tpu-5231d0ba58"
+  },
+  "earlier_attempts": {
+    "/jk/marin-paper-paired-39fe53743112": "The native GB200 image completed BF16 and segfaulted in Transformer Engine nvte_swiglu during FP8. The paired rerun uses the locked Arm wheels.",
+    "/jk/marin-s5-tpu-153a7c119e": "Checkpoint loading required an explicit device mesh.",
+    "/jk/marin-s5-tpu-4ba3bd1dd1": "Checkpoint loaded. The configuration exposes max_Pos for its position axis."
+  }
+}

@@ -10,10 +10,14 @@ import pyarrow.parquet as pq
 from outputs import META, publish
 
 kind = os.environ["RATE_KIND"]
-panel = pd.read_parquet("development/train.parquet", columns=META).head(8)
-assert len(panel) == 8 and not panel.label.any()
+if os.getenv("S5_PANEL"):
+    panel = pd.read_csv(Path(__file__).with_name("panel100.csv"), dtype={"chrom": str})[META]
+    out = Path(f"evo-{kind}.parquet")
+else:
+    panel = pd.read_parquet("development/train.parquet", columns=META).head(8)
+    assert len(panel) == 8 and not panel.label.any()
+    out = Path(f"{kind}-eight.parquet")
 panel.to_parquet("variants.parquet", index=False)
-out = Path(f"{kind}-eight.parquet")
 subprocess.run(
     [
         sys.executable,

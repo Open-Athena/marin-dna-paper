@@ -10,8 +10,8 @@ import platform
 import torch
 
 kind = os.environ["RATE_KIND"]
-gpu, count = ("GB200", 1) if kind == "gb200" else ("H100", {"h100": 2, "evo40b": 8}.get(kind, 1))
-assert platform.machine() == ("aarch64" if kind == "gb200" else "x86_64")
+gpu, count = ("GB200", 1) if (kind == "gb200" or os.getenv("S5_BLACKWELL")) else ("H100", {"h100": 2, "evo40b": 8}.get(kind, 1))
+assert platform.machine() == ("aarch64" if (kind == "gb200" or os.getenv("S5_BLACKWELL")) else "x86_64")
 assert torch.cuda.device_count() == count
 assert all(gpu in torch.cuda.get_device_name(i) for i in range(count))
 PY

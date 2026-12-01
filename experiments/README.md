@@ -5,6 +5,7 @@ Run commands from the paper repository root. The CPU commands verify archived in
 | Experiment | CPU reproduction | New GPU measurements |
 |---|---|---|
 | [Reserved-chromosome comparison](mendelian_heldout/README.md) | `make reproduce-vep_performance_vs_throughput` rebuilds the shared test accuracy summary, paired intervals and timing tables, then renders Figures 2, S2 and S3. | The Evo 40B held-out predictions use the same four sharded workers as the throughput study. The Marin zero-shot bar uses the compiled BF16 H100 scores. The probe bar uses the archived A10G embeddings and frozen probes. |
+| [100-variant hardware portability](portability/README.md) | `make reproduce-portability` rebuilds Supplementary Table S5 from paired strand scores. | Evo 2 40B on H100 and GB200, Marin BF16 and FP8 on both GPUs, and Marin BF16 on TPU. |
 | [Evo 2 hardware comparison](evo2_hardware/README.md) | `make reproduce-evo2_hardware` checks all three score bundles and applies the frozen classifiers. | `gb200` and `h100` score the same eight development variants. |
 | [H100 throughput](h100_scoring_rates/README.md) | `make reproduce-h100_scoring_rates` computes rates from the committed timing records. | `paired`, `evo1b`, `evo7b` and `evo40b` supply the published rates. `bf16` and `fp8` repeat the original isolated runs. |
 

@@ -9,6 +9,12 @@ export CUDA_HOME=/usr/local/cuda
 export PATH="$CUDA_HOME/bin:$PWD:$PATH"
 export MAX_JOBS=4 NVTE_BUILD_THREADS_PER_JOB=1 NVTE_CUDA_ARCHS=90
 export HF_HUB_OFFLINE=1
+if [[ -n "${S5_BLACKWELL:-}" ]]; then
+    # The archived uv binary is x86-only. The lock also pins the Arm wheels.
+    python3 -m pip install --disable-pip-version-check --no-deps --target "$PWD/arm-uv" uv==0.13.6
+    export PATH="$PWD/arm-uv/bin:$PATH"
+    export NVTE_CUDA_ARCHS=100
+fi
 uv sync --project "$project" --python "$(command -v python3)" --locked --no-install-package transformer-engine-torch
 test -x "$env_python"
 "$env_python" -c 'import os,sys; assert sys.prefix==os.environ["UV_PROJECT_ENVIRONMENT"], sys.prefix'
@@ -31,6 +37,9 @@ assert hashlib.sha256(Path('harness.parquet').read_bytes()).hexdigest() == json.
 PY
 uv pip install --python "$env_python" --target "$PWD/storage-site" --no-deps --no-index storage-wheels/*.whl
 export env_python
+if [[ -n "${S5_PANEL:-}" ]]; then
+    exec bash "$RATE_WORKSPACE/panel_marin.sh"
+fi
 if [[ "$RATE_KIND" == paired ]]; then
     exec bash "$RATE_WORKSPACE/paired.sh"
 fi
