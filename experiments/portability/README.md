@@ -49,3 +49,5 @@ py -m experiments.portability.summarize results --tpu-log results/tpu.log
 Once all seven score files exist, `py -m experiments.portability.summarize results` is CPU-only. It checks complete allele alignment, finite strand scores and the score sign convention, then emits the six comparisons as CSV. Sign changes include transitions to or from zero. The rank statistic is Spearman correlation.
 
 The [run record](runs.json) lists the Iris jobs, including the unsuccessful setup attempts. The successful TPU configuration uses a one-device JAX mesh. Both GPU precisions on GB200 use the pinned Arm wheels for PyTorch and Transformer Engine. The TPU elapsed time starts in the scorer before checkpoint loading and ends after the last strand. Iris scheduling and dependency installation have separate timings.
+
+For the manuscript, `make reproduce-portability` selects the two BF16 cross-platform comparisons and the original Evo 2 comparison, in that order. The sample size appears once in the caption.

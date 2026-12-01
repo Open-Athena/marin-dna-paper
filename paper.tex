@@ -303,17 +303,20 @@ requirements make large-scale variant effect prediction with
 genomic language models accessible to researchers with modest
 computational resources.
 
-We scored the same 100 held-out Mendelian variants across accelerator
-platforms (Supplementary Table~\ref{tab:hardware-portability}).
-For Marin DNA 1B in BF16, scores on H100 ranked variants similarly
-to scores on GB200 (Spearman $\rho=0.999$) and TPU v6e
-($\rho=0.998$). All 100 scores retained their sign in both comparisons.
-With optimized FP8 inference, 13 Marin DNA scores changed sign between
-H100 and GB200 ($\rho=0.968$). The original Evo 2 40B checkpoint
-showed little rank agreement across the two GPU configurations
-($\rho=-0.044$), with 57 sign changes. This observation is consistent
-with reports of sensitivity to Hopper FP8 arithmetic in the original
-Evo 2 checkpoints~\cite{ding2026accuracy,nvidia2026bionemo}.
+Scientific foundation models are more useful when researchers can reproduce
+their predictions on the hardware available to them. On 100 held-out
+Mendelian variants, Marin DNA BF16 scores on an NVIDIA H100 agreed closely
+with scores on an NVIDIA GB200 (Spearman $\rho=0.9992$) and a Google TPU
+v6e ($\rho=0.9983$). No score changed sign in either comparison
+(Supplementary Table~\ref{tab:hardware-portability}). For the original
+Evo 2 40B checkpoint, rank correlation between H100 and GB200 scores was
+$-0.0442$, and 57 scores changed sign. The Evo 2 deployments also differed
+in host architecture, library builds and model sharding. Independent studies
+have documented sensitivity of the original checkpoints to Hopper FP8
+arithmetic, and adapted checkpoints are available for Blackwell
+hardware~\cite{ding2026accuracy,nvidia2026bionemo}. For Marin DNA, widely
+supported BF16 inference let us reproduce variant rankings across GPU
+generations and on a TPU.
 
 \subsection{Balancing and broadening training data improves variant prediction}
 
@@ -1494,13 +1497,18 @@ across both strands. We calculated eight-class zero-shot macro-AUPRC from
 each configuration's scores on the 9,480 eligible variants and measured
 complete variants per H100-hour at each model's deployed context length.
 
-Marin DNA used BF16 with default-mode \texttt{torch.compile}
+For Marin DNA we used checkpoint \texttt{c0676b20} and the
+\href{https://huggingface.co/datasets/marin-dna/evals_mendelian_traits_harness_255/tree/7b92f047f9a36f90e9ac47886afa2a99264ee35c}{pinned Mendelian benchmark}.
+Each batch contained 128 windows of 255 bases plus BOS, with four loader
+workers and a prefetch factor of two. We used BF16 with default-mode \texttt{torch.compile}
 (PyTorch 2.10.0, CUDA 12.8). The BF16 measurements came from the
 first and last segments of an interleaved BF16/FP8 experiment on one
-H100 (Supplementary Section~\nameref{supp:inference}). Each segment
+H100. Each segment
 started a fresh process. After one warmup batch per strand, we timed
 three passes per strand, summing the forward and reverse durations for
-each repetition. The median of the six BF16 totals was 43.03 seconds.
+each repetition. The paired-strand totals were 34.45, 33.83 and 33.81 seconds in the
+first segment and 51.61, 60.14 and 61.84 seconds in the last
+(median 43.03 seconds).
 The timers included transfers from pretokenized host tensors and copying
 and collating outputs, with CUDA synchronization at each boundary.
 Strand averaging and metric calculation followed timing.
@@ -2017,160 +2025,58 @@ same draw for both models. It calculated the eight-class macro-AUPRC
 difference on each draw and took the 2.5th and 97.5th percentiles
 \citep{marindnapaired}. The scaling summaries provide only individual-model SEs.
 
-\subsection{Inference optimization and numerical precision}\label{supp:inference}
-
-We compared compiled BF16 and optimized FP8 inference on the same
-\href{https://huggingface.co/marin-dna/marin-dna-exp135-m5.1/tree/c0676b2012b8b9c526deb26ff517f6b92b6d375d}{released checkpoint}
-(\nolinkurl{mix-v0.9-p1B-i24-exp135-m5.1-step-59158}, revision
-\texttt{c0676b20}). Both benchmarks used the
-\href{https://huggingface.co/datasets/marin-dna/evals_mendelian_traits_harness_255/tree/7b92f047f9a36f90e9ac47886afa2a99264ee35c}{pretokenized Mendelian benchmark}
-at \texttt{7b92f047}, batch size 128, four loader workers and prefetch
-factor two. The optimized configuration used Transformer Engine 2.13
-with delayed E4M3 FP8 scaling, a one-entry maximum history, fused MLP
-and QKV projections and default-mode \texttt{torch.compile}
-(recompilation limit 64) under PyTorch 2.10.0 and CUDA 12.8.
-
-\begin{table}[t]
-\centering\small
-\caption{Marin DNA 1B throughput in complete variants per GPU-hour.
-H100 rates use the median of six passes over 9,490 reserved test variants
-per precision. GH200 rates use the median of three passes over 5,800
-development missense variants. Both workloads returned likelihood ratios,
-Jensen--Shannon divergences and pooled allele embeddings on both strands.}
-\label{tab:precision-throughput}
-\begin{tabular}{lrrr}
-\toprule
-GPU & Compiled BF16 & Optimized FP8 & FP8/BF16 \\
-\midrule
-H100  & 793,924 & 636,094   & 0.80 \\
-GH200 & 968,291 & 1,467,776 & 1.52 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-On the H100, two FP8 segments ran between the two BF16 segments
-described in Section~\nameref{methods:efficiency}, each using the same
-9,490 reserved test variants. The six paired-strand FP8 times ranged
-from 47.89 to 68.98 seconds (median 53.71). The first BF16 segment was
-faster than the last, and the ranges for the two precisions overlapped.
-FP8 delivered 80\% of the BF16 throughput on this run
-(Table~\ref{tab:precision-throughput}). The two segments at each
-precision gave identical zero-shot scores within that precision.
-Reserved-test macro-AUPRC was 37.97\% for BF16 and 38.04\% for FP8.
-The \href{https://github.com/Open-Athena/marin-dna-paper/tree/main/experiments/h100_scoring_rates}{H100 reproduction instructions}
-link the worker code, environment records, individual timings and
-telemetry. Running \texttt{make reproduce-h100\_scoring\_rates}
-rebuilds the rates from the archived measurements.
-
-On the GH200, each configuration scored 5,800 development missense
-variants. After a warmup batch on each strand, three timed repetitions
-included host/device transfers, output copying and collation, with CUDA
-synchronization at the boundaries. Strand averaging and metric calculation
-followed timing. Paired-strand FP8 times were 14.830, 14.214 and 14.226
-seconds, compared with a BF16 median of 21.564 seconds. FP8 throughput
-was 1.52 times the compiled BF16 control on this workload. The pinned
-benchmark includes the environments and reproduction commands for both the
-likelihood and embedding runs~\citep{marindna430,marindna430code}.
-
-A separate historical GH200 BF16 run (PyTorch 2.10.0, CUDA 12.8) extracted
-and tokenized windows on demand for 23,853 SGE development variants.
-It yielded 953,551 variants per hour using median prediction-callback
-intervals after the compilation batch. For batch size $B$ and steady-state seconds per
-strand-batch $t$, throughput was $3{,}600B/(2t)$~\citep{marindna354,marindna354code}.
-The Evo~2 runs used the same conversion with late-batch times of 2.46,
-4.64 and 2.87 seconds at batch sizes 16, 8 and 1 for 1B, 7B and 40B.
-Evo~2 ran in NVIDIA's \texttt{25.04-py3} PyTorch container with an
-unpinned package version. Tokenization from a local BGZF reference
-preceded each timed strand loop. Rates exclude model loading and roughly
-ten initial batches. Matched repeated timings across models are unavailable
-\citep{marindna131,marindnaevo2code}.
-
-On the 16,140 Mendelian development variants, the mean absolute change
-in LLR between compiled BF16 and FP8 was 0.3538 and Spearman's rank
-correlation was 0.9873. The eight-class zero-shot macro-AUPRC was
-0.394749 for BF16 and 0.394394 for FP8. We paired predictions by variant
-and resampled matched groups within each eligible class, using the same
-draw for both precisions and averaging the eight class differences
-(10,000 draws, seed~430). The BF16-minus-FP8 difference was 0.000355
-(95\% percentile interval $[-0.004271,0.005190]$), with an upper bound
-below the prespecified tolerance of 0.01. Enabling embedding output left
-LLR and Jensen--Shannon divergence unchanged on the parity sample.
-
-To check compatibility with existing linear probes, we applied the same
-BF16-trained classifiers to both sets of embeddings for all 16,100
-eligible development variants. This was an in-sample comparison.
-The BF16-minus-FP8 difference in chromosome-weighted macro-AUPRC was
-0.006483. For the mean of pooled class AUPRCs, the difference was
-0.006013 (paired 95\% interval $[0.001996,0.010877]$). Its upper bound
-exceeded the 0.01 tolerance, so compatibility of the existing probes
-with FP8 embeddings remains unresolved~\citep{marindna430,marindna430code}.
-
 \subsection{Hardware portability and numerical robustness}\label{supp:portability}
 
-We sampled 10 positives and 90 controls from the reserved-chromosome
-Mendelian test set with a fixed seed and scored the same 100 alleles in
-every run (Table~\ref{tab:hardware-portability}). The panel spans eight
-consequence classes. We scored the original Arc \texttt{evo2\_40b}
-checkpoint (revision \texttt{d529aa57}) at 8,192 bases and batch size one,
-with native FP8 input projections on two H100 80~GB GPUs or one GB200.
-The Hopper and Blackwell Evo~2 deployments also differ in host
-architecture, library builds, and model sharding.
+From the reserved Mendelian test partition we randomly sampled 10 positives
+and 90 controls (seed 42). The resulting panel spans eight consequence
+classes. We scored both strands for every allele and verified a one-to-one
+match to the manifest by chromosome, position, reference and alternate
+allele in each configuration.
 
-For Marin DNA 1B we used the same checkpoint (revision
-\texttt{c0676b20}) and BOS plus 255 bases on all three platforms.
-We ran compiled BF16 and optimized FP8 consecutively on each GPU at
-batch size 128, with identical panel order and padding. The optimized
-configuration uses Transformer Engine delayed scaling and fused layers.
-On a TPU v6e chip we loaded the Hugging Face weights into Levanter's
-Qwen3 implementation in BF16 and scored both alleles using the same
-strand windows and four-nucleotide log-softmax. Each entry compares
-paired per-variant scores after averaging the two strands.
-The manifest, launch commands, score files and CPU table generator are
-in \texttt{experiments/portability} in the paper repository.
+For Marin DNA 1B (checkpoint \texttt{c0676b20}) we used BOS plus 255 bases
+and BF16 throughout. On one H100 or one GB200 we used Hugging Face
+Transformers with compiled PyTorch 2.10.0, CUDA 12.8 and batch size 128.
+On one TPU v6e chip, Levanter loaded the same weights into its Qwen3
+implementation and scored each strand's two allele sequences together.
+The original Arc \texttt{evo2\_40b} checkpoint (\texttt{d529aa57}) used
+Evo~2 0.6.0 and Vortex 1.1.0 with native FP8 input projections,
+8,192 bases and batch size one. The model was sharded across two 80~GB
+H100s on an x86-64 host and fit on one GB200 on an Arm host, with
+platform-specific library builds.
+
+We calculated alternate-minus-reference log-likelihood ratios using
+four-nucleotide log-softmax and took the negative mean across strands.
+For each hardware pair, Table~\ref{tab:hardware-portability} reports
+Spearman's correlation across alleles, the median and maximum absolute
+paired score differences, and the count with differing signs (including
+transitions to or from zero). The \href{https://github.com/Open-Athena/marin-dna-paper/tree/main/experiments/portability}{experiment record}
+contains the manifest, Iris jobs, per-strand scores and launch commands.
+Running \texttt{make reproduce-portability} rebuilds the table from those scores.
 
 \begin{table*}[t]
 \centering
-\caption{Hardware and precision sensitivity on 100 held-out Mendelian
-variants. Scores are negative strand-averaged log-likelihood ratios.
-The table reports rank agreement, the median and maximum absolute score
-difference, and the number of alleles whose scores changed sign.}
+\caption{Cross-hardware reproducibility of variant scores.
+Each pair of configurations scored the same 100 held-out Mendelian
+variants. Differences are in negative strand-averaged log-likelihood ratio.}
 \label{tab:hardware-portability}
 \small
 \input{experiments/portability/table_rows.tex}
-\begin{tabular}{@{}llrrrrr@{}}
+\begin{tabular}{@{}llrrrr@{}}
 \toprule
-Reference & Comparison & $n$ & Spearman $\rho$ & Median $|\Delta|$ & Max $|\Delta|$ & Sign changes \\
+Reference & Comparison & Spearman $\rho$ & Median $|\Delta|$ & Max $|\Delta|$ & Sign changes \\
 \midrule
 \portabilityRows
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Two earlier checks covered different cohorts. In an eight-control
-development panel, the two H100s exactly reproduced all Evo~2 scalar
-scores and allele embedding elements from a historical GH200 run. GB200
-changed the sign of four scores. In the BRCA1 development set
-(2,751 variants), Marin DNA BF16 on an RTX PRO 6000 agreed with the
-archived pooled, missense, and splicing AUPRCs to within 0.00059.
-The archive GPU for that comparison is unverified.
-
-Independent results help interpret the Evo~2 discrepancy. Arc specifies
-Hopper FP8 for the original 1B base, 20B and both 40B releases, and
-supports BF16 for the 7B releases~\citep{evo2requirements}. A contributor
-running Arc's generation test on a DGX B200 reported 33.05\% matching
-nucleotides for 1B base and 23.95\% for 40B, below the respective
-test expectations of 68.0\% and 91.15\%. The 7B passed at 89.45\%
-\citep{evo2b200generation}. NVIDIA measured mean negative log-likelihood
-of 0.922 for the original 40B on H200 and 1.789 on B300. Changing
-only the FP8 accumulation setting on H200 raised it to 1.791
-\citep{nvidia2026bionemo}. In a separate BRCA1 classification experiment,
-\citet{ding2026accuracy} measured 40B AUROC of 0.868 on H100 and 0.434
-on an RTX 5070 Ti. Emulating H100 arithmetic at the first FP8 input
-projection restored AUROC to 0.869 with the same weights. These results
-are consistent with sensitivity to FP8 accumulation in the original
-checkpoint. NVIDIA has since released fine-tuned 1B and 40B checkpoints
-with Blackwell support~\citep{nvidia2026bionemo}. Our GB200 experiment tested
-only the original 40B.
+NVIDIA found that changing FP8 accumulation on H200 reproduced the
+increase in language-model loss observed on Blackwell for the original
+Evo~2 40B checkpoint~\citep{nvidia2026bionemo}. Ding and Qin restored
+Hopper-level variant discrimination on Blackwell by emulating Hopper
+arithmetic at the first FP8 input projection~\citep{ding2026accuracy}.
+Our comparison used the original weights. NVIDIA also distributes
+checkpoints adapted for Blackwell~\citep{nvidia2026bionemo}.
 
 % Supplementary numbering uses distinct PDF anchors.
 \setcounter{figure}{0}
