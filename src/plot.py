@@ -2495,23 +2495,30 @@ TWO_REGION_PANELS = (
 
 def plot_two_region_trajectories(data: pl.DataFrame) -> Figure:
     apply_style()
-    fig, axes = plt.subplots(3, 1, figsize=(3.28, 4.8), sharex=True, sharey=True)
-    fig.subplots_adjust(left=.18, right=.97, top=.85, bottom=.10, hspace=.44)
-    for ax, (subset, title) in zip(axes, TWO_REGION_PANELS, strict=True):
+    fig, grid = plt.subplots(2, 2, figsize=(3.28, 3.58))
+    fig.subplots_adjust(left=.15, right=.965, top=.93, bottom=.13, wspace=.43, hspace=.66)
+    axes = list(grid.flat)[:3]
+    for letter, ax, (subset, title) in zip("ABC", axes, TWO_REGION_PANELS, strict=True):
         for (arm, label, color), marker in zip(TWO_REGION_CONDITIONS, "os^D", strict=True):
             curve = data.filter((pl.col("arm") == arm) & (pl.col("subset") == subset)).sort("tokens")
             ax.errorbar(curve["tokens"].to_numpy() / 1e9, curve["value"].to_numpy() * 100,
                         yerr=curve["se"].to_numpy() * 100,
                         label=label, color=color, marker=marker, markersize=3,
                         linewidth=1, elinewidth=.8, capsize=1.5)
-        ax.set_title(title if subset != "two_class_mean" else "Two-class mean", fontsize=9)
-        ax.set_ylabel("AUPRC (%)", fontsize=8)
-        ax.tick_params(labelsize=7.5)
-    axes[-1].set(xlim=(0, 25), xticks=range(0, 26, 5), ylim=(0, 52), yticks=range(0, 51, 10))
-    axes[-1].set_xlabel("Cumulative training input tokens (B)", fontsize=8)
+        title = "Two-class mean" if subset == "two_class_mean" else title
+        ax.set_title(f"{letter}  {title}", loc="left", weight="bold", fontsize=8.5)
+        ax.set(xlim=(0, 25), xticks=[0, 10, 20], ylim=(0, 52), yticks=range(0, 51, 10))
+        ax.set_box_aspect(1)
+        ax.set_xlabel("Training input tokens (B)", fontsize=7.5)
+        ax.tick_params(labelsize=7, pad=2)
+    for ax in grid[:, 0]:
+        ax.set_ylabel("AUPRC (%)", fontsize=7.5)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=2, fontsize=7.5,
-               columnspacing=1, handlelength=1.7, handletextpad=.5, frameon=False)
+    legend_ax = grid[1, 1]
+    legend_ax.set_axis_off()
+    legend_ax.legend(handles, labels, title="Upstream/CDS sampling", alignment="left",
+                     loc="center", bbox_to_anchor=(.35, .5), fontsize=7, title_fontsize=7.5,
+                     handlelength=1.3, handletextpad=.4, frameon=False)
     return fig
 
 

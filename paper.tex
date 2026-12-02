@@ -2025,10 +2025,12 @@ reserved-test probe predictions.}\label{fig:benchmark-probes}
 \centering
 \includegraphics[width=\linewidth]{figures/two_region_trajectories.pdf}
 \caption{Development-set zero-shot AUPRC for four Marin DNA 1B models
-with the indicated upstream/CDS sampling weights. Points show 1,000,
-3,000, 5,000, 7,000, 9,000 and 11,000 updates. AUPRC is pooled over
-2,050 promoter or 5,800 missense variants. The mean weights both classes
-equally. Error bars show $\pm$ one matched-group bootstrap standard error
+with the indicated upstream/CDS sampling weights. Points show cumulative
+training input tokens at 1,000, 3,000, 5,000, 7,000, 9,000 and 11,000
+updates. \textbf{A}, Pooled AUPRC for 2,050 promoter variants.
+\textbf{B}, Pooled AUPRC for 5,800 missense variants.
+\textbf{C}, Unweighted mean of the two class AUPRCs.
+Error bars show $\pm$ one matched-group bootstrap standard error
 using the same draws across models and checkpoints.}\label{fig:two-region-trajectories}
 \end{figure}
 
