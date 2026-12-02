@@ -28,8 +28,6 @@ import plot
 from local_data import Model, ALL_DATASETS, models_for_dataset
 from plot import (
     ALL_METRIC_SUBSETS,
-    ARMS,
-    BALANCE_SUBSETS,
     BASELINE_IDS,
     BY_MIX,
     EVO2,
@@ -64,7 +62,6 @@ PROBE_RESULTS = (
 RESULTS_ROOT = "s3://oa-bolinas/snakemake/analysis/evals_v2/results"
 
 
-S3_BASE = "s3://oa-bolinas/snakemake/analysis/evals_v2/results/metrics"
 
 
 S3 = "s3://oa-bolinas"
@@ -790,53 +787,18 @@ def load_plot_data() -> pd.DataFrame:
     return frame
 
 
-def balance_endpoint_data(data: pl.DataFrame) -> pl.DataFrame:
-    """Select common-checkpoint values and SEs, including the two-class mean."""
-    endpoint = data.filter(pl.col("step") == 22000)
-    assert endpoint.height == 8
-    assert endpoint.select("arm", "subset").unique().height == 8
-    assert set(endpoint["arm"]) == set(ARMS)
-    assert set(endpoint["subset"]) == set(BALANCE_SUBSETS.values())
-    assert endpoint["value"].is_not_null().all()
-    assert endpoint["value"].is_between(0, 1).all()
-    assert endpoint["se"].is_not_null().all()
-    assert endpoint["se"].is_finite().all() and (endpoint["se"] >= 0).all()
-    # Match compute_auprc_metrics: the two subsets have disjoint match_group
-    # bootstrap units, so the SE of their unweighted mean is sqrt(sum(SE²))/2.
-    means = endpoint.group_by("arm").agg(
-        pl.col("value").mean(),
-        (pl.col("se").pow(2).sum().sqrt() / 2).alias("se"),
-    ).with_columns(
-        pl.lit("two_class_mean").alias("subset")
-    )
-    columns = ["arm", "subset", "value", "se"]
-    return pl.concat([endpoint.select(columns), means.select(columns)])
-
-
 def prepare_endpoints() -> pl.DataFrame:
-    """Four step-22,000 conditions, two measured classes, and their mean."""
-    frames = []
-    sources = {}
-    for arm, config in plot.ARMS.items():
-        uri = f"{S3_BASE}/{config.prefix}-step-22000/mendelian_traits.parquet"
-        sources[arm] = uri
-        frame = _read_parquet(uri).filter(
-            (pl.col("score_type") == plot.SCORE_TYPE)
-            & pl.col("subset").is_in(list(plot.BALANCE_SUBSETS.values()))
-        )
-        frames.append(frame.with_columns(
-            pl.lit(arm).alias("arm"), pl.lit(22000).alias("step")
-        ))
-    endpoints = balance_endpoint_data(pl.concat(frames))
-    rows = []
-    for row in endpoints.iter_rows(named=True):
-        rows.append({
-            **row, "step": 22000, "score_type": plot.SCORE_TYPE,
-            "aggregation": ("unweighted_two_class_mean"
-                            if row["subset"] == "two_class_mean" else "measured"),
-            "source_uri": sources[row["arm"]],
-        })
-    return pl.DataFrame(rows).sort("arm", "subset")
+    """Select the matched 23.07B-token endpoints from the verified experiment export."""
+    source = Path(__file__).resolve().parents[1] / "experiments/two_region/trajectory.csv"
+    frame = pl.read_csv(source).filter(pl.col("step") == 11000)
+    arms = ("balanced", "proportional", "upstream_only", "cds_only")
+    subsets = ("tss_proximal", "missense_variant", "two_class_mean")
+    expected = {(arm, subset) for arm in arms for subset in subsets}
+    if (frame.height != len(expected) or set(frame.select("arm", "subset").iter_rows()) != expected
+            or not (frame["tokens"] == 23068672000).all() or not (frame["split"] == "train").all()):
+        raise ValueError("Incomplete or mismatched two-region endpoint export")
+    return frame.select("arm", "subset", "value", "se", "step", "score_type",
+                        "aggregation", "source_uri").sort("arm", "subset")
 
 
 def prepare_trajectories(kind: str = "llr") -> pl.DataFrame:

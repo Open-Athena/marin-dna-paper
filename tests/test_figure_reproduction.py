@@ -18,6 +18,14 @@ import process_data
 
 
 class ReproductionTests(unittest.TestCase):
+    def test_two_region_plot_uses_the_verified_terminal_checkpoints(self):
+        expected = process_data.prepare_endpoints().to_pandas()
+        plotted = pd.read_csv(local_data.ROOT / "upstream_coding_mixture_balance_endpoints.csv")
+        pd.testing.assert_frame_equal(expected, plotted)
+        for _, arm in expected.groupby("arm"):
+            values = arm.set_index("subset").value
+            self.assertAlmostEqual(values.two_class_mean, (values.tss_proximal + values.missense_variant) / 2)
+
     def test_release_alignment_checks_alleles_labels_and_groups(self):
         reference = pd.DataFrame(dict(chrom=["1", "3"], pos=[10, 11], ref=["C", "A"],
                                       alt=["G", "T"], label=[0, 1], subset=["A", "B"],

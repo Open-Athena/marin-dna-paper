@@ -334,10 +334,10 @@ regions improved prediction of noncoding variants.
 \centering
 \includegraphics[width=\linewidth]{figures/upstream_coding_mixture_balance.pdf}
 \caption{Training-sequence composition and observed training histories.
-\textbf{A}, Balanced upstream/CDS sampling in the early Qwen3 1.7B preset
-with 512-base inputs without BOS. Four training conditions are compared at
-step 22,000 (approximately 23.1B input tokens): upstream-only (100/0),
-CDS-only (0/100), proportional (approximately 10/90), and balanced (50/50).
+\textbf{A}, Effect of upstream/CDS sampling in Marin DNA 1B.
+Four training conditions are compared after 11,000 updates (23.07B input
+tokens each): upstream-only (100/0), CDS-only (0/100), dataset-proportional
+(approximately 22/78), and balanced (50/50).
 The three bar plots show pooled zero-shot promoter and missense AUPRC and their
 unweighted two-class mean. Error bars denote $\pm$ one standard error
 (Section~\nameref{methods:statistics}).
@@ -353,24 +353,25 @@ ablations of introduction timing.}
 \label{fig:mixtures}
 \end{figure}
 
-In the initial experiments, we compared four training conditions:
-upstream-only and CDS-only specialists, a balanced upstream/CDS
-mixture (50/50), and a mixture proportional to the available dataset
-sizes (approximately 10/90). The specialists showed complementary
-strengths: upstream-only training favoured promoter prediction,
-whereas CDS-only training favoured missense prediction
-(Figure~\ref{fig:mixtures}A). On 5$'$ UTR variants, the upstream
-specialist achieved 45.5\% AUPRC, compared with 37.9\% for Evo 2 (40B)
-and 43.6\% for GPN-Star (M). On splicing variants, the CDS specialist
-achieved 60.8\% AUPRC, similar to Evo 2 (60.9\%) and GPN-Star (62.6\%)
-(Supplementary Figure~\ref{fig:specialists}).
-Importantly, balanced sampling substantially improved promoter
-prediction relative to proportional sampling, while maintaining
-similar missense performance. Although the balanced model did not
-match the upstream specialist on promoter variants, it achieved
-useful performance on both variant classes. Thus, allocating training
-sequences according to dataset size was less effective than balancing
-exposure to these two functional regions.
+We compared upstream-only, CDS-only, balanced (50/50), and
+dataset-proportional (22/78) sampling in Marin DNA 1B at equal training
+exposure (Figure~\ref{fig:mixtures}A). The upstream specialist achieved
+the highest promoter AUPRC (39.16\%), and the balanced model achieved the
+highest missense AUPRC (46.14\%). At 11,000 updates, the balanced model
+achieved a two-class mean of 30.33\%, compared with 27.84\% for the
+proportional model (paired difference $+2.50$ percentage points,
+95\% bootstrap interval $+0.62$ to $+4.25$). The missense difference
+was $+2.95$ points ($+0.58$ to $+5.65$). The promoter estimate was
+$+2.04$ points, with an interval spanning zero ($-0.85$ to $+4.54$).
+The proportional model had the higher two-class mean through 5,000
+updates; the balanced model led at each of the final three checkpoints.
+These estimates describe the four runs trained from one initialization.
+
+In a separate comparison using the earlier specialist models, the upstream
+specialist achieved 45.5\% AUPRC on 5$'$ UTR variants, compared with
+37.9\% for Evo 2 (40B) and 43.6\% for GPN-Star (M). On splicing
+variants, the CDS specialist achieved 60.8\% AUPRC, similar to Evo 2
+(60.9\%) and GPN-Star (62.6\%) (Supplementary Figure~\ref{fig:specialists}).
 
 We next examined the inclusion of noncoding RNA (ncRNA) and
 enhancer-region sequences using the 1B Marin DNA model.
@@ -719,9 +720,9 @@ We trained Marin DNA models using causal, decoder-only
 Transformers~\citep{vaswani2017attention} derived from the Qwen3
 architecture~\citep{qwen2025qwen3}, implemented in the Marin
 framework~\citep{marin}.
-This section describes the standard recipe used in the later experiments;
-the early specialist and two-region mixture configurations are described
-in Section~\nameref{methods:mixtures}.
+This section describes the standard recipe, including the controlled
+two-region comparison. Section~\nameref{methods:mixtures} gives the
+configuration of the earlier supplementary specialist comparison.
 The models use causal self-attention with rotary positional
 embeddings~\citep{su2024roformer}, RMS
 normalization~\citep{zhang2019rmsnorm}, including query/key
@@ -812,22 +813,23 @@ species or equal exposure to every distinct genomic sequence.
 
 
 
-The early experiments compared upstream-only and CDS-only specialists
-with two upstream/CDS mixtures: equal weights (50/50) and weights
-proportional to the source dataset sizes (approximately 10.6/89.4,
-labelled 10/90 in Figure~\ref{fig:mixtures}A).
-These experiments used earlier versions of the annotation-derived
-datasets rather than those summarized in Figure~\ref{fig:datasets}.
-All four models used the Qwen3 1.7B architecture preset, 512-base
-sequences without BOS, and batches of 2,048 sequences, with architecture
-and optimization settings differing from the standard recipe
-(Supplementary Tables~\ref{tab:architectures} and~\ref{tab:models}).
-The direct mixture comparison uses the common step 22,000 checkpoint,
-approximately 23.1B input tokens (Figure~\ref{fig:mixtures}A).
-The separate specialist comparison (Supplementary
-Figure~\ref{fig:specialists}) used upstream and CDS checkpoints at
-approximately 23.1B and 35.7B tokens, respectively, and therefore
-does not represent an equal-exposure comparison.
+For the controlled two-region experiment (Figure~\ref{fig:mixtures}A),
+we trained four Marin DNA 1B models from the same initialization seed.
+The upstream-only and CDS-only specialists sampled a single region.
+The balanced mixture sampled the two regions equally. The proportional
+mixture used the example counts from the upstream and CDS releases
+(68,286,166 and 242,334,716), giving upstream/CDS weights of
+approximately 22/78. All four runs used the standard AdamH/Adam recipe,
+255 bases plus BOS, and a global batch of 8,192 sequences.
+We evaluated checkpoints after 1,000, 3,000, 5,000, 7,000, 9,000, and
+11,000 updates. The common endpoint represents 23,068,672,000 input
+tokens per model.
+
+The supplementary specialist comparison (Figure~\ref{fig:specialists})
+used earlier upstream and CDS releases and the Qwen3 1.7B preset,
+with 512-base sequences without BOS and batches of 2,048.
+Its upstream and CDS checkpoints represent approximately 23.1B and
+35.7B input tokens, respectively.
 
 We use three descriptive labels for the later mixture lineages:
 \emph{Staged} for uniform three-region training followed by uniform
@@ -1282,7 +1284,7 @@ flanking context.
 The standard Marin DNA models used 255-base windows centred on
 the variant, with 127 bases on either side and a preceding
 beginning-of-sequence (BOS) token.
-The early upstream/CDS experiments used 512-base windows, while
+The supplementary early specialists used 512-base windows, while
 Evo~2 used 8,192-base windows, both without BOS.
 For these even-length windows, the forward sequence contained
 one additional base to the left of the variant.
@@ -1423,8 +1425,12 @@ means. We report the sample standard deviation of the 1,000 replicates
 differences as the 95\% confidence interval.
 
 For pooled development AUPRC, we also resampled matched groups within
-class. For the two- and eight-class zero-shot means, we combined the
-SEs of the $K$ disjoint classes as $\sqrt{\sum_{k=1}^{K}\mathrm{SE}_k^2}/K$.
+class. For the controlled two-region experiment we used identical draws
+for all models and checkpoints, averaged the two class AUPRCs within
+each draw, and computed the balanced-minus-proportional difference at
+11,000 updates. We report the 2.5th and 97.5th percentiles of the
+1,000 paired differences (seed 0). For the eight-class zero-shot mean,
+we combined the class SEs as $\sqrt{\sum_{k=1}^{8}\mathrm{SE}_k^2}/8$.
 For chromosome-weighted development AUPRC, we resampled contributing
 chromosomes with replacement and recalculated the weighted mean. Class
 SEs required at least two contributing chromosomes. For the development
@@ -1656,8 +1662,8 @@ The principal Marin DNA 1B model contains 1,120,772,224 parameters.
 The 255M, 476M, and 1.12B configurations were also used in the
 hyperparameter-transfer experiments, and the later data-mixture
 experiments all used the 1.12B architecture.
-The early upstream/CDS specialist and two-region mixture experiments
-instead used the Qwen3 1.7B preset, whose designation is nominal
+The early specialists in Supplementary Figure~\ref{fig:specialists}
+used the Qwen3 1.7B preset, whose designation is nominal
 rather than a parameter count recalculated for the DNA vocabulary.
 These early experiments used 512-base inputs without a
 beginning-of-sequence token, whereas the standard recipe used
@@ -1679,8 +1685,8 @@ Experiment & Input tokens & Batch & Training exposure & Data mixture \\
 \midrule
 Early specialists (Fig.~\ref{fig:specialists}) & 512 & 2,048 &
 23.1B / 35.7B evaluated & Upstream or CDS only \\
-Early two-region mixtures (Fig.~\ref{fig:mixtures}A) & 512 & 2,048 &
-23.1B comparison & Upstream/CDS mixtures \\
+Two-region comparison (Fig.~\ref{fig:mixtures}A) & 256 & 8,192 &
+23.07B each & Upstream/CDS, four conditions \\
 \addlinespace
 Reference calibration & 256 & 16,384 &
 2.5B target & Proportional, three regions \\
@@ -1759,14 +1765,13 @@ For the parameter-scaling experiments, the recorded snapshot contains
 215,574 updates, corresponding to 84,767,145,984 input tokens, against
 a configured target of 84,767,420,928 tokens.
 
-The early specialist and two-region mixture experiments used a
+The supplementary early specialists used a
 different optimization configuration from the standard recipe,
 with an Adam-family optimizer, a configured learning rate of
 $8\times10^{-4}$, and an inverse learning-rate schedule with
 2,000-step cycles.
-Table~\ref{tab:models} reports the evaluated specialist checkpoints and
-the shared comparison horizon for the early mixtures; these do not
-establish the complete durations of their training runs.
+Table~\ref{tab:models} reports the evaluated checkpoints for these
+early specialists.
 The early standard-loss promoter control also differed from the
 standard recipe by omitting reduced loss weighting for repetitive
 sequence.

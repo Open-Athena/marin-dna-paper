@@ -2480,7 +2480,7 @@ def apply_style() -> None:
 
 
 def plot_mixture_figure(endpoint: pl.DataFrame, trajectories: pl.DataFrame) -> Figure:
-    """Figure 3: early endpoints above the complete existing S5 trajectories."""
+    """Matched two-region endpoints above the five-region training histories."""
     apply_style()
     mpl.rcParams.update({
         "font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.5,
@@ -2501,7 +2501,7 @@ def plot_mixture_figure(endpoint: pl.DataFrame, trajectories: pl.DataFrame) -> F
     order = ["upstream_only", "cds_only", "proportional", "balanced"]
     colors = dict(zip(order, ["#2f6f63", "#9c4f2f", "#b89446", "#6366a1"]))
     labels = ["Upstream only (100/0)", "CDS only (0/100)",
-              "Proportional (~10/90)", "Balanced (50/50)"]
+              "Proportional (~22/78)", "Balanced (50/50)"]
     for ax, (subset, title) in zip(axes_a, [
         ("tss_proximal", "Promoter"), ("missense_variant", "Missense"),
         ("two_class_mean", "Mean of both")
