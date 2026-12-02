@@ -12,5 +12,17 @@
     "/jk/marin-paper-paired-39fe53743112": "The native GB200 image completed BF16 and segfaulted in Transformer Engine nvte_swiglu during FP8. The paired rerun uses the locked Arm wheels.",
     "/jk/marin-s5-tpu-153a7c119e": "Checkpoint loading required an explicit device mesh.",
     "/jk/marin-s5-tpu-4ba3bd1dd1": "Checkpoint loaded. The configuration exposes max_Pos for its position axis."
+  },
+  "evo_panel_environments": {
+    "h100": {
+      "uri": "s3://marin-us-east-02a/marin/experiments/paper-replications/marin-paper-h100-d9b301a52b85/environment.txt",
+      "bytes": 22076,
+      "sha256": "b90d22f81d6f4df2d1628c350839910c599941e1f36da5f2703140d657b709d8"
+    },
+    "gb200": {
+      "uri": "s3://marin-us-east-02a/marin/experiments/paper-replications/marin-paper-gb200-1c599ba80961/environment.txt",
+      "bytes": 22000,
+      "sha256": "5f9ded8211c98c1b9a136d852539c87c168340819cd11005924bda60c8d54486"
+    }
   }
 }

@@ -9,6 +9,17 @@ Run commands from the paper repository root. The CPU commands verify archived in
 | [Evo 2 hardware comparison](evo2_hardware/README.md) | `make reproduce-evo2_hardware` checks all three score bundles and applies the frozen classifiers. | `gb200` and `h100` score the same eight development variants. |
 | [H100 throughput](h100_scoring_rates/README.md) | `make reproduce-h100_scoring_rates` computes rates from the committed timing records. | `paired`, `evo1b`, `evo7b` and `evo40b` supply the published rates. `bf16` and `fp8` repeat the original isolated runs. |
 
+### Resources for code and data availability
+
+| Resource | Data and code |
+|---|---|
+| Benchmark populations and sequence windows | Pinned [Mendelian release](https://huggingface.co/datasets/bolinas-dna/evals_mendelian_traits/tree/4aed58e50c5dea0b878a665007af2ef9e5108e9f) and [SGE release](https://huggingface.co/datasets/bolinas-dna/evals_sge/tree/225d3d1ea32a4af547891b13c33b5e92a5aae849), [GRCh38 reference and strand harness](h100_scoring_rates/sources.json), [window verification command](mendelian_heldout/README.md#sequence-and-probe-checks). |
+| Six zero-shot comparisons and two probes | [Score, embedding and classifier manifest](mendelian_heldout/sources.json), [GPN-Star and AlphaGenome predictions](mendelian_heldout/comparators.json), [AlphaGenome acquisition and track metadata](mendelian_heldout/alphagenome1_run/README.md), [paired analysis](mendelian_heldout/mendelian_holdout_metrics.py), [shared figure estimates](../plot_data/mendelian_test_summary.csv). |
+| Inference and training computation | [Worker code](workers/), [H100 timings, price and rate calculation](h100_scoring_rates/README.md), [training configuration and source revisions](../data/training_provenance/sources.json), [inherited training stages](https://github.com/Open-Athena/marin-dna/blob/220e7120ca22a05025fee8a9129927357f78a4d2/scripts/issue389/manifest.json), [Levanter estimator](https://github.com/marin-community/marin/blob/eb6b279bd827b2b239a7a853c2c3764cb98b8cd1/lib/levanter/src/levanter/utils/flop_utils.py), [Arc technical report, Table 1](https://arcinstitute.org/manuscripts/Evo2.pdf). |
+| Hardware portability | [100-variant manifest](workers/panel100.csv), [archived per-strand results](portability/results/), [job and environment records](portability/runs.json), [table generator](portability/summarize.py). |
+
+The plotted summaries, panel scores and analysis code are in this repository. Some full prediction bundles, embeddings, classifiers and run logs require access to the AWS or CoreWeave object stores identified in the manifests. Rendering the existing figures and rebuilding Table S4 are offline.
+
 ### Run an Iris job
 
 Preview the command and resources for one configuration. Adding `--submit` stages the worker and submits the job using the configured Iris workload account. Each submission writes to a fresh object-storage prefix printed by the launcher.

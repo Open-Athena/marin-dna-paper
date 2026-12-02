@@ -47,12 +47,16 @@ def load_scores(path, panel, *, archive=False, evo=None):
 
 def summarize(left, right):
     delta = (left - right).abs()
+    mean_abs_reference = left.abs().mean()
+    mean_abs_delta = delta.mean()
     return dict(
         n=len(delta),
         spearman=left.corr(right, method="spearman"),
         median_abs_delta=delta.median(),
         max_abs_delta=delta.max(),
         sign_changes=int((np.sign(left) != np.sign(right)).sum()),
+        mean_abs_delta=mean_abs_delta,
+        relative_difference_pct=100 * mean_abs_delta / mean_abs_reference if mean_abs_reference else np.nan,
     )
 
 
@@ -108,24 +112,20 @@ def main():
     ]
     if args.latex:
         labels = {
-            "evo-h100": "Evo 2 40B, H100",
-            "evo-gb200": "Evo 2 40B, GB200",
-            **{
-                f"marin-{device}-{precision}": f"Marin {precision.upper()}, {device.upper()}"
-                for device in ("h100", "gb200", "tpu")
-                for precision in ("bf16", "fp8")
-            },
+            "evo-h100": r"\shortstack[l]{Evo 2 40B\\H100}",
+            "evo-gb200": r"\shortstack[l]{Evo 2 40B\\GB200}",
+            "marin-h100-bf16": r"\shortstack[l]{Marin DNA\\H100}",
+            "marin-gb200-bf16": r"\shortstack[l]{Marin DNA\\GB200}",
+            "marin-tpu-bf16": r"\shortstack[l]{Marin DNA\\TPU v6e}",
         }
-        labels["marin-tpu-bf16"] = "Marin BF16, TPU v6e"
         by_pair = {(row["reference"], row["comparison"]): row for row in rows}
         lines = [
             " & ".join(
                 [
                     labels[row["reference"]],
                     labels[row["comparison"]],
+                    rf"{row['relative_difference_pct']:.1f}\%",
                     f"{row['spearman']:.4f}",
-                    f"{row['median_abs_delta']:.3f}",
-                    f"{row['max_abs_delta']:.3f}",
                     str(row["sign_changes"]),
                 ]
             )
