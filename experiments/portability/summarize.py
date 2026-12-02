@@ -9,11 +9,11 @@ import pandas as pd
 
 from .prepare import KEY, PANEL
 
-PUBLICATION_PAIRS = [
-    ("marin-h100-bf16", "marin-gb200-bf16"),
-    ("marin-h100-bf16", "marin-tpu-bf16"),
-    ("evo-h100", "evo-gb200"),
-]
+PUBLICATION_PAIRS = {
+    ("marin-h100-bf16", "marin-gb200-bf16"): ("Marin DNA", "H100 vs. GB200"),
+    ("marin-h100-bf16", "marin-tpu-bf16"): ("Marin DNA", "H100 vs. TPU v6e"),
+    ("evo-h100", "evo-gb200"): ("Evo 2 40B", "H100 vs. GB200"),
+}
 
 PAIRS = [
     ("evo-h100", "evo-gb200"),
@@ -111,27 +111,13 @@ def main():
         for a, b in pairs
     ]
     if args.latex:
-        labels = {
-            "evo-h100": r"\shortstack[l]{Evo 2 40B\\H100}",
-            "evo-gb200": r"\shortstack[l]{Evo 2 40B\\GB200}",
-            "marin-h100-bf16": r"\shortstack[l]{Marin DNA\\H100}",
-            "marin-gb200-bf16": r"\shortstack[l]{Marin DNA\\GB200}",
-            "marin-tpu-bf16": r"\shortstack[l]{Marin DNA\\TPU v6e}",
-        }
         by_pair = {(row["reference"], row["comparison"]): row for row in rows}
-        lines = [
-            " & ".join(
-                [
-                    labels[row["reference"]],
-                    labels[row["comparison"]],
-                    rf"{row['relative_difference_pct']:.1f}\%",
-                    f"{row['spearman']:.4f}",
-                    str(row["sign_changes"]),
-                ]
-            )
-            + r" \\"
-            for row in (by_pair[pair] for pair in PUBLICATION_PAIRS)
-        ]
+        lines = []
+        for pair, (model, comparison) in PUBLICATION_PAIRS.items():
+            row = by_pair[pair]
+            cells = [model, comparison, rf"{row['relative_difference_pct']:.1f}\%",
+                     f"{row['spearman']:.4f}", str(row["sign_changes"])]
+            lines.append(" & ".join(cells) + r" \\")
         args.latex.write_text("\n".join([r"\newcommand{\portabilityRows}{%", *lines, "}"]) + "\n")
     print(pd.DataFrame(rows).to_csv(index=False), end="")
 
