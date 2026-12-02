@@ -81,11 +81,12 @@ same finite-probe variants and chromosome-weighted AUPRC with 1,000 bootstrap
 replicates and seed 0; leaderboard and lineage exports retain stored metrics
 and standard errors. Mixture trajectories preserve the former supplementary
 checkpoint selection and horizon, including its deliberate pre-transition
-omission. The upstream/CDS endpoints use step 22,000, with an unweighted mean of
-the two classes. Their stored matched-group bootstrap SEs are retained;
-the two-class mean uses `sqrt(SE_promoter^2 + SE_missense^2) / 2` because
-the classes have disjoint matched groups. The later macro-average is the
-stored eight-class result.
+omission. The upstream/CDS endpoints use the four standard Marin DNA
+1B checkpoints at 11,000 updates. The two-class mean gives promoter and
+missense equal weight. Within each class the same matched-group bootstrap
+draws are used across all arms and checkpoints. The full trajectories and
+paired endpoint intervals are in the [two-region experiment](experiments/two_region/README.md).
+The five-region histories use the stored eight-class result.
 Undefined benchmark cells remain missing rather than being imputed.
 
 The CSVs retain the values consumed by the plots, with source URIs and model or
