@@ -1,4 +1,4 @@
-"""Validate the seven panel score files and render S5 from paired observations."""
+"""Validate the seven panel score files and render the publication table from paired observations."""
 
 import argparse
 import json
@@ -8,6 +8,12 @@ import numpy as np
 import pandas as pd
 
 from .prepare import KEY, PANEL
+
+PUBLICATION_PAIRS = [
+    ("marin-h100-bf16", "marin-gb200-bf16"),
+    ("marin-h100-bf16", "marin-tpu-bf16"),
+    ("evo-h100", "evo-gb200"),
+]
 
 PAIRS = [
     ("evo-h100", "evo-gb200"),
@@ -82,7 +88,9 @@ def main():
     p.add_argument("directory", type=Path)
     p.add_argument("--tpu-log", type=Path)
     p.add_argument("--latex", type=Path, help="Write table body for the supplement")
+    p.add_argument("--publication", action="store_true", help="Select the three manuscript comparisons")
     args = p.parse_args()
+    pairs = PUBLICATION_PAIRS if args.publication else PAIRS
     panel = (
         pd.read_csv(PANEL, dtype={"chrom": str})
         .set_index(KEY, verify_integrity=True)
@@ -92,11 +100,11 @@ def main():
         tpu_parquet(args.tpu_log, args.directory, panel)
     scores = {
         name: load_scores(args.directory / (name + ".parquet"), panel)
-        for name in sorted({name for pair in PAIRS for name in pair})
+        for name in sorted({name for pair in pairs for name in pair})
     }
     rows = [
         dict(reference=a, comparison=b, **summarize(scores[a], scores[b]))
-        for a, b in PAIRS
+        for a, b in pairs
     ]
     if args.latex:
         labels = {
@@ -108,12 +116,13 @@ def main():
                 for precision in ("bf16", "fp8")
             },
         }
+        labels["marin-tpu-bf16"] = "Marin BF16, TPU v6e"
+        by_pair = {(row["reference"], row["comparison"]): row for row in rows}
         lines = [
             " & ".join(
                 [
                     labels[row["reference"]],
                     labels[row["comparison"]],
-                    str(row["n"]),
                     f"{row['spearman']:.4f}",
                     f"{row['median_abs_delta']:.3f}",
                     f"{row['max_abs_delta']:.3f}",
@@ -121,7 +130,7 @@ def main():
                 ]
             )
             + r" \\"
-            for row in rows
+            for row in (by_pair[pair] for pair in PUBLICATION_PAIRS)
         ]
         args.latex.write_text("\n".join([r"\newcommand{\portabilityRows}{%", *lines, "}"]) + "\n")
     print(pd.DataFrame(rows).to_csv(index=False), end="")

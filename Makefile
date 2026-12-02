@@ -44,7 +44,7 @@ reproduce-vep_performance_vs_throughput: data-vep_performance_vs_throughput
 	$(MAKE) figure-vep_performance_vs_throughput figure-mendelian_zero_shot_comparison figure-mendelian_probe_comparison
 .PHONY: reproduce-portability
 reproduce-portability:
-	uv run --locked --project experiments python -m experiments.portability.summarize experiments/portability/results --latex experiments/portability/table_rows.tex
+	uv run --locked --project experiments python -m experiments.portability.summarize experiments/portability/results --publication --latex experiments/portability/table_rows.tex
 
 reproduce-evo2_hardware:
 	$(EXPERIMENT) hardware $(if $(filter 1,$(FIGURE_FETCH)),--fetch)
