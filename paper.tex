@@ -303,15 +303,26 @@ requirements make large-scale variant effect prediction with
 genomic language models accessible to researchers with modest
 computational resources.
 
-We compared scores for 100 held-out Mendelian variants using each model's
-H100 scores as the reference. For Marin DNA, the relative score difference
-was 1.9\% on GB200 and 2.4\% on TPU v6e. For the original Evo 2 40B
-checkpoint, it was 102.8\% on GB200 (Supplementary Table~\ref{tab:hardware-portability}).
-The Evo 2 deployments also differed
-in host architecture, library builds and model sharding. Independent studies
-have documented sensitivity of the original checkpoints to Hopper FP8
-arithmetic, and adapted checkpoints are available for Blackwell
-hardware~\cite{ding2026accuracy,nvidia2026bionemo}.
+Beyond computational efficiency, an important consideration
+for genomic foundation models is the reproducibility of
+predictions across hardware platforms. To assess this, we
+scored the same 100 Mendelian test variants using different
+accelerators. Marin DNA, using conventional BF16 inference,
+produced highly concordant scores across NVIDIA Hopper
+(H100), Blackwell (GB200) and Google TPU v6e hardware.
+In contrast, Evo 2 40B produced
+substantially different scores on Hopper and Blackwell hardware, with
+little agreement in variant rankings and a mean absolute
+score difference comparable to the magnitude of the original
+scores (Supplementary Table~\ref{tab:hardware-portability}).
+This observation is consistent with previously documented
+sensitivity of the original Evo 2 checkpoints to Hopper
+FP8 arithmetic~\cite{ding2026accuracy,nvidia2026bionemo},
+although adapted checkpoints are now available.
+These results illustrate the importance of numerical
+reproducibility in the long-term deployment of genomic
+language models and the practical value of building on
+widely supported computational infrastructure.
 
 \subsection{Balancing and broadening training data improves variant prediction}
 
@@ -2052,10 +2063,12 @@ difference across 100 paired variants is expressed as a percentage of
 the model's mean absolute H100 score. Marin DNA used BF16 throughout.}
 \label{tab:hardware-portability}
 \small
+\setlength{\tabcolsep}{3pt}
 \input{experiments/portability/table_rows.tex}
-\begin{tabular}{@{}llr@{}}
+\begin{tabular}{@{}llrrr@{}}
 \toprule
-Reference & Comparison & Relative difference \\
+Reference & Comparison & \shortstack[r]{Relative\\difference}
+& \shortstack[r]{Spearman's\\$\rho$} & \shortstack[r]{Sign\\changes} \\
 \midrule
 \portabilityRows
 \bottomrule

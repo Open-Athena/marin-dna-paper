@@ -112,11 +112,11 @@ def main():
     ]
     if args.latex:
         labels = {
-            "evo-h100": "Evo 2 40B, H100",
-            "evo-gb200": "Evo 2 40B, GB200",
-            "marin-h100-bf16": "Marin DNA, H100",
-            "marin-gb200-bf16": "Marin DNA, GB200",
-            "marin-tpu-bf16": "Marin DNA, TPU v6e",
+            "evo-h100": r"\shortstack[l]{Evo 2 40B\\H100}",
+            "evo-gb200": r"\shortstack[l]{Evo 2 40B\\GB200}",
+            "marin-h100-bf16": r"\shortstack[l]{Marin DNA\\H100}",
+            "marin-gb200-bf16": r"\shortstack[l]{Marin DNA\\GB200}",
+            "marin-tpu-bf16": r"\shortstack[l]{Marin DNA\\TPU v6e}",
         }
         by_pair = {(row["reference"], row["comparison"]): row for row in rows}
         lines = [
@@ -125,6 +125,8 @@ def main():
                     labels[row["reference"]],
                     labels[row["comparison"]],
                     rf"{row['relative_difference_pct']:.1f}\%",
+                    f"{row['spearman']:.4f}",
+                    str(row["sign_changes"]),
                 ]
             )
             + r" \\"
