@@ -1779,133 +1779,135 @@ WORLD_CONFIG = {
     ),
 }
 
-MACRO_ACCENT = "#59636e"
-
-MACRO_FILL = "#f1eee8"
-
-
-def _lineage_draw_panel(ax: plt.Axes, *, data: pl.DataFrame, subset: str) -> None:
-    """Draw exported checkpoint values and their stored standard errors."""
-    for leaf, _label, color, marker in LINEAGES:
-        curve = data.filter((pl.col("lineage") == leaf) & (pl.col("subset") == subset)).sort("tokens")
-        assert curve.height > 0
-        ax.errorbar(
-            curve["tokens"].to_numpy() / 1e9,
-            curve["value"].to_numpy() * 100.0,
-            yerr=curve["se"].to_numpy() * 100.0,
-            color=color, marker=marker, ecolor=color, capsize=0, zorder=3,
-        )
+# Physical column geometry (inches), identical in a SubFigure and a standalone PDF.
+MIXTURE_WIDTH = 3.28
+ENDPOINT_HEIGHT = 1.65
+HISTORY_HEIGHT = 4.78
+MACRO_FILL = "#f1f1ef"
+TRANSITION_STYLE = dict(color="#62666b", linestyle=(0, (3, 2)), linewidth=.7)
+# Dataset colours in Figure 5. Bar segments follow this order from left to right.
+MIXTURE_REGIONS = (
+    ("cds", "CDS", EARTH_QUAL[0]),
+    ("upstream", "Upstream", EARTH_QUAL[1]),
+    ("downstream", "Downstream", EARTH_QUAL[2]),
+    ("ncrna_exon", "ncRNA", EARTH_QUAL[3]),
+    ("ccre_non_promoter", "Enhancer-region", EARTH_QUAL[4]),
+)
 
 
-def _highlight_macro(ax: plt.Axes) -> None:
-    ax.add_patch(
-        Rectangle(
-            (0, 0),
-            1,
-            1,
-            transform=ax.transAxes,
-            facecolor=MACRO_FILL,
-            edgecolor="none",
-            zorder=-10,
-        )
-    )
+def _highlight_macro(ax: Axes) -> None:
+    # The PDF export uses transparent axes backgrounds.
+    ax.add_patch(Rectangle((0, 0), 1, 1, transform=ax.transAxes,
+                           facecolor=MACRO_FILL, edgecolor="none", zorder=-10))
 
 
-def _attach_legend(fig: plt.Figure) -> None:
-    handles = [
-        Line2D(
-            [0],
-            [0],
-            color=color,
-            marker=marker,
-        )
-        for _leaf, _label, color, marker in LINEAGES
-    ]
-    labels = [label for _leaf, label, _color, _marker in LINEAGES]
-    fig.legend(
-        handles,
-        labels,
-        title="Mixture lineage",
-        ncol=3,
-        loc="upper center",
-        bbox_to_anchor=(0.5, 0.95),
-        **LEGEND_KW,
-    )
+def _mixture_schematic(canvas):
+    """Show one complete sampling mixture per bar."""
+    ax = canvas.add_axes([.015, 1 - .97 / HISTORY_HEIGHT, .97, .77 / HISTORY_HEIGHT],
+                         xlim=(0, 1), ylim=(0, 4))
+    ax.set_axis_off()
+    bar_left, bar_width = .433, .55
+    # Keep the rounded corners circular on the wide legend axes.
+    corner_aspect = ax.get_data_ratio() * ax.bbox.width / ax.bbox.height
+    for (leaf, name, color, marker), mid in zip(LINEAGES, (3, 1.53, .5), strict=True):
+        ax.plot([.017, .039, .061], [mid] * 3, color=color, linewidth=.9,
+                marker=marker, markersize=2.8, markevery=[1])
+        ax.text(.078, mid, name, va="center", fontsize=7.1)
+        run = local_data.BY_MIX[leaf]
+        if name == "Staged":
+            phases = [(mid + .40, "Before", local_data.BY_MIX[run.parent].weights),
+                      (mid - .40, "After", run.weights)]
+        else:
+            phases = [(mid, "", run.weights)]
+        bottom, top = phases[-1][0] - .43, phases[0][0] + .43
+        ax.add_patch(FancyBboxPatch(
+            (.002, bottom), .996, top - bottom, boxstyle="round,pad=0,rounding_size=.01",
+            mutation_aspect=corner_aspect,
+            facecolor="none", edgecolor="#c5c5c2", linewidth=.55,
+        ))
+        for y, phase, weights in phases:
+            if phase:
+                ax.text(.408, y, phase, ha="right", va="center", fontsize=6.6, color="#4f4f4f")
+            left = bar_left
+            for region, _, fill in MIXTURE_REGIONS:
+                weight = weights.get(region, 0)
+                if not weight:
+                    continue
+                width = bar_width * weight
+                ax.add_patch(Rectangle((left, y - .32), width, .64,
+                                       facecolor=fill, edgecolor="white", linewidth=.45))
+                if region == "upstream":
+                    label = "⅓" if weight == 1 / 3 else f"{weight:.0%}"
+                    ax.text(left + width / 2, y, label, ha="center", va="center",
+                            color="white", fontsize=6, weight="bold")
+                left += width
+    canvas.legend([Patch(facecolor=color) for _, _, color in MIXTURE_REGIONS],
+                  [name for _, name, _ in MIXTURE_REGIONS], loc="center", ncol=5,
+                  bbox_to_anchor=(.5, 1 - 1.09 / HISTORY_HEIGHT),
+                  frameon=False, fontsize=6.7, handlelength=.85, handleheight=.7,
+                  handletextpad=.28, columnspacing=.55, borderpad=0)
+
+
+def _mixture_canvas(include_endpoints=False):
+    apply_style()
+    mpl.rcParams.update({
+        "font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.5,
+        "xtick.labelsize": 7.2, "ytick.labelsize": 7.2,
+        "legend.fontsize": 7.2, "lines.linewidth": .8,
+        "lines.markersize": 2.5, "axes.linewidth": .6,
+    })
+    height = HISTORY_HEIGHT + (ENDPOINT_HEIGHT if include_endpoints else 0)
+    return plt.figure(figsize=(MIXTURE_WIDTH, height))
+
+
+def _draw_five_region_history(canvas, data, kind, *, panel_letter=""):
+    """Draw the same physical block on either a Figure or a SubFigure."""
+    metadata = data.select("transition_tokens", "score_type", "split").unique()
+    assert metadata.height == 1
+    transition, score_type, split = metadata.row(0)
+    assert score_type == WORLD_CONFIG[kind][1] and split == "train"
+    transition /= 1e9
+    metric = "Pooled zero-shot AUPRC" if kind == "llr" else "Chromosome-weighted linear-probe AUPRC"
+    canvas.text(.02, 1 - .15 / HISTORY_HEIGHT, panel_letter + metric,
+                fontsize=8, weight="bold")
+    _mixture_schematic(canvas)
+
+    grid = canvas.add_gridspec(3, 3, left=.18, right=.95, bottom=.39 / HISTORY_HEIGHT,
+                               top=3.45 / HISTORY_HEIGHT, wspace=.47, hspace=.45)
+    # Keep the original Figure 3B horizontal margin and ticks, including zero.
+    first = data["tokens"].min() / 1e9
+    last = data["tokens"].max() / 1e9
+    xmax = last + .05 * (last - first)
+    axes = []
+    for index, (subset, title) in enumerate(((MACRO_SUBSET, "Macro-average"), *PANELS)):
+        ax = canvas.add_subplot(grid[index // 3, index % 3])
+        axes.append(ax)
+        if subset == MACRO_SUBSET:
+            _highlight_macro(ax)
+        for leaf, _, color, marker in LINEAGES:
+            curve = data.filter((pl.col("lineage") == leaf) & (pl.col("subset") == subset)).sort("tokens")
+            assert curve.height > 0, (leaf, subset)
+            ax.errorbar(curve["tokens"].to_numpy() / 1e9, curve["value"].to_numpy() * 100,
+                        yerr=curve["se"].to_numpy() * 100, color=color, marker=marker,
+                        ecolor=color, capsize=0, zorder=3)
+        ax.axvline(transition, zorder=1, **TRANSITION_STYLE)
+        ax.set_title(title.replace("'", "′"), pad=4)
+        ax.set(xlim=(0, xmax), xticks=[0, 80, 160])
+        # Autoscale each class on this readout's estimates and uncertainty.
+        ax.yaxis.set_major_locator(MaxNLocator(3, integer=True))
+        ax.yaxis.set_major_formatter(StrMethodFormatter("{x:.0f}"))
+        ax.tick_params(labelbottom=index >= 6)
+    for ax in axes[::3]:
+        ax.set_ylabel("AUPRC (%)")
+    axes[7].set_xlabel("Training input tokens (B)")
 
 
 def plot_lineage(kind: str, data: pl.DataFrame | None = None) -> Figure:
-    """Build one nine-panel offline prototype without smoothing."""
-    assert kind in WORLD_CONFIG
     if data is None:
         name = "mixture_zero_shot_trajectories" if kind == "llr" else "mixture_probe_trajectories"
         data = local_data.load_plot_polars(name)
-    shifts = data["transition_tokens"].unique()
-    assert len(shifts) == 1
-    shift_x = shifts.item() / 1e9
-
-    grid_panels: list[tuple[str, str, bool]] = [(MACRO_SUBSET, "Macro Avg", True)]
-    grid_panels.extend((subset, label, False) for subset, label in PANELS)
-
-    fig, axes = plt.subplots(
-        3,
-        3,
-        sharex=True,
-        figsize=figsize(FIGURE_WIDTH * 0.70, FIGURE_WIDTH * 0.80),
-    )
-    fig.subplots_adjust(
-        left=0.115,
-        right=0.99,
-        bottom=0.07,
-        top=0.84,
-        wspace=0.18,
-        hspace=0.16,
-    )
-
-    for ax, (subset, title, is_macro) in zip(axes.flat, grid_panels, strict=True):
-        _lineage_draw_panel(ax, data=data, subset=subset)
-        ax.grid(False)
-        ax.yaxis.set_major_locator(MaxNLocator(nbins="auto", integer=True))
-        ax.yaxis.set_major_formatter(StrMethodFormatter("{x:.0f}"))
-        ax.set_box_aspect(1)
-        for name, spine in ax.spines.items():
-            spine.set_visible(name in {"left", "bottom"})
-            if spine.get_visible():
-                spine.set_linewidth(0.6)
-        if is_macro:
-            _highlight_macro(ax)
-        ax.set_title(
-            title,
-            fontweight="bold" if is_macro else "normal",
-            y=1.03,
-            pad=0,
-        )
-
-        ax.axvline(
-            shift_x,
-            color="#6b7280",
-            linestyle=(0, (4, 2)),
-            linewidth=0.9,
-            zorder=1,
-        )
-        if is_macro:
-            ax.annotate(
-                "Staged shift\n3→5 regions",
-                xy=(shift_x, 0.02),
-                xycoords=ax.get_xaxis_transform(),
-                xytext=(4, 0),
-                textcoords="offset points",
-                ha="left",
-                va="bottom",
-                fontsize=MATPLOTLIB_NOTE_SIZE,
-                color=MACRO_ACCENT,
-                zorder=4,
-                linespacing=1.35,
-            )
-    axes[-1, 1].set_xlabel("Tokens (B)", labelpad=4)
-    for ax in axes[:, 0]:
-        ax.set_ylabel("AUPRC (%)")
-
-    _attach_legend(fig)
+    fig = _mixture_canvas()
+    _draw_five_region_history(fig, data, kind)
     return fig
 
 
@@ -1927,9 +1929,14 @@ HEATMAP_SUBSET_DISPLAY: dict[str, str] = {
 SUBSET_ORDER = list(HEATMAP_SUBSET_DISPLAY)
 
 
-def _luminance(rgba: tuple[float, ...] | np.ndarray) -> float:
-    r, g, b = rgba[:3]
-    return float(0.2126 * r + 0.7152 * g + 0.0722 * b)
+def _annotation_color(rgba: tuple[float, ...]) -> str:
+    """Choose the higher-contrast text colour using relative sRGB luminance."""
+    rgb = np.asarray(rgba[:3])
+    linear = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
+    luminance = linear @ [.2126, .7152, .0722]
+    black_contrast = (luminance + .05) / .05
+    white_contrast = 1.05 / (luminance + .05)
+    return "black" if black_contrast >= white_contrast else "white"
 
 
 def table_from_normalized(rows: pl.DataFrame) -> pd.DataFrame:
@@ -1952,18 +1959,13 @@ def table_from_normalized(rows: pl.DataFrame) -> pd.DataFrame:
     ).reindex(columns=keep)
 
 
-def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame) -> None:
-    """Render one independently sorted and color-normalized leaderboard."""
-    table = table.sort_values(MACRO_SUBSET, ascending=False)
+def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame, norm: Normalize) -> None:
+    """Draw the reserved-test values in Figure 2 model order."""
     display_names = [index[0] for index in table.index]
     families = [index[1] for index in table.index]
-    column_labels = ["Macro Avg", *HEATMAP_SUBSET_DISPLAY.values()]
+    column_labels = ["Macro-average", *HEATMAP_SUBSET_DISPLAY.values()]
     matrix = table[[MACRO_SUBSET, *SUBSET_ORDER]].to_numpy(dtype=float)
     n_rows, n_columns = matrix.shape
-
-    finite = matrix[np.isfinite(matrix)]
-    assert finite.size > 0, "leaderboard has no finite values"
-    norm = Normalize(float(finite.min()), float(finite.max()))
 
     # A fixed cell aspect keeps each model row the same height when paired
     # leaderboards contain different numbers of models.
@@ -1979,9 +1981,6 @@ def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame) -> None:
             value = matrix[row_index, column_index]
             if not np.isfinite(value):
                 continue
-            text_color = (
-                "white" if _luminance(HEATMAP_CMAP(norm(value))) < 0.5 else "black"
-            )
             ax.text(
                 column_index,
                 row_index,
@@ -1989,7 +1988,7 @@ def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame) -> None:
                 ha="center",
                 va="center",
                 fontsize=MATPLOTLIB_NOTE_SIZE,
-                color=text_color,
+                color=_annotation_color(image.to_rgba(value)),
                 fontweight="bold" if column_index == 0 else "normal",
             )
 
@@ -2014,9 +2013,6 @@ def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame) -> None:
             tick.set_fontweight("bold")
     for spine in ax.spines.values():
         spine.set_visible(False)
-
-    colorbar_ax = ax.inset_axes([1.025, 0, .025, 1])
-    ax.figure.colorbar(image, cax=colorbar_ax, label="AUPRC (%)")
 
 
 # Leaderboard
@@ -2073,16 +2069,19 @@ def plot_mendelian_comparison() -> Figure:
     summary = local_data.load_plot_csv("mendelian_test_summary")
     panels = (("minus_llr_avg", "A  Zero-shot"), ("probe_score", "B  Linear probe"))
     fig, axes = plt.subplots(2, 1, figsize=(6.75, 4.65), height_ratios=(6, 2), sharex=True)
-    fig.subplots_adjust(left=.17, right=.885, bottom=.14, top=.925, hspace=.40)
+    fig.subplots_adjust(left=.17, right=.92, bottom=.14, top=.925, hspace=.40)
+    norm = Normalize(vmin=10, vmax=75)
     for ax, (readout, title) in zip(axes, panels, strict=True):
         rows = reserved_readout_rows(summary, readout)
-        table = rows.value.unstack("subset") * 100
+        table = rows.value.unstack("subset", sort=False) * 100
         table.index = pd.MultiIndex.from_tuples(
             [(TEST_DISPLAY.get(model, model), TEST_MODEL_FAMILY[model]) for model in table.index],
             names=["method_display", "family"],
         )
-        draw_mendelian_heatmap(ax, table)
+        draw_mendelian_heatmap(ax, table, norm)
         ax.set_title(title, loc="left", weight="bold", fontsize=MATPLOTLIB_BASE_SIZE)
+    fig.colorbar(axes[0].images[0], ax=axes, fraction=.025, pad=.025, aspect=32,
+                 ticks=[10, 20, 30, 40, 50, 60, 70, 75], label="AUPRC (%)")
     return fig
 
 
@@ -2295,6 +2294,7 @@ def plot_two_region_trajectories(data: pl.DataFrame) -> Figure:
         ax.set_box_aspect(1)
         ax.set_xlabel("Training input tokens (B)", fontsize=7.5)
         ax.tick_params(labelsize=7, pad=2)
+    _highlight_macro(grid[1, 0])
     for ax in grid[:, 0]:
         ax.set_ylabel("AUPRC (%)", fontsize=7.5)
     handles, labels = axes[0].get_legend_handles_labels()
@@ -2308,23 +2308,12 @@ def plot_two_region_trajectories(data: pl.DataFrame) -> Figure:
 
 def plot_mixture_figure(endpoint: pl.DataFrame, trajectories: pl.DataFrame) -> Figure:
     """Matched two-region endpoints above the five-region training histories."""
-    apply_style()
-    mpl.rcParams.update({
-        "font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.5,
-        "xtick.labelsize": 7.2, "ytick.labelsize": 7.2,
-        "legend.fontsize": 7.2, "lines.linewidth": 0.8,
-        "lines.markersize": 2.5, "axes.linewidth": 0.6,
-    })
-    # Physical manuscript column width; preserve readable type at placement.
-    fig = plt.figure(figsize=(3.28, 6.0))
-    grid = fig.add_gridspec(4, 3, left=.18, right=.95, bottom=.065,
-                           top=.87, wspace=.47, hspace=.65,
-                           height_ratios=[.8, 1, 1, 1])
-    # A separate gap accommodates the B heading and shared lineage legend.
-    axes_a = [fig.add_subplot(grid[0, i]) for i in range(3)]
-    grid_b = fig.add_gridspec(3, 3, left=.18, right=.95, bottom=.065,
-                             top=.575, wspace=.47, hspace=.45)
-    axes_b = [fig.add_subplot(grid_b[i, j]) for i in range(3) for j in range(3)]
+    fig = _mixture_canvas(include_endpoints=True)
+    upper, lower = fig.subfigures(2, 1, height_ratios=[ENDPOINT_HEIGHT, HISTORY_HEIGHT], hspace=0)
+    # Preserve the original 3A axes, legend and heading at their physical sizes.
+    grid = upper.add_gridspec(1, 3, left=.18, right=.95, wspace=.47,
+                              top=1 - .78 / ENDPOINT_HEIGHT, bottom=1 - 1.46359133 / ENDPOINT_HEIGHT)
+    axes_a = [upper.add_subplot(grid[0, i]) for i in range(3)]
     for ax, (subset, title) in zip(axes_a, TWO_REGION_PANELS, strict=True):
         for x, (arm, _, color) in enumerate(TWO_REGION_CONDITIONS):
             row = endpoint.filter(
@@ -2341,41 +2330,12 @@ def plot_mixture_figure(endpoint: pl.DataFrame, trajectories: pl.DataFrame) -> F
         ax.set_ylim(0, 55)
         ax.set_yticks([0, 25, 50])
     axes_a[0].set_ylabel("AUPRC (%)")
-    fig.text(.02, .975, "A  Balanced upstream/CDS sampling", fontsize=8, weight="bold")
-    fig.legend([Patch(facecolor=color, edgecolor=TEXT_COLOR, linewidth=.5)
+    upper.text(.02, 1 - .15 / ENDPOINT_HEIGHT, "A  Balanced upstream/CDS sampling", fontsize=8, weight="bold")
+    upper.legend([Patch(facecolor=color, edgecolor=TEXT_COLOR, linewidth=.5)
                 for _, _, color in TWO_REGION_CONDITIONS],
-               [label for _, label, _ in TWO_REGION_CONDITIONS], loc="upper center", bbox_to_anchor=(.53, .962), ncol=2,
+               [label for _, label, _ in TWO_REGION_CONDITIONS], loc="upper center", bbox_to_anchor=(.53, 1 - .228 / ENDPOINT_HEIGHT), ncol=2,
                frameon=False, columnspacing=.7, handletextpad=.3, handlelength=.8)
-    fig.text(.02, .695, "B  Five-region training histories", fontsize=8, weight="bold")
-    fig.legend([Line2D([], [], color=c, marker=m) for _, _, c, m in LINEAGES],
-               [label for _, label, _, _ in LINEAGES],
-               loc="upper center", bbox_to_anchor=(.53, .68), ncol=1,
-               frameon=False, labelspacing=.25, handlelength=1.5)
-    shifts = trajectories["transition_tokens"].unique()
-    assert len(shifts) == 1
-    shift = shifts.item() / 1e9
-    for ax, (subset, title) in zip(axes_b, [(MACRO_SUBSET, "Macro-average"), *PANELS], strict=True):
-        for leaf, _label, color, marker in LINEAGES:
-            curve = trajectories.filter(
-                (pl.col("lineage") == leaf) & (pl.col("subset") == subset)
-            ).sort("tokens")
-            assert curve.height > 0
-            ax.errorbar(
-                curve["tokens"].to_numpy() / 1e9,
-                curve["value"].to_numpy() * 100,
-                yerr=curve["se"].to_numpy() * 100,
-                color=color, marker=marker, ecolor=color, capsize=0, zorder=3,
-            )
-        ax.axvline(shift, color="#6b7280", linestyle=(0, (4, 2)), linewidth=.7, zorder=1)
-        ax.set_title(title.replace("'", "′"), pad=4)
-        ax.set_xticks([0, 80, 160])
-        ax.yaxis.set_major_locator(MaxNLocator(3, integer=True))
-        ax.yaxis.set_major_formatter(StrMethodFormatter("{x:.0f}"))
-    for ax in axes_b[:6]:
-        ax.tick_params(labelbottom=False)
-    for ax in axes_b[::3]:
-        ax.set_ylabel("AUPRC (%)")
-    axes_b[7].set_xlabel("Training tokens (B)")
+    _draw_five_region_history(lower, trajectories, "llr", panel_letter="B  ")
     return fig
 
 
@@ -2828,14 +2788,14 @@ def missense_readout_scaling(output_dir: Path) -> None:
 @click.pass_obj
 def mixture_zero_shot_trajectories(output_dir: Path) -> None:
     """Mixture-lineage zero-shot trajectories; reads bundled CSVs."""
-    render(output_dir, "mixture_zero_shot_trajectories", lambda _: plot_lineage("llr"))
+    render(output_dir, "mixture_zero_shot_trajectories", lambda _: plot_lineage("llr"), fixed_size=True)
 
 
 @cli.command("mixture_probe_trajectories")
 @click.pass_obj
 def mixture_probe_trajectories(output_dir: Path) -> None:
     """Mixture-lineage probe trajectories; reads bundled CSVs."""
-    render(output_dir, "mixture_probe_trajectories", lambda _: plot_lineage("probe"))
+    render(output_dir, "mixture_probe_trajectories", lambda _: plot_lineage("probe"), fixed_size=True)
 
 
 @cli.command("mendelian_comparison")

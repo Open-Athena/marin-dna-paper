@@ -316,15 +316,22 @@ widely supported computational infrastructure.
 
 \subsection{Balancing and broadening training data improves variant prediction}
 
-We investigated how the composition of pretraining data affects variant
-prediction across genomic regions. Although enriching for functional
-sequences can improve genomic language models, the relative allocation
-of training data between different functional regions may also be
-important. We first compared models trained exclusively on upstream
-or coding sequences with models trained on mixtures of both regions.
-We then examined whether extending training to additional functional
-regions improved prediction of noncoding variants.
-
+The substantial variation in predictive performance across
+functional regions motivated us to investigate the composition
+of pretraining data. Beyond enriching training datasets for
+functional sequences, there are three important considerations:
+which functional regions to include, how to balance their
+representation, and when to introduce them during training.
+The amount of sequence available for training varies considerably
+between functional regions (Figure~\ref{fig:datasets}),
+but these differences need not reflect their relative importance
+for learning biologically useful sequence constraints.
+Using the standard Marin DNA 1B architecture, we first
+investigated the balance between upstream and coding sequences,
+before examining the effects of broadening the functional
+coverage of the training mixture at different stages of
+training. All experiments in this section were evaluated on
+the Mendelian development partition.
 
 \begin{figure}
 \centering
@@ -339,52 +346,87 @@ The three bar plots show pooled zero-shot promoter and missense AUPRC and their
 unweighted two-class mean. Error bars denote $\pm$ one standard error
 (Section~\nameref{methods:statistics}).
 \textbf{B}, Five-region training histories with 255 bases plus BOS.
-Zero-shot pooled Mendelian AUPRC is shown for all eight variant classes and their eight-class macro-average
-for the Staged, Uniform, and Upstream-weighted lineages.
-Points are measured checkpoints; error bars denote standard errors.
-Dashed lines mark the approximately 104B-token transition at which Staged
+Pooled zero-shot Mendelian AUPRC is shown for all eight variant classes
+and their unweighted macro-average. Points are measured checkpoints with
+error bars of $\pm$ one standard error. Segment widths in each bar show
+functional-region sampling weights, with separate bars for Staged before
+and after the mixture change. Dashed lines in the plots mark the
+approximately 104B-token transition at which Staged
 introduces ncRNA and enhancer-region sequences. These lineages differ in
 data composition and optimization histories and are not controlled
 ablations of introduction timing.}
 \label{fig:mixtures}
 \end{figure}
 
-We compared upstream-only, CDS-only, balanced (50/50), and
-dataset-proportional (22/78) sampling in Marin DNA 1B at equal training
-exposure (Figure~\ref{fig:mixtures}A). The upstream specialist achieved
-the highest promoter AUPRC (39.16\%), and the balanced model achieved the
-highest missense AUPRC (46.14\%). At 11,000 updates, the balanced model
-achieved a two-class mean of 30.33\%, compared with 27.84\% for the
-proportional model (paired difference $+2.50$ percentage points,
-95\% bootstrap interval $+0.62$ to $+4.25$). The missense difference
-was $+2.95$ points ($+0.58$ to $+5.65$). The promoter estimate was
-$+2.04$ points, with an interval spanning zero ($-0.85$ to $+4.54$).
-The proportional model had the higher two-class mean through 5,000
-updates; the balanced model led at each of the final three checkpoints
+To investigate the effect of balancing training data, we trained
+four Marin DNA 1B models on upstream sequences, coding sequences
+(CDS), or mixtures of the two, using the same architecture,
+initialization seed and training-token budget. We compared a
+balanced mixture (50\% upstream, 50\% CDS) with sampling
+proportional to the available dataset sizes (22\% upstream,
+78\% CDS). After approximately 23B training tokens, the
+upstream specialist achieved the highest promoter AUPRC
+(39.2\%), whereas the balanced model achieved the highest
+missense AUPRC (46.1\%), despite receiving fewer coding
+sequences than either the CDS specialist or the proportional
+mixture (Figure~\ref{fig:mixtures}A). The balanced mixture
+achieved a mean promoter and missense AUPRC of 30.3\%,
+compared with 27.8\% for proportional sampling, a difference
+of 2.50 percentage points (paired 95\% bootstrap confidence
+interval: 0.62 to 4.25). The advantage of balanced sampling
+emerged later in training, with proportional sampling achieving
+a higher two-class mean through approximately 10.5B tokens
 (Supplementary Figure~\ref{fig:two-region-trajectories}).
-These estimates describe the four runs trained from one initialization.
+Although these comparisons use a single training run per
+condition, they suggest that the relative abundance of
+sequences in different functional regions is not necessarily
+a good guide to their optimal representation in pretraining data.
 
-We next examined the inclusion of noncoding RNA (ncRNA) and
-enhancer-region sequences using the 1B Marin DNA model.
-The Staged model, initially trained on a uniform mixture of coding,
-upstream, and downstream sequences, showed poor zero-shot prediction
-of ncRNA and distal variants (Figure~\ref{fig:mixtures}B).
-Performance on both classes increased
-markedly after ncRNA and enhancer-region sequences were introduced
-at approximately 104B training tokens.
-The Uniform and Upstream-weighted models, trained on all five regions
-from initialization, showed
-different trajectories, with stronger performance on these variant
-classes earlier in training (Figure~\ref{fig:mixtures}B).
-The corresponding linear-probe results showed less consistent changes
+Having examined the balance between upstream and coding
+sequences, we next investigated both the breadth of functional
+coverage of the training data and the stage of training at
+which different functional regions are introduced.
+We compared three training histories using the Marin DNA 1B
+architecture (Figure~\ref{fig:mixtures}B). The Staged model
+was initially trained on an equally weighted mixture of
+coding, upstream and downstream sequences, before introducing
+noncoding RNA (ncRNA) and enhancer-region sequences after
+approximately 104B training tokens. Two further models were
+trained on all five datasets from initialization, either
+with equal sampling weights (Uniform) or with a greater
+weight assigned to upstream sequences (Upstream-weighted).
+Although the Staged model initially showed poor zero-shot
+prediction of ncRNA and distal variants, performance on
+both classes increased markedly following the introduction
+of the additional datasets. Training on all five regions
+from initialization led to substantially earlier improvements
+in these classes. Nevertheless, the Staged model retained
+an advantage in several other variant classes and achieved
+the highest macro-AUPRC towards the end of training.
+These observations suggest that, in addition to the
+composition of the training mixture, the scheduling of
+different functional regions during training may be an
+important consideration in optimizing genomic language models.
+
+The effects of changing the training mixture were not always
+reflected in the performance of linear probes
 (Supplementary Figure~\ref{fig:mixture-probe}).
-Because these training histories also differed in optimization
-schedules and data ordering, they do not establish that introducing
-the additional regions at a particular stage was responsible for
-the observed improvements. Together, these experiments show that
-both the balance and functional coverage of pretraining sequences
-are important considerations for variant prediction.
-
+For example, although the introduction of ncRNA and
+enhancer-region sequences was associated with a marked
+improvement in zero-shot ncRNA variant prediction in the
+Staged model, the corresponding improvement in linear-probe
+performance was less pronounced, and the Staged model
+remained below the models trained on all five regions from
+initialization. Furthermore, because the three training
+histories differed in their optimization schedules, data
+ordering and cumulative exposure to each functional region,
+they do not establish an optimal schedule for introducing
+different datasets. Together, these experiments highlight
+the importance of the balance, breadth and scheduling of
+pretraining data, while suggesting that changes in
+likelihood-based variant prediction need not reflect
+corresponding changes in the information accessible through
+learned representations.
 
 \subsection{Scaling improves representations beyond what likelihood scores
 reveal}
@@ -2000,8 +2042,9 @@ dataset. \textbf{(B)} Zoom in on mammalian orders. Counts show annotation-derive
 \centering
 \includegraphics[width=\linewidth]{figures/mendelian_comparison.pdf}
 \caption{Variant prediction on the reserved Mendelian test partition.
-Cells show pooled class AUPRC (\%) for the eight eligible classes.
-Macro Avg is their unweighted mean, as in Figure~\ref{fig:performance}.
+Both panels show pooled class AUPRC (\%) for the eight eligible classes
+on the same 10--75\% colour scale. The macro-average is their unweighted
+mean, as in Figure~\ref{fig:performance}.
 \textbf{A}, Zero-shot scores. Marin DNA uses the compiled BF16 H100 scores.
 Marin DNA and Evo~2 use the negative strand-averaged LLR, GPN-Star (M)
 uses the negative calibrated LLR and AlphaGenome~1 uses the maximum
@@ -2027,9 +2070,14 @@ using the same draws across models and checkpoints.}\label{fig:two-region-trajec
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mixture_probe_trajectories.pdf}
-\caption{Linear-probe mixture trajectories. Chromosome-weighted Mendelian AUPRC
-versus training tokens for three model-mixture lineages. Error bars denote
-standard errors.}\label{fig:mixture-probe}
+\caption{Five-region training histories. Chromosome-weighted Mendelian AUPRC
+from out-of-fold linear-probe predictions on the development partition
+is shown for eight classes and their unweighted macro-average. Error bars
+show $\pm$ one standard error. Segment widths show functional-region sampling
+weights, with separate bars for Staged before and after the mixture change.
+Dashed lines in the plots mark the introduction of ncRNA and enhancer-region datasets into Staged.
+The lineages differ in optimization history and are not controlled ablations
+of introduction timing.}\label{fig:mixture-probe}
 \end{figure}
 
 \begin{figure}
