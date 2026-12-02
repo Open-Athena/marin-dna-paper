@@ -68,12 +68,26 @@
   },
   "pooled_test_outputs": {
     "plot_data/mendelian_test_comparison.csv": {
-      "sha256": "c93ff8770e5b5dda310b468c5eb388a6aa3f8c61d2e48a9ca0e88b7d0b18fd57",
-      "bytes": 3527
+      "sha256": "62d54840adc35a594e465bb1cc7ca4ff3e1d841044899413ee966225b589e294",
+      "bytes": 3525
     },
     "plot_data/mendelian_test_summary.csv": {
-      "sha256": "c31a2baeb15db71e47ef33e31bf67827399a918e37609313d3d9c99022fc0dd1",
-      "bytes": 6828
+      "sha256": "38baa423864c23a7eaf8dd7de3ebbc279530e90d169ff9dd1518e48d42d2379c",
+      "bytes": 6824
+    }
+  },
+  "historical_pooled_test_outputs": {
+    "repository_commit": "0fc3dd6ebf5e757c790db1500fd38bee12510435",
+    "marin_zero_shot_source": "Original A10G run",
+    "files": {
+      "plot_data/mendelian_test_comparison.csv": {
+        "sha256": "c93ff8770e5b5dda310b468c5eb388a6aa3f8c61d2e48a9ca0e88b7d0b18fd57",
+        "bytes": 3527
+      },
+      "plot_data/mendelian_test_summary.csv": {
+        "sha256": "c31a2baeb15db71e47ef33e31bf67827399a918e37609313d3d9c99022fc0dd1",
+        "bytes": 6828
+      }
     }
   }
 }
