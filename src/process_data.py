@@ -789,14 +789,7 @@ def load_plot_data() -> pd.DataFrame:
 
 def prepare_endpoints() -> pl.DataFrame:
     """Select the matched 23.07B-token endpoints from the verified experiment export."""
-    source = Path(__file__).resolve().parents[1] / "experiments/two_region/trajectory.csv"
-    frame = pl.read_csv(source).filter(pl.col("step") == 11000)
-    arms = ("balanced", "proportional", "upstream_only", "cds_only")
-    subsets = ("tss_proximal", "missense_variant", "two_class_mean")
-    expected = {(arm, subset) for arm in arms for subset in subsets}
-    if (frame.height != len(expected) or set(frame.select("arm", "subset").iter_rows()) != expected
-            or not (frame["tokens"] == 23068672000).all() or not (frame["split"] == "train").all()):
-        raise ValueError("Incomplete or mismatched two-region endpoint export")
+    frame = local_data.load_two_region_trajectories().filter(pl.col("step") == 11000)
     return frame.select("arm", "subset", "value", "se", "step", "score_type",
                         "aggregation", "source_uri").sort("arm", "subset")
 
@@ -1023,7 +1016,8 @@ for _name in DATA_COMMANDS:
 def all_data(output_dir: Path) -> None:
     """Prepare every data-driven figure, reusing shared source calculations."""
     for name in (*RECIPES, TEST_FIGURES[0]):
-        export(name, output_dir)
+        if name != "region_specialist_performance":
+            export(name, output_dir)
 
 
 if __name__ == "__main__":

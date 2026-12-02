@@ -25,13 +25,14 @@ FIGURES = {
     "S1": ["dataset_timetree"],
     "S2": ["mendelian_zero_shot_comparison"],
     "S3": ["mendelian_probe_comparison"],
-    "S4": ["region_specialist_performance"],
+    "S4": ["two_region_trajectories"],
     "S5": ["mixture_probe_trajectories"],
     "S6": ["vep_by_model_size"],
     "S7": ["vep_by_sequence_likelihood"],
     "S8": ["regional_hyperparameter_transfer"],
     "S9": ["sequence_loss_scaling"],
 }
+HISTORICAL = {"historical-specialists": ["region_specialist_performance"]}
 
 
 def verify_inputs(figures, refit=False):
@@ -143,7 +144,7 @@ def reproduce(figures, output, refit=False):
         process_data.export("vep_performance_vs_throughput", tables)
     process_data.REBUILD_PREDICTIONS = True
     env = {**os.environ, "FIGURE_TABLE_DIR": str(tables), "FIGURE_FETCH": "0"}
-    for number, names in FIGURES.items():
+    for number, names in (FIGURES | HISTORICAL).items():
         if number not in figures:
             continue
         for name in names:
@@ -168,12 +169,15 @@ def reproduce(figures, output, refit=False):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("action", choices=["fetch", "build"])
-    p.add_argument("figures", nargs="+", choices=[*FIGURES, "all"])
+    p.add_argument("figures", nargs="+", choices=[*FIGURES, *HISTORICAL, "all"])
     p.add_argument("--refit-probes", action="store_true",
                    help="Use the original nested chromosome CV on embeddings for S5")
     p.add_argument("--output", type=Path, help="Empty output directory for build")
     args = p.parse_args()
-    figures = set(FIGURES if "all" in args.figures else args.figures)
+    figures = set(args.figures)
+    if "all" in figures:
+        figures.remove("all")
+        figures.update(FIGURES)
     local_data.FETCH = args.action == "fetch"
     os.environ.pop("FIGURE_FETCH", None)
     if args.refit_probes and "S5" not in figures:

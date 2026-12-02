@@ -187,9 +187,8 @@ collection. See Figure~\ref{fig:datasets} for detailed provenance.
 \textbf{B}, A Qwen3 causal Transformer learns to predict each base from its
 preceding sequence, producing sequence probabilities and learned
 representations. The abbreviated example shows shifted next-base targets.
-Panels A and B illustrate the later recipe with 255 DNA bases plus a BOS
-token, rather than the early 512-base experiments; mixture schedules are
-omitted. Training uses DNA without variant-effect labels.
+The standard Marin DNA input is 255 DNA bases preceded by a BOS token.
+Training uses DNA without variant-effect labels.
 \textbf{C}, Both readouts use the frozen model. The zero-shot damage score
 negates the mean alternate-minus-reference log-likelihood ratio (LLR)
 across forward and reverse-complement strands. Only the linear probe
@@ -332,16 +331,16 @@ regions improved prediction of noncoding variants.
 \centering
 \includegraphics[width=\linewidth]{figures/upstream_coding_mixture_balance.pdf}
 \caption{Training-sequence composition and observed training histories.
-\textbf{A}, Effect of upstream/CDS sampling in Marin DNA 1B.
+Both panels show development-set evaluations of the standard Marin DNA 1B architecture.
+\textbf{A}, Effect of upstream/CDS sampling.
 Four training conditions are compared after 11,000 updates (23.07B input
 tokens each): upstream-only (100/0), CDS-only (0/100), dataset-proportional
 (approximately 22/78), and balanced (50/50).
 The three bar plots show pooled zero-shot promoter and missense AUPRC and their
 unweighted two-class mean. Error bars denote $\pm$ one standard error
 (Section~\nameref{methods:statistics}).
-\textbf{B}, Five-region training histories using the later Marin DNA 1B
-architecture with 255 bases plus BOS. Zero-shot pooled Mendelian AUPRC is
-shown for all eight variant classes and their eight-class macro-average
+\textbf{B}, Five-region training histories with 255 bases plus BOS.
+Zero-shot pooled Mendelian AUPRC is shown for all eight variant classes and their eight-class macro-average
 for the Staged, Uniform, and Upstream-weighted lineages.
 Points are measured checkpoints; error bars denote standard errors.
 Dashed lines mark the approximately 104B-token transition at which Staged
@@ -362,14 +361,9 @@ proportional model (paired difference $+2.50$ percentage points,
 was $+2.95$ points ($+0.58$ to $+5.65$). The promoter estimate was
 $+2.04$ points, with an interval spanning zero ($-0.85$ to $+4.54$).
 The proportional model had the higher two-class mean through 5,000
-updates; the balanced model led at each of the final three checkpoints.
+updates; the balanced model led at each of the final three checkpoints
+(Supplementary Figure~\ref{fig:two-region-trajectories}).
 These estimates describe the four runs trained from one initialization.
-
-In a separate comparison using the earlier specialist models, the upstream
-specialist achieved 45.5\% AUPRC on 5$'$ UTR variants, compared with
-37.9\% for Evo 2 (40B) and 43.6\% for GPN-Star (M). On splicing
-variants, the CDS specialist achieved 60.8\% AUPRC, similar to Evo 2
-(60.9\%) and GPN-Star (62.6\%) (Supplementary Figure~\ref{fig:specialists}).
 
 We next examined the inclusion of noncoding RNA (ncRNA) and
 enhancer-region sequences using the 1B Marin DNA model.
@@ -718,9 +712,6 @@ We trained Marin DNA models using causal, decoder-only
 Transformers~\citep{vaswani2017attention} derived from the Qwen3
 architecture~\citep{qwen2025qwen3}, implemented in the Marin
 framework~\citep{marin}.
-This section describes the standard recipe, including the controlled
-two-region comparison. Section~\nameref{methods:mixtures} gives the
-configuration of the earlier supplementary specialist comparison.
 The models use causal self-attention with rotary positional
 embeddings~\citep{su2024roformer}, RMS
 normalization~\citep{zhang2019rmsnorm}, including query/key
@@ -783,7 +774,8 @@ training horizon, and linear decay to zero over the final 20\%.
 Experiment-specific continuation schedules are described in
 Section~\nameref{methods:mixtures}.
 
-Training used float32 parameters with bfloat16 computation on TPUs,
+Training used float32 parameters with bfloat16 computation on TPUs
+and on H100 GPUs for the controlled two-region experiment,
 with gradient accumulation where necessary to achieve the effective
 batch size.
 No dropout was applied.
@@ -823,13 +815,7 @@ We evaluated checkpoints after 1,000, 3,000, 5,000, 7,000, 9,000, and
 11,000 updates. The common endpoint represents 23,068,672,000 input
 tokens per model.
 
-The supplementary specialist comparison (Figure~\ref{fig:specialists})
-used earlier upstream and CDS releases and the Qwen3 1.7B preset,
-with 512-base sequences without BOS and batches of 2,048.
-Its upstream and CDS checkpoints represent approximately 23.1B and
-35.7B input tokens, respectively.
-
-We use three descriptive labels for the later mixture lineages:
+We use three descriptive labels for the five-region mixture lineages:
 \emph{Staged} for uniform three-region training followed by uniform
 five-region training, \emph{Uniform} for uniform five-region training
 from initialization, and \emph{Upstream-weighted} for five-region training
@@ -878,7 +864,7 @@ data-ordering seeds. The checkpoint histories and exact continuation
 configurations are documented in Supplementary
 Section~\nameref{supp:training-details}.
 
-We evaluated the later lineages at saved checkpoints using zero-shot
+We evaluated these lineages at saved checkpoints using zero-shot
 likelihood-ratio scoring and frozen-embedding linear probes
 (Figure~\ref{fig:mixtures}B and Supplementary
 Figure~\ref{fig:mixture-probe}).
@@ -1248,13 +1234,12 @@ For each single-nucleotide variant (SNV), we extracted a genomic
 window from GRCh38, verified the reference allele, and substituted
 the alternate base to construct a second sequence with identical
 flanking context.
-The standard Marin DNA models used 255-base windows centred on
+Marin DNA models used 255-base windows centred on
 the variant, with 127 bases on either side and a preceding
 beginning-of-sequence (BOS) token.
-The supplementary early specialists used 512-base windows, while
-Evo~2 used 8,192-base windows, both without BOS.
-For these even-length windows, the forward sequence contained
-one additional base to the left of the variant.
+Evo~2 used 8,192-base windows without BOS. For these even-length
+windows, the forward sequence contained one additional base to the
+left of the variant.
 Each reference and alternate sequence was evaluated in both
 forward and reverse-complement orientations
 \citep{marindnabencheval,marindnaevo2code}.
@@ -1356,8 +1341,8 @@ fits. Macro-AUPRC is the unweighted mean across eligible classes.
 
 The final test comparison used pooled AUPRC for both readouts
 (Figure~\ref{fig:performance} and Supplementary Figures~\ref{fig:benchmarks}
-and~\ref{fig:benchmark-probes}). Development mixture and specialist
-comparisons used pooled zero-shot and chromosome-weighted probe AUPRC.
+and~\ref{fig:benchmark-probes}). Development mixture experiments used pooled zero-shot AUPRC
+and chromosome-weighted AUPRC for the five-region probes.
 Figure~\ref{fig:mixtures}A averages promoter and missense AUPRC;
 Figure~\ref{fig:mixtures}B averages all eight eligible classes.
 Development scaling used chromosome-weighted AUPRC for both readouts,
@@ -1585,7 +1570,6 @@ Supplementary Section~\nameref{supp:architecture-details}.}
 \toprule
 Model & Layers & Hidden width & FFN width & Q/KV heads & Embeddings \\
 \midrule
-\multicolumn{6}{l}{\emph{Standard architecture}} \\
 Reference ($\sim$25M) & 6 & 512 & 2048 & 4/4 & Separate \\
 45.9M & 7 & 640 & 2560 & 5/5 & Separate \\
 75.5M & 8 & 768 & 3072 & 6/6 & Separate \\
@@ -1595,9 +1579,6 @@ Reference ($\sim$25M) & 6 & 512 & 2048 & 4/4 & Separate \\
 \textbf{Marin DNA 1B} & 19 & 1920 & 7680 & 15/15 & Separate \\
 2.27B & 24 & 2432 & 9728 & 19/19 & Separate \\
 4.02B & 29 & 2944 & 11776 & 23/23 & Separate \\
-\addlinespace
-\multicolumn{6}{l}{\emph{Early exploratory architecture}} \\
-Qwen3 1.7B preset & 28 & 2048 & 6144 & 16/8 & Tied \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -1608,7 +1589,7 @@ Qwen3 1.7B preset & 28 & 2048 & 6144 & 16/8 & Tied \\
 Supplementary Table~\ref{tab:architectures} summarizes the model
 architectures used in the experiments.
 All attention heads have dimension 128.
-The standard architectures use an RMS-normalization epsilon of
+The architectures use an RMS-normalization epsilon of
 $10^{-5}$ and bias-free linear projections.
 The selected training recipe uses an initialization scale of 0.02.
 Rotary positional embeddings use the Llama-3 configuration inherited
@@ -1620,14 +1601,8 @@ These positional-embedding settings do not imply training with
 
 The principal Marin DNA 1B model contains 1,120,772,224 parameters.
 The 255M, 476M, and 1.12B configurations were also used in the
-hyperparameter-transfer experiments, and the later data-mixture
+hyperparameter-transfer experiments, and the data-mixture
 experiments all used the 1.12B architecture.
-The early specialists in Supplementary Figure~\ref{fig:specialists}
-used the Qwen3 1.7B preset, whose designation is nominal
-rather than a parameter count recalculated for the DNA vocabulary.
-These early experiments used 512-base inputs without a
-beginning-of-sequence token, whereas the standard recipe used
-255 bases preceded by a beginning-of-sequence token.
 Further experiment-specific configurations are given in
 Supplementary Table~\ref{tab:models}.
 
@@ -1636,15 +1611,13 @@ Supplementary Table~\ref{tab:models}.
 \centering\small
 \caption{Training configurations. Batch sizes are effective sequences
 per optimizer update. Training exposure is measured in model-input
-tokens, including BOS where applicable. Configuration details are
+tokens, including BOS. Configuration details are
 given in Supplementary Section~\nameref{supp:training-details}.}
 \label{tab:models}
 \begin{tabularx}{\linewidth}{@{}LrrLL@{}}
 \toprule
 Experiment & Input tokens & Batch & Training exposure & Data mixture \\
 \midrule
-Early specialists (Fig.~\ref{fig:specialists}) & 512 & 2,048 &
-23.1B / 35.7B evaluated & Upstream or CDS only \\
 Two-region comparison (Fig.~\ref{fig:mixtures}A) & 256 & 8,192 &
 23.07B each & Upstream/CDS, four conditions \\
 \addlinespace
@@ -1714,27 +1687,15 @@ multiplicative spacing, reaching $8\times10^{-21}$. \\
 Supplementary Table~\ref{tab:models} summarizes the training
 configurations used in the experiments.
 Training budgets count model-input tokens, including the
-beginning-of-sequence token where applicable.
+beginning-of-sequence token.
 Effective batch sizes are reported as sequences per optimizer update;
-the corresponding token counts are 1,048,576 for the early experiments,
-4,194,304 for reference calibration, 1,048,576 for transfer validation,
-393,216 for parameter scaling, and 2,097,152 for the later mixture
-experiments.
+the corresponding token counts are 4,194,304 for reference calibration,
+1,048,576 for transfer validation, 393,216 for parameter scaling,
+and 2,097,152 for the two-region comparison and five-region lineages.
 Configured token budgets were rounded down to whole optimizer updates.
 For the parameter-scaling experiments, the recorded snapshot contains
 215,574 updates, corresponding to 84,767,145,984 input tokens, against
 a configured target of 84,767,420,928 tokens.
-
-The supplementary early specialists used a
-different optimization configuration from the standard recipe,
-with an Adam-family optimizer, a configured learning rate of
-$8\times10^{-4}$, and an inverse learning-rate schedule with
-2,000-step cycles.
-Table~\ref{tab:models} reports the evaluated checkpoints for these
-early specialists.
-The early standard-loss promoter control also differed from the
-standard recipe by omitting reduced loss weighting for repetitive
-sequence.
 
 The reference calibration selected AdamH and Adam learning rates of
 0.0155661 and 0.0298951, respectively, with
@@ -1742,7 +1703,7 @@ $\beta_1=0.6675603$, $\beta_2=0.9067270$,
 $\epsilon=10^{-15}$, gradient-clipping threshold 0.9951880,
 and z-loss coefficient $4.312883\times10^{-6}$.
 Initialization scale, $\beta_1$, gradient clipping, and z-loss
-were retained across the later experiments, whereas learning rates,
+were retained after calibration, whereas learning rates,
 $\beta_2$, and $\epsilon$ were transferred according to the rules
 described in Section~\nameref{methods:transfer}.
 For the parameter-scaling experiments, the resulting AdamH and Adam
@@ -1906,7 +1867,7 @@ assembly. For a window of $W$ bases, the zero-based SNV index within
 the DNA sequence was $i=\lfloor W/2\rfloor$ on the forward strand and
 $W-1-i$ on its reverse complement. The reverse strand thus scores the
 complemented alleles in the same genomic interval. For Marin DNA, BOS
-adds one to the token index where present. It supplies context and is
+adds one to the token index. It supplies context and is
 excluded from the scored targets and the embedding pool.
 
 At a chromosome end, both readers clip the interval and pad the
@@ -1918,7 +1879,7 @@ instead selects the A probability for an unrecognized target, while
 the original token remains in the model input
 \citep{marindnabencheval,marindnaevo2code}. We checked the released
 development coordinates against the Ensembl release~115 sequence.
-All 16,140 Mendelian reference alleles matched, and all 255-, 512- and
+All 16,140 Mendelian reference alleles matched, and all 255- and
 8,192-base windows lay within the chromosome and contained only A/C/G/T.
 The same checks passed for all 23,853 SGE variants at the evaluated
 255-base width.
@@ -1954,16 +1915,13 @@ includes its request configuration and cross-client validation.
 Development mixture and scaling comparisons used the release's
 \texttt{train} split. The development Evo~2 runs recorded checkpoint
 names but not weight revisions~\citep{marindna131}.
-We used the \href{https://gist.github.com/gonzalobenegas/3649e68fb63ca1f3443e4486078eb4d8/1bce02fe0d831382d24ecbac305d401f153c65fc}{pooled zero-shot metrics}
-and the separate \href{https://gist.github.com/gonzalobenegas/3649e68fb63ca1f3443e4486078eb4d8/3ac60cd5e37148fd135c4d55bed12386dc065dc6}{chromosome-weighted metrics}
-from revisions \texttt{1bce02fe} and \texttt{3ac60cd5}, respectively.
-The latter were calculated for the out-of-fold probe scores and the LLR
+For scaling we used the \href{https://gist.github.com/gonzalobenegas/3649e68fb63ca1f3443e4486078eb4d8/3ac60cd5e37148fd135c4d55bed12386dc065dc6}{chromosome-weighted metrics}
+from revision \texttt{3ac60cd5}, calculated for the out-of-fold probe scores and the LLR
 from the same prediction tables~\citep{marindnaevo2metrics}.
 
 The published Evo~2 missense summaries report 5,800 development variants
 for both readouts at each model size, but the summaries alone do not
-verify individual allele matches. GPN-Star development comparisons use
-the development rows of the same prediction archive. The SGE scaling
+verify individual allele matches. The SGE scaling
 comparison includes Marin DNA alone.
 
 \subsection{Hardware portability and numerical robustness}\label{supp:portability}
@@ -2065,16 +2023,13 @@ reserved-test probe predictions.}\label{fig:benchmark-probes}
 
 \begin{figure}
 \centering
-\includegraphics[width=\linewidth]{figures/region_specialist_performance.pdf}
-\caption{Zero-shot Mendelian VEP for specialists and generalists across variant classes.
-The specialists are two early 1.7B-parameter MarinDNA models trained exclusively
-on upstream/promoter sequences or coding sequences (CDS), respectively, using
-512-base contexts without a BOS token. Both specialists are compared with
-Evo 2 (40B) and GPN-Star (M) in every panel: promoter, 5$'$ UTR, missense,
-splicing, and synonymous.
-The upstream and CDS checkpoints were taken at steps 22,000 and 34,000,
-respectively. Bars show pooled class AUPRC with $\pm$ one matched-group
-bootstrap standard error.}\label{fig:specialists}
+\includegraphics[width=\linewidth]{figures/two_region_trajectories.pdf}
+\caption{Development-set zero-shot AUPRC for four Marin DNA 1B models
+with the indicated upstream/CDS sampling weights. Points show 1,000,
+3,000, 5,000, 7,000, 9,000 and 11,000 updates. AUPRC is pooled over
+2,050 promoter or 5,800 missense variants. The mean weights both classes
+equally. Error bars show $\pm$ one matched-group bootstrap standard error
+using the same draws across models and checkpoints.}\label{fig:two-region-trajectories}
 \end{figure}
 
 \begin{figure}

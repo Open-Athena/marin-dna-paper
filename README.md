@@ -12,7 +12,7 @@ Building the paper from existing figures needs GNU Make 4.3 or later,
 `pdflatex`, and BibTeX. To rebuild figures, install the plotting environment
 with `uv sync --locked`.
 
-Empirical plots render from CSVs checked into `plot_data/`. Figure 5 draws its bars from the pinned training-dataset inventory in `data/dataset_provenance/`. No AWS
+Empirical plots render from CSVs checked into `plot_data/` and the [two-region trajectory table](experiments/two_region/trajectory.csv) for Supplementary Figure S4. Figure 5 draws its bars from the pinned training-dataset inventory in `data/dataset_provenance/`. No AWS
 credentials, raw Parquets, network access, or untracked caches are needed to
 render. Schematics use local Python code or source SVG artwork rather than
 measurement tables.
@@ -91,7 +91,7 @@ Undefined benchmark cells remain missing rather than being imputed.
 
 The CSVs retain the values consumed by the plots, with source URIs and model or
 checkpoint identifiers on externally derived metric tables. AUPRC values and
-SEs are fractions except for `region_specialist_performance.csv`, whose
+SEs are fractions except for the [historical specialist comparison](experiments/historical_two_region/README.md) in `region_specialist_performance.csv`, whose
 explicit `_pct` columns use percentages. Token coordinates are unrounded.
 Readers preserve floating-point precision through the CSV round trip.
 

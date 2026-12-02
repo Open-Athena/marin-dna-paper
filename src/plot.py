@@ -2305,6 +2305,7 @@ def plot_specialists(data: pd.DataFrame) -> Figure:
 # Balance
 
 
+# Historical four-arm experiment (see experiments/historical_two_region).
 class Arm(NamedTuple):
     prefix: str
     label: str
@@ -2479,6 +2480,41 @@ def apply_style() -> None:
     )
 
 
+TWO_REGION_CONDITIONS = (
+    ("upstream_only", "Upstream only (100/0)", "#2f6f63"),
+    ("cds_only", "CDS only (0/100)", "#9c4f2f"),
+    ("proportional", "Proportional (~22/78)", "#b89446"),
+    ("balanced", "Balanced (50/50)", "#6366a1"),
+)
+TWO_REGION_PANELS = (
+    ("tss_proximal", "Promoter"),
+    ("missense_variant", "Missense"),
+    ("two_class_mean", "Mean of both"),
+)
+
+
+def plot_two_region_trajectories(data: pl.DataFrame) -> Figure:
+    apply_style()
+    fig, axes = plt.subplots(3, 1, figsize=(3.28, 4.8), sharex=True, sharey=True)
+    fig.subplots_adjust(left=.18, right=.97, top=.85, bottom=.10, hspace=.44)
+    for ax, (subset, title) in zip(axes, TWO_REGION_PANELS, strict=True):
+        for (arm, label, color), marker in zip(TWO_REGION_CONDITIONS, "os^D", strict=True):
+            curve = data.filter((pl.col("arm") == arm) & (pl.col("subset") == subset)).sort("tokens")
+            ax.errorbar(curve["tokens"].to_numpy() / 1e9, curve["value"].to_numpy() * 100,
+                        yerr=curve["se"].to_numpy() * 100,
+                        label=label, color=color, marker=marker, markersize=3,
+                        linewidth=1, elinewidth=.8, capsize=1.5)
+        ax.set_title(title if subset != "two_class_mean" else "Two-class mean", fontsize=9)
+        ax.set_ylabel("AUPRC (%)", fontsize=8)
+        ax.tick_params(labelsize=7.5)
+    axes[-1].set(xlim=(0, 25), xticks=range(0, 26, 5), ylim=(0, 52), yticks=range(0, 51, 10))
+    axes[-1].set_xlabel("Cumulative training input tokens (B)", fontsize=8)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=2, fontsize=7.5,
+               columnspacing=1, handlelength=1.7, handletextpad=.5, frameon=False)
+    return fig
+
+
 def plot_mixture_figure(endpoint: pl.DataFrame, trajectories: pl.DataFrame) -> Figure:
     """Matched two-region endpoints above the five-region training histories."""
     apply_style()
@@ -2498,20 +2534,13 @@ def plot_mixture_figure(endpoint: pl.DataFrame, trajectories: pl.DataFrame) -> F
     grid_b = fig.add_gridspec(3, 3, left=.18, right=.95, bottom=.065,
                              top=.575, wspace=.47, hspace=.45)
     axes_b = [fig.add_subplot(grid_b[i, j]) for i in range(3) for j in range(3)]
-    order = ["upstream_only", "cds_only", "proportional", "balanced"]
-    colors = dict(zip(order, ["#2f6f63", "#9c4f2f", "#b89446", "#6366a1"]))
-    labels = ["Upstream only (100/0)", "CDS only (0/100)",
-              "Proportional (~22/78)", "Balanced (50/50)"]
-    for ax, (subset, title) in zip(axes_a, [
-        ("tss_proximal", "Promoter"), ("missense_variant", "Missense"),
-        ("two_class_mean", "Mean of both")
-    ], strict=True):
-        for x, arm in enumerate(order):
+    for ax, (subset, title) in zip(axes_a, TWO_REGION_PANELS, strict=True):
+        for x, (arm, _, color) in enumerate(TWO_REGION_CONDITIONS):
             row = endpoint.filter(
                 (pl.col("arm") == arm) & (pl.col("subset") == subset)
             )
             value, se = row["value"].item(), row["se"].item()
-            ax.bar(x, value * 100, width=.75, color=colors[arm],
+            ax.bar(x, value * 100, width=.75, color=color,
                    edgecolor=TEXT_COLOR, linewidth=.5,
                    yerr=se * 100, error_kw={"ecolor": TEXT_COLOR,
                                           "elinewidth": .8, "capsize": 0})
@@ -2522,8 +2551,9 @@ def plot_mixture_figure(endpoint: pl.DataFrame, trajectories: pl.DataFrame) -> F
         ax.set_yticks([0, 25, 50])
     axes_a[0].set_ylabel("AUPRC (%)")
     fig.text(.02, .975, "A  Balanced upstream/CDS sampling", fontsize=8, weight="bold")
-    fig.legend([Patch(facecolor=colors[a], edgecolor=TEXT_COLOR, linewidth=.5) for a in order],
-               labels, loc="upper center", bbox_to_anchor=(.53, .962), ncol=2,
+    fig.legend([Patch(facecolor=color, edgecolor=TEXT_COLOR, linewidth=.5)
+                for _, _, color in TWO_REGION_CONDITIONS],
+               [label for _, label, _ in TWO_REGION_CONDITIONS], loc="upper center", bbox_to_anchor=(.53, .962), ncol=2,
                frameon=False, columnspacing=.7, handletextpad=.3, handlelength=.8)
     fig.text(.02, .695, "B  Five-region training histories", fontsize=8, weight="bold")
     fig.legend([Line2D([], [], color=c, marker=m) for _, _, c, m in LINEAGES],
@@ -3039,10 +3069,19 @@ def mendelian_probe_comparison(output_dir: Path) -> None:
     )
 
 
+@cli.command("two_region_trajectories")
+@click.pass_obj
+def two_region_trajectories(output_dir: Path) -> None:
+    """Controlled two-region development trajectories from the archived evaluation summary."""
+    render(output_dir, "two_region_trajectories",
+           lambda _: plot_two_region_trajectories(local_data.load_two_region_trajectories()),
+           fixed_size=True)
+
+
 @cli.command("region_specialist_performance")
 @click.pass_obj
 def region_specialist_performance(output_dir: Path) -> None:
-    """Region-specialist comparisons; reads bundled CSVs."""
+    """Historical region-specialist comparisons; reads bundled CSVs."""
     render(
         output_dir,
         "region_specialist_performance",
@@ -3053,7 +3092,7 @@ def region_specialist_performance(output_dir: Path) -> None:
 @cli.command("upstream_coding_mixture_balance")
 @click.pass_obj
 def upstream_coding_mixture_balance(output_dir: Path) -> None:
-    """Combined early endpoints and five-region histories from bundled CSVs."""
+    """Controlled two-region endpoints and five-region histories from bundled CSVs."""
     render(
         output_dir,
         "upstream_coding_mixture_balance",
