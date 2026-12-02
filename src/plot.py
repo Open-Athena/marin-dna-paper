@@ -1806,17 +1806,25 @@ def _mixture_schematic(canvas):
     ax = canvas.add_axes([.015, 1 - .97 / HISTORY_HEIGHT, .97, .77 / HISTORY_HEIGHT],
                          xlim=(0, 1), ylim=(0, 4))
     ax.set_axis_off()
-    bar_left, bar_width = .433, .563
-    for (leaf, name, color, marker), mid in zip(LINEAGES, (3, 1.5, .5), strict=True):
-        ax.plot([0, .022, .044], [mid] * 3, color=color, linewidth=.9,
-                marker=marker, markersize=2.8, markevery=[1], clip_on=False)
-        ax.text(.065, mid, name, va="center", fontsize=7.1)
+    bar_left, bar_width = .433, .55
+    # Keep the rounded corners circular on the wide legend axes.
+    corner_aspect = ax.get_data_ratio() * ax.bbox.width / ax.bbox.height
+    for (leaf, name, color, marker), mid in zip(LINEAGES, (3, 1.53, .5), strict=True):
+        ax.plot([.017, .039, .061], [mid] * 3, color=color, linewidth=.9,
+                marker=marker, markersize=2.8, markevery=[1])
+        ax.text(.078, mid, name, va="center", fontsize=7.1)
         run = local_data.BY_MIX[leaf]
         if name == "Staged":
-            phases = [(mid + .5, "Before", local_data.BY_MIX[run.parent].weights),
-                      (mid - .5, "After", run.weights)]
+            phases = [(mid + .40, "Before", local_data.BY_MIX[run.parent].weights),
+                      (mid - .40, "After", run.weights)]
         else:
             phases = [(mid, "", run.weights)]
+        bottom, top = phases[-1][0] - .43, phases[0][0] + .43
+        ax.add_patch(FancyBboxPatch(
+            (.002, bottom), .996, top - bottom, boxstyle="round,pad=0,rounding_size=.01",
+            mutation_aspect=corner_aspect,
+            facecolor="none", edgecolor="#c5c5c2", linewidth=.55,
+        ))
         for y, phase, weights in phases:
             if phase:
                 ax.text(.408, y, phase, ha="right", va="center", fontsize=6.6, color="#4f4f4f")
@@ -1826,7 +1834,7 @@ def _mixture_schematic(canvas):
                 if not weight:
                     continue
                 width = bar_width * weight
-                ax.add_patch(Rectangle((left, y - .4), width, .8,
+                ax.add_patch(Rectangle((left, y - .32), width, .64,
                                        facecolor=fill, edgecolor="white", linewidth=.45))
                 if region == "upstream":
                     label = "⅓" if weight == 1 / 3 else f"{weight:.0%}"
