@@ -14,7 +14,6 @@ import sys
 import tempfile
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
 
 import click
 import numpy as np
@@ -28,7 +27,6 @@ import plot
 from local_data import Model, ALL_DATASETS, models_for_dataset
 from plot import (
     ALL_METRIC_SUBSETS,
-    BASELINE_IDS,
     BY_MIX,
     EVO2,
     EVO2_MODELS,
@@ -38,16 +36,10 @@ from plot import (
     MARIN,
     MATCHED_LOSS_COLUMN,
     MISSENSE_DATASET,
-    PANEL_ORDER,
-    PANEL_REGIONS,
     READOUTS,
-    ROLE_ORDER,
     SCALING_SUBSETS,
     SCORE_TYPE,
     SHORT_NAMES,
-    SPECIALIST_DATASET,
-    SPECIALIST_IDS,
-    SPECIALIST_SUBSET_DISPLAY,
     SUBSET,
     TOKENS_PER_STEP,
     WORLD_CONFIG
@@ -704,7 +696,7 @@ def _composed_checkpoints(
             else np.inf
         )
         for step in BY_MIX[mix].steps:
-            # Preserve S5's omission of the point 0.9B tokens before the first
+            # Preserve the probe trajectory's omission of the point 0.9B tokens before the first
             # post-transition checkpoint, as requested for Figure 3.
             if (leaf == "exp135-zoonomia-m5.1"
                     and mix == "uniform_to_uniform_1" and step == 29579):
@@ -720,7 +712,7 @@ def _composed_checkpoints(
 
 
 def _lineage_keep(tokens: np.ndarray, leaf: str, token_cutoff: float) -> np.ndarray:
-    """Retain the original S5 horizon, including the first control point beyond it."""
+    """Retain the original probe trajectory horizon, including the first control point beyond it."""
     keep = np.ones(len(tokens), dtype=bool)
     if leaf != "exp135-zoonomia-m5.1":
         keep = tokens <= token_cutoff
@@ -729,74 +721,9 @@ def _lineage_keep(tokens: np.ndarray, leaf: str, token_cutoff: float) -> np.ndar
     return keep
 
 
-def load_plot_data() -> pd.DataFrame:
-    """Load both specialists and both comparators for all five variant classes."""
-    required_ids = {
-        *SPECIALIST_IDS.values(),
-        *BASELINE_IDS.values(),
-    }
-    models = {
-        model.id: model
-        for model in local_data.models_for_dataset(SPECIALIST_DATASET)
-        if model.id in required_ids
-    }
-    assert set(models) == required_ids, (
-        f"missing registered models: {sorted(required_ids - set(models))}"
-    )
-
-    records: list[dict[str, Any]] = []
-    for subset in PANEL_ORDER:
-        role_to_model_id = {
-            **SPECIALIST_IDS,
-            **BASELINE_IDS,
-        }
-        for role, model_id in role_to_model_id.items():
-            model = models[model_id]
-            metrics = fetch_method_metrics(model, SPECIALIST_DATASET)
-            row = metrics.filter(metrics["subset"] == subset)
-            assert row.height == 1, (
-                f"expected one {subset!r} row for {model_id!r}, got {row.height}"
-            )
-            values = row.row(0, named=True)
-            value = float(values["value"])
-            se = float(values["se"])
-            n = int(values["n"])
-            n_positives = int(values["n_positives"])
-            assert 0.0 <= value <= 1.0
-            assert 0.0 <= se <= 1.0
-            assert 0 < n_positives <= n
-            records.append(
-                {
-                    "subset": subset,
-                    "consequence": SPECIALIST_SUBSET_DISPLAY[subset],
-                    "region": PANEL_REGIONS[subset],
-                    "role": role,
-                    "model_id": model_id,
-                    "protocol": DEFAULT_PROTOCOL[model.family],
-                    "auprc_pct": 100.0 * value,
-                    "se_pct": 100.0 * se,
-                    "n": n,
-                    "n_positives": n_positives,
-                }
-            )
-
-    frame = pd.DataFrame.from_records(records)
-    expected_rows = len(PANEL_ORDER) * len(ROLE_ORDER)
-    assert len(frame) == expected_rows
-    assert not frame.isna().any().any()
-    return frame
-
-
 def prepare_endpoints() -> pl.DataFrame:
     """Select the matched 23.07B-token endpoints from the verified experiment export."""
-    source = Path(__file__).resolve().parents[1] / "experiments/two_region/trajectory.csv"
-    frame = pl.read_csv(source).filter(pl.col("step") == 11000)
-    arms = ("balanced", "proportional", "upstream_only", "cds_only")
-    subsets = ("tss_proximal", "missense_variant", "two_class_mean")
-    expected = {(arm, subset) for arm in arms for subset in subsets}
-    if (frame.height != len(expected) or set(frame.select("arm", "subset").iter_rows()) != expected
-            or not (frame["tokens"] == 23068672000).all() or not (frame["split"] == "train").all()):
-        raise ValueError("Incomplete or mismatched two-region endpoint export")
+    frame = local_data.load_two_region_trajectories().filter(pl.col("step") == 11000)
     return frame.select("arm", "subset", "value", "se", "step", "score_type",
                         "aggregation", "source_uri").sort("arm", "subset")
 
@@ -898,14 +825,6 @@ def prepare_probe_comparison() -> pl.DataFrame:
     return _with_metric_sources(rows, probe=True)
 
 
-def prepare_specialists() -> pd.DataFrame:
-    frame = load_plot_data()
-    models = {model.id: model for model in models_for_dataset(SPECIALIST_DATASET)}
-    frame["source_uri"] = frame["model_id"].map(
-        lambda model_id: _parquet_path(models[model_id], SPECIALIST_DATASET))
-    return frame
-
-
 def prepare_scaling() -> pd.DataFrame:
     frame = load_parameter_scaling_metrics().copy()
     frame["source_uri"] = [PROBE_RESULTS.format(model=row.model, dataset=row.dataset)
@@ -944,7 +863,6 @@ RECIPES = {
     "mixture_probe_trajectories": lambda: {"mixture_probe_trajectories": prepare_trajectories("probe")},
     "development_mendelian_zero_shot_comparison": lambda: {"mendelian_zero_shot_comparison": prepare_zero_shot_comparison()},
     "development_mendelian_probe_comparison": lambda: {"mendelian_probe_comparison": prepare_probe_comparison()},
-    "region_specialist_performance": lambda: {"region_specialist_performance": prepare_specialists()},
     "hyperparameter_transfer": lambda: {"hyperparameter_transfer": local_data.load_transfer()},
     "regional_hyperparameter_transfer": lambda: {"regional_hyperparameter_transfer": local_data.load_transfer()},
     "sequence_loss_scaling": lambda: {
@@ -955,8 +873,7 @@ RECIPES = {
 }
 
 
-TEST_FIGURES = ("vep_performance_vs_throughput", "mendelian_zero_shot_comparison",
-                "mendelian_probe_comparison")
+TEST_FIGURES = ("vep_performance_vs_throughput", "mendelian_comparison")
 
 
 def export(name: str, output_dir: Path) -> None:

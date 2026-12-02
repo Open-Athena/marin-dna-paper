@@ -3,4 +3,5 @@ early specialists and mixtures,2048,512,,configured batch; observed full horizon
 reference,16384,256,2500000000,configured horizon; actual steps floored
 transfer,4096,256,10000000000,configured horizon; actual steps floored
 scaling,1536,256,84767420928,recorded target; 215574 steps give 84767145984 input tokens
-later mixtures,8192,256,,stage-dependent budgets; see source checkpoint ancestry
+controlled two-region,8192,256,23068672000,11000 completed updates per run; see experiments/two_region
+five-region lineages,8192,256,,stage-dependent budgets; see source checkpoint ancestry

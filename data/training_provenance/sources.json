@@ -103,6 +103,8 @@
     "m3.2": 41405,
     "m3.3": 53235
   },
+  "controlled_two_region_record": "experiments/two_region/README.md",
+  "historical_two_region_record": "experiments/historical_two_region/README.md",
   "early_registered_checkpoints": {
     "upstream": 22000,
     "cds": 34000,

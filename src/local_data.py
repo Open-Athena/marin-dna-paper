@@ -138,6 +138,22 @@ def load_plot_polars(name: str) -> pl.DataFrame:
     return pl.from_pandas(load_plot_csv(name))
 
 
+def load_two_region_trajectories() -> pl.DataFrame:
+    """Verified development summary shared by Figure 3A and Supplementary Figure S3."""
+    frame = pl.read_csv(ROOT.parent / "experiments/two_region/trajectory.csv")
+    expected = {(arm, step, subset)
+                for arm in ("upstream_only", "cds_only", "proportional", "balanced")
+                for step in range(1000, 11001, 2000)
+                for subset in ("tss_proximal", "missense_variant", "two_class_mean")}
+    if (frame.height != len(expected)
+            or set(frame.select("arm", "step", "subset").iter_rows()) != expected
+            or not (frame["tokens"] == frame["step"] * 8192 * 256).all()
+            or not (frame["split"] == "train").all()
+            or not (frame["score_type"] == "minus_llr_avg").all()):
+        raise ValueError("Incomplete or mismatched two-region trajectory export")
+    return frame
+
+
 def load_upstream_coding_mixture_balance() -> tuple[pl.DataFrame, pl.DataFrame]:
     return tuple(load_plot_polars(f"upstream_coding_mixture_balance_{part}")
                  for part in ("endpoints", "trajectories"))

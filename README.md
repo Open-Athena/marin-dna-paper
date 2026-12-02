@@ -12,7 +12,7 @@ Building the paper from existing figures needs GNU Make 4.3 or later,
 `pdflatex`, and BibTeX. To rebuild figures, install the plotting environment
 with `uv sync --locked`.
 
-Empirical plots render from CSVs checked into `plot_data/`. Figure 5 draws its bars from the pinned training-dataset inventory in `data/dataset_provenance/`. No AWS
+Empirical plots render from CSVs checked into `plot_data/` and the [two-region trajectory table](experiments/two_region/trajectory.csv) for Supplementary Figure S3. Figure 5 draws its bars from the pinned training-dataset inventory in `data/dataset_provenance/`. No AWS
 credentials, raw Parquets, network access, or untracked caches are needed to
 render. Schematics use local Python code or source SVG artwork rather than
 measurement tables.
@@ -28,7 +28,7 @@ uv run --locked python src/plot.py --output-dir /tmp/figures vep_by_model_size
 ```
 
 Plot commands, CSV basenames, and figure filenames share descriptive labels,
-not manuscript figure numbers. Figures 2, S2 and S3 read `mendelian_test_summary.csv`, including
+not manuscript figure numbers. Figures 2 and S2 read `mendelian_test_summary.csv`, including
 the compiled BF16 H100 Marin zero-shot estimates. Figure 2 uses
 `h100_scoring_rates.csv` for the time and cost estimates. A figure with multiple tables adds a descriptive
 suffix, such as `upstream_coding_mixture_balance_endpoints.csv` and
@@ -55,10 +55,10 @@ AWS_PROFILE=marin-dna uv run --locked python src/reproduce_figures.py fetch all
 uv run --offline --locked python src/reproduce_figures.py build all --output "$(mktemp -d)"
 ```
 
-You can replace `all` with manuscript figure numbers, for example `4 S6 S7`.
+You can replace `all` with manuscript figure numbers, for example `4 S5 S6`.
 The [figure reproduction guide](data/figure_reproduction/README.md) identifies each panel’s
 starting point, the archived checkpoint inventories, the separate probe-refitting command
-and the results of the offline checks. Figures 2, S2 and S3 share the held-out experiment below.
+and the results of the offline checks. Figures 2 and S2 share the held-out experiment below.
 
 ## Prepare plotting data
 
@@ -91,8 +91,7 @@ Undefined benchmark cells remain missing rather than being imputed.
 
 The CSVs retain the values consumed by the plots, with source URIs and model or
 checkpoint identifiers on externally derived metric tables. AUPRC values and
-SEs are fractions except for `region_specialist_performance.csv`, whose
-explicit `_pct` columns use percentages. Token coordinates are unrounded.
+SEs in the plotting tables are fractions. Token coordinates are unrounded.
 Readers preserve floating-point precision through the CSV round trip.
 
 Original S3 and pinned public benchmark inputs are cached under the gitignored

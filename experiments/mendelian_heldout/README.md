@@ -1,6 +1,6 @@
 # Mendelian prediction on reserved chromosomes
 
-`make reproduce-vep_performance_vs_throughput` rebuilds the test summaries and renders Figures 2, S2 and S3. Figures 2, S2 and S3 share the [reserved-test summaries](../../plot_data/mendelian_test_summary.csv). Set `FIGURE_FETCH=1` to retrieve missing inputs; use `AWS_PROFILE` for AWS and `CW_PROFILE` for CoreWeave. To verify an independent export, run the following from the paper repo root.
+`make reproduce-vep_performance_vs_throughput` rebuilds the test summaries and renders Figures 2 and S2. Figures 2 and S2 share the [reserved-test summaries](../../plot_data/mendelian_test_summary.csv). Set `FIGURE_FETCH=1` to retrieve missing inputs; use `AWS_PROFILE` for AWS and `CW_PROFILE` for CoreWeave. To verify an independent export, run the following from the paper repo root.
 
 ```sh
 uv run --locked --project experiments python -m experiments.reproduce throughput --output-dir /tmp/heldout
