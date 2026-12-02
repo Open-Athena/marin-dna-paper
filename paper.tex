@@ -303,20 +303,15 @@ requirements make large-scale variant effect prediction with
 genomic language models accessible to researchers with modest
 computational resources.
 
-Scientific foundation models are more useful when researchers can reproduce
-their predictions on the hardware available to them. On 100 held-out
-Mendelian variants, Marin DNA BF16 scores on an NVIDIA H100 agreed closely
-with scores on an NVIDIA GB200 (Spearman $\rho=0.9992$) and a Google TPU
-v6e ($\rho=0.9983$). No score changed sign in either comparison
-(Supplementary Table~\ref{tab:hardware-portability}). For the original
-Evo 2 40B checkpoint, rank correlation between H100 and GB200 scores was
-$-0.0442$, and 57 scores changed sign. The Evo 2 deployments also differed
+We compared scores for 100 held-out Mendelian variants using each model's
+H100 scores as the reference. For Marin DNA, the relative score difference
+was 1.9\% on GB200 and 2.4\% on TPU v6e. For the original Evo 2 40B
+checkpoint, it was 102.8\% on GB200 (Supplementary Table~\ref{tab:hardware-portability}).
+The Evo 2 deployments also differed
 in host architecture, library builds and model sharding. Independent studies
 have documented sensitivity of the original checkpoints to Hopper FP8
 arithmetic, and adapted checkpoints are available for Blackwell
-hardware~\cite{ding2026accuracy,nvidia2026bionemo}. For Marin DNA, widely
-supported BF16 inference let us reproduce variant rankings across GPU
-generations and on a TPU.
+hardware~\cite{ding2026accuracy,nvidia2026bionemo}.
 
 \subsection{Balancing and broadening training data improves variant prediction}
 
@@ -2046,29 +2041,26 @@ platform-specific library builds.
 
 We calculated alternate-minus-reference log-likelihood ratios using
 four-nucleotide log-softmax and took the negative mean across strands.
-For each hardware pair, Table~\ref{tab:hardware-portability} reports
-Spearman's correlation across alleles, the median and maximum absolute
-paired score differences, and the count with differing signs (including
-transitions to or from zero). The \href{https://github.com/Open-Athena/marin-dna-paper/tree/main/experiments/portability}{experiment record}
+The \href{https://github.com/Open-Athena/marin-dna-paper/tree/main/experiments/portability}{experiment record}
 contains the manifest, Iris jobs, per-strand scores and launch commands.
 Running \texttt{make reproduce-portability} rebuilds the table from those scores.
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
-\caption{Cross-hardware reproducibility of variant scores.
-Each pair of configurations scored the same 100 held-out Mendelian
-variants. Differences are in negative strand-averaged log-likelihood ratio.}
+\caption{Cross-hardware differences in variant scores. The mean absolute
+difference across 100 paired variants is expressed as a percentage of
+the model's mean absolute H100 score. Marin DNA used BF16 throughout.}
 \label{tab:hardware-portability}
 \small
 \input{experiments/portability/table_rows.tex}
-\begin{tabular}{@{}llrrrr@{}}
+\begin{tabular}{@{}llr@{}}
 \toprule
-Reference & Comparison & Spearman $\rho$ & Median $|\Delta|$ & Max $|\Delta|$ & Sign changes \\
+Reference & Comparison & Relative difference \\
 \midrule
 \portabilityRows
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
 NVIDIA found that changing FP8 accumulation on H200 reproduced the
 increase in language-model loss observed on Blackwell for the original
