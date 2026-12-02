@@ -339,10 +339,12 @@ The three bar plots show pooled zero-shot promoter and missense AUPRC and their
 unweighted two-class mean. Error bars denote $\pm$ one standard error
 (Section~\nameref{methods:statistics}).
 \textbf{B}, Five-region training histories with 255 bases plus BOS.
-Zero-shot pooled Mendelian AUPRC is shown for all eight variant classes and their eight-class macro-average
-for the Staged, Uniform, and Upstream-weighted lineages.
-Points are measured checkpoints; error bars denote standard errors.
-Dashed lines mark the approximately 104B-token transition at which Staged
+Pooled zero-shot Mendelian AUPRC is shown for all eight variant classes
+and their unweighted macro-average. Points are measured checkpoints with
+error bars of $\pm$ one standard error. Stacked bands show the relative
+sampling weights of the functional-region datasets over training, up to
+each lineage's last plotted checkpoint. Dashed lines mark the
+approximately 104B-token transition at which Staged
 introduces ncRNA and enhancer-region sequences. These lineages differ in
 data composition and optimization histories and are not controlled
 ablations of introduction timing.}
@@ -2028,9 +2030,14 @@ using the same draws across models and checkpoints.}\label{fig:two-region-trajec
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mixture_probe_trajectories.pdf}
-\caption{Linear-probe mixture trajectories. Chromosome-weighted Mendelian AUPRC
-versus training tokens for three model-mixture lineages. Error bars denote
-standard errors.}\label{fig:mixture-probe}
+\caption{Five-region training histories. Chromosome-weighted Mendelian AUPRC
+from out-of-fold linear-probe predictions on the development partition
+is shown for eight classes and their unweighted macro-average. Error bars
+show $\pm$ one standard error. Stacked bands show relative functional-region
+sampling weights up to each lineage's last plotted checkpoint. Dashed lines
+mark the introduction of ncRNA and enhancer-region datasets into Staged.
+The lineages differ in optimization history and are not controlled ablations
+of introduction timing.}\label{fig:mixture-probe}
 \end{figure}
 
 \begin{figure}
