@@ -341,9 +341,9 @@ unweighted two-class mean. Error bars denote $\pm$ one standard error
 \textbf{B}, Five-region training histories with 255 bases plus BOS.
 Pooled zero-shot Mendelian AUPRC is shown for all eight variant classes
 and their unweighted macro-average. Points are measured checkpoints with
-error bars of $\pm$ one standard error. Stacked bands show the relative
-sampling weights of the functional-region datasets over training, up to
-each lineage's last plotted checkpoint. Dashed lines mark the
+error bars of $\pm$ one standard error. Segment widths in each bar show
+functional-region sampling weights, with separate bars for Staged before
+and after the mixture change. Dashed lines in the plots mark the
 approximately 104B-token transition at which Staged
 introduces ncRNA and enhancer-region sequences. These lineages differ in
 data composition and optimization histories and are not controlled
@@ -2033,9 +2033,9 @@ using the same draws across models and checkpoints.}\label{fig:two-region-trajec
 \caption{Five-region training histories. Chromosome-weighted Mendelian AUPRC
 from out-of-fold linear-probe predictions on the development partition
 is shown for eight classes and their unweighted macro-average. Error bars
-show $\pm$ one standard error. Stacked bands show relative functional-region
-sampling weights up to each lineage's last plotted checkpoint. Dashed lines
-mark the introduction of ncRNA and enhancer-region datasets into Staged.
+show $\pm$ one standard error. Segment widths show functional-region sampling
+weights, with separate bars for Staged before and after the mixture change.
+Dashed lines in the plots mark the introduction of ncRNA and enhancer-region datasets into Staged.
 The lineages differ in optimization history and are not controlled ablations
 of introduction timing.}\label{fig:mixture-probe}
 \end{figure}

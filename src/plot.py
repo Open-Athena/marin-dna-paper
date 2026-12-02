@@ -1785,7 +1785,7 @@ ENDPOINT_HEIGHT = 1.65
 HISTORY_HEIGHT = 4.78
 MACRO_FILL = "#f1f1ef"
 TRANSITION_STYLE = dict(color="#62666b", linestyle=(0, (3, 2)), linewidth=.7)
-# Dataset colours in Figure 5. This order also runs from top to bottom in each band.
+# Dataset colours in Figure 5. Bar segments follow this order from left to right.
 MIXTURE_REGIONS = (
     ("cds", "CDS", EARTH_QUAL[0]),
     ("upstream", "Upstream", EARTH_QUAL[1]),
@@ -1801,38 +1801,38 @@ def _highlight_macro(ax: Axes) -> None:
                            facecolor=MACRO_FILL, edgecolor="none", zorder=-10))
 
 
-def _mixture_schematic(canvas, endpoints, transition):
-    # Line samples and schedules use adjacent axes with the same row centres.
-    bottom, height = 1 - .93 / HISTORY_HEIGHT, .60 / HISTORY_HEIGHT
-    labels = canvas.add_axes([.02, bottom, .38, height], xlim=(0, 1), ylim=(0, 3))
-    horizon = max(endpoints.values())
-    bands = canvas.add_axes([.43, bottom, .54, height], xlim=(0, horizon), ylim=(0, 3))
-    labels.set_axis_off()
-    bands.set_axis_off()
-    for i, (leaf, name, color, marker) in enumerate(LINEAGES):
-        y = 2.5 - i
-        labels.plot([.00, .07, .14], [y] * 3, color=color, marker=marker, markevery=[1])
-        labels.text(.19, y, name, va="center", fontsize=7)
+def _mixture_schematic(canvas):
+    """Show one complete sampling mixture per bar."""
+    ax = canvas.add_axes([.015, 1 - .97 / HISTORY_HEIGHT, .97, .77 / HISTORY_HEIGHT],
+                         xlim=(0, 1), ylim=(0, 4))
+    ax.set_axis_off()
+    bar_left, bar_width = .433, .563
+    for (leaf, name, color, marker), mid in zip(LINEAGES, (3, 1.5, .5), strict=True):
+        ax.plot([0, .022, .044], [mid] * 3, color=color, linewidth=.9,
+                marker=marker, markersize=2.8, markevery=[1], clip_on=False)
+        ax.text(.065, mid, name, va="center", fontsize=7.1)
         run = local_data.BY_MIX[leaf]
-        phases = [(0, endpoints[leaf], run.weights)]
-        if leaf == "exp135-zoonomia-m5.1":
-            phases = [(0, transition, local_data.BY_MIX[run.parent].weights),
-                      (transition, endpoints[leaf], run.weights)]
-        for start, end, weights in phases:
-            top = y + .36
+        if name == "Staged":
+            phases = [(mid + .5, "Before", local_data.BY_MIX[run.parent].weights),
+                      (mid - .5, "After", run.weights)]
+        else:
+            phases = [(mid, "", run.weights)]
+        for y, phase, weights in phases:
+            if phase:
+                ax.text(.408, y, phase, ha="right", va="center", fontsize=6.6, color="#4f4f4f")
+            left = bar_left
             for region, _, fill in MIXTURE_REGIONS:
-                thickness = .72 * weights.get(region, 0)
-                top -= thickness
-                if thickness:
-                    bands.add_patch(Rectangle((start, top), end - start, thickness,
-                                              facecolor=fill, edgecolor="none"))
-        if leaf == "exp135-zoonomia-m3.3":
-            labels.text(.19, y - .38, f"{run.weights['upstream']:.0%} upstream",
-                        va="top", fontsize=6.5)
-    bands.plot([transition, transition], [2.05, 3.02], clip_on=False, **TRANSITION_STYLE)
-    for x, text, align in [(0, "0", "left"), (transition, f"{transition:.0f}B shift", "center"),
-                            (horizon, f"≈{horizon:.0f}B", "right")]:
-        bands.text(x, 3.10, text, ha=align, va="bottom", fontsize=6.7)
+                weight = weights.get(region, 0)
+                if not weight:
+                    continue
+                width = bar_width * weight
+                ax.add_patch(Rectangle((left, y - .4), width, .8,
+                                       facecolor=fill, edgecolor="white", linewidth=.45))
+                if region == "upstream":
+                    label = "⅓" if weight == 1 / 3 else f"{weight:.0%}"
+                    ax.text(left + width / 2, y, label, ha="center", va="center",
+                            color="white", fontsize=6, weight="bold")
+                left += width
     canvas.legend([Patch(facecolor=color) for _, _, color in MIXTURE_REGIONS],
                   [name for _, name, _ in MIXTURE_REGIONS], loc="center", ncol=5,
                   bbox_to_anchor=(.5, 1 - 1.09 / HISTORY_HEIGHT),
@@ -1859,18 +1859,16 @@ def _draw_five_region_history(canvas, data, kind, *, panel_letter=""):
     transition, score_type, split = metadata.row(0)
     assert score_type == WORLD_CONFIG[kind][1] and split == "train"
     transition /= 1e9
-    endpoints = {leaf: end / 1e9 for leaf, end in
-                 data.group_by("lineage").agg(pl.col("tokens").max()).iter_rows()}
     metric = "Pooled zero-shot AUPRC" if kind == "llr" else "Chromosome-weighted linear-probe AUPRC"
     canvas.text(.02, 1 - .15 / HISTORY_HEIGHT, panel_letter + metric,
                 fontsize=8, weight="bold")
-    _mixture_schematic(canvas, endpoints, transition)
+    _mixture_schematic(canvas)
 
     grid = canvas.add_gridspec(3, 3, left=.18, right=.95, bottom=.39 / HISTORY_HEIGHT,
                                top=3.45 / HISTORY_HEIGHT, wspace=.47, hspace=.45)
     # Keep the original Figure 3B horizontal margin and ticks, including zero.
     first = data["tokens"].min() / 1e9
-    last = max(endpoints.values())
+    last = data["tokens"].max() / 1e9
     xmax = last + .05 * (last - first)
     axes = []
     for index, (subset, title) in enumerate(((MACRO_SUBSET, "Macro-average"), *PANELS)):
