@@ -30,6 +30,6 @@ The group bootstrap measures uncertainty over development variants for one fixed
 
 The [trajectory table](trajectory.csv) contains all six matched exposures for each arm, including standard errors.
 The [endpoint contrasts](paired_endpoint.csv) report differences in AUPRC on the 0–1 scale.
-Figure 3A uses the 11,000-update rows exported from this trajectory table to `plot_data/upstream_coding_mixture_balance_endpoints.csv`. Supplementary Figure S4 reads the full trajectory table. All 24 score files contain the two strand LLRs and their negative mean for promoter and missense. The other six eligible classes and probe predictions are absent from this evaluation.
-Run `make figure-upstream_coding_mixture_balance figure-two_region_trajectories` from the paper root to redraw Figures 3 and S4 offline.
+Figure 3A uses the 11,000-update rows exported from this trajectory table to `plot_data/upstream_coding_mixture_balance_endpoints.csv`. Supplementary Figure S3 reads the full trajectory table. All 24 score files contain the two strand LLRs and their negative mean for promoter and missense. The other six eligible classes and probe predictions are absent from this evaluation.
+Run `make figure-upstream_coding_mixture_balance figure-two_region_trajectories` from the paper root to redraw Figures 3 and S3 offline.
 The experiment snapshot includes the reconstruction commands and the SHA-256 of every per-allele score file. [Pinned experiment branch and results](https://github.com/jeromekelleher-bot/marin-dna/tree/3e6dc4ae5b15d9ec33c67ee7a0a18a507cd85f2c/experiments/exp602_two_region)

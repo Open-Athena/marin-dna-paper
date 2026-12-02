@@ -1,6 +1,6 @@
 # Historical upstream/CDS specialists and mixtures
 
-The controlled [Marin DNA 1B experiment](../two_region/README.md) supersedes these experiments in the manuscript. The original specialist figure and its twenty development-set AUPRCs, matched-group bootstrap SEs, population counts and source URIs remain archived. [Figure PDF](../../figures/region_specialist_performance.pdf) · [Figure data](../../plot_data/region_specialist_performance.csv)
+The controlled [Marin DNA 1B experiment](../two_region/README.md) supersedes these experiments in the manuscript. The experiment record preserves all twenty development-set AUPRCs, matched-group bootstrap SEs, population counts and source URIs. [Specialist metrics](specialist_metrics.csv)
 
 The four runs used the nominal Qwen3 1.7B preset (28 layers, hidden width 2048, feed-forward width 6144, 16 query and eight key/value heads of dimension 128, tied embeddings). The preset name was not a parameter recount for the DNA vocabulary. Each update comprised 2,048 sequences of 512 bases without BOS, or 1,048,576 input tokens. The configured Adam-family optimizer used a learning rate of 0.0008 and an inverse schedule with 2,000-step cycles. The exp21 standard-loss promoter control omitted repeat downweighting. The plotted upstream checkpoint used repeat weight 0.01. The development window check for all 16,140 Mendelian variants matched the reference allele and found only A/C/G/T within chromosome bounds at 512 bases. [Versioned configuration sources, dataset counts and provenance limits](../../data/training_provenance/sources.json)
 
@@ -10,7 +10,7 @@ The original S4 used exp21 upstream step 22,000 (23.1B tokens) and exp27 CDS ste
 
 ## Reproduce the original figures
 
-From the paper repository root, redraw the original S4 offline with `make figure-region_specialist_performance`. To recalculate all twenty cells from archived predictions and compare them with the frozen figure data, run:
+In a checkout of paper revision `d6ff3d5225cf0f73727b15f701331157922c92ae`, redraw the original S4 offline with `make figure-region_specialist_performance`. To recalculate all twenty cells from archived predictions and compare them with the frozen figure data, run:
 
 ```sh
 AWS_PROFILE=marin-dna uv run --locked python src/reproduce_figures.py fetch historical-specialists

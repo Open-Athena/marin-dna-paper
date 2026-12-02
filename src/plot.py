@@ -23,9 +23,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import polars as pl
-import seaborn as sns
 from matplotlib.axes import Axes
-from matplotlib.cm import ScalarMappable
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.figure import Figure
 from matplotlib.font_manager import fontManager
@@ -1954,9 +1952,7 @@ def table_from_normalized(rows: pl.DataFrame) -> pd.DataFrame:
     ).reindex(columns=keep)
 
 
-def render_heatmap(
-    table: pd.DataFrame,
-) -> Figure:
+def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame) -> None:
     """Render one independently sorted and color-normalized leaderboard."""
     table = table.sort_values(MACRO_SUBSET, ascending=False)
     display_names = [index[0] for index in table.index]
@@ -1969,10 +1965,9 @@ def render_heatmap(
     assert finite.size > 0, "leaderboard has no finite values"
     norm = Normalize(float(finite.min()), float(finite.max()))
 
-    fig, ax = plt.subplots(figsize=figsize(10.0, max(4.4, 0.30 * n_rows)))
     # A fixed cell aspect keeps each model row the same height when paired
     # leaderboards contain different numbers of models.
-    ax.imshow(matrix, cmap=HEATMAP_CMAP, norm=norm, aspect=HEATMAP_CELL_ASPECT)
+    image = ax.imshow(matrix, cmap=HEATMAP_CMAP, norm=norm, aspect=HEATMAP_CELL_ASPECT)
 
     ax.set_xticks(np.arange(-0.5, n_columns), minor=True)
     ax.set_yticks(np.arange(-0.5, n_rows), minor=True)
@@ -2011,7 +2006,7 @@ def render_heatmap(
     )
     ax.set_xticks(range(n_columns))
     ax.set_xticklabels(column_labels, rotation=30, ha="right")
-    ax.get_xticklabels()[0].set_fontweight("bold")
+    ax.xaxis.get_major_ticks()[0].label1.set_fontweight("bold")
     ax.set_yticks(range(n_rows))
     ax.set_yticklabels(display_names)
     for tick, family in zip(ax.get_yticklabels(), families, strict=True):
@@ -2020,26 +2015,8 @@ def render_heatmap(
     for spine in ax.spines.values():
         spine.set_visible(False)
 
-    colorbar = fig.colorbar(
-        ScalarMappable(norm=norm, cmap=HEATMAP_CMAP),
-        ax=ax,
-        fraction=0.025,
-        pad=0.02,
-    )
-    colorbar.set_label("AUPRC (%)")
-
-    fig.tight_layout()
-    axes_position = ax.get_position()
-    colorbar_position = colorbar.ax.get_position()
-    colorbar.ax.set_position(
-        (
-            colorbar_position.x0,
-            axes_position.y0,
-            colorbar_position.width,
-            axes_position.height,
-        )
-    )
-    return fig
+    colorbar_ax = ax.inset_axes([1.025, 0, .025, 1])
+    ax.figure.colorbar(image, cax=colorbar_ax, label="AUPRC (%)")
 
 
 # Leaderboard
@@ -2092,214 +2069,21 @@ def _table_for_displays(
     return table
 
 
-def plot_mendelian_heatmap(readout) -> Figure:
-    rows = reserved_readout_rows(local_data.load_plot_csv("mendelian_test_summary"), readout)
-    table = rows.value.unstack("subset") * 100
-    table.index = pd.MultiIndex.from_tuples(
-        [(TEST_DISPLAY.get(model, model), TEST_MODEL_FAMILY[model]) for model in table.index],
-        names=["method_display", "family"],
-    )
-    return render_heatmap(table)
-
-
-# Specialist
-
-SPECIALIST_DATASET = "mendelian_traits"
-
-SPECIALIST_SUBPLOT_HEIGHT_PX = 100.0
-
-SPECIALIST_INK = "#1f1e1b"
-
-ROLE_ORDER = ("Upstream", "CDS", "Evo 2 (40B)", "GPN-Star (M)")
-
-BASELINE_COLORS = {
-    "Evo 2 (40B)": "#999999",
-    "GPN-Star (M)": "#555555",
-}
-
-SPECIALIST_REGION_COLORS = {"upstream": "#2f6f63", "cds": "#9c4f2f"}
-
-PANEL_ORDER = (
-    "tss_proximal",
-    "5_prime_UTR_variant",
-    "missense_variant",
-    "splicing",
-    "synonymous_variant",
-)
-
-SPECIALIST_IDS = {
-    "Upstream": "exp21-promoters-yolo-step-22000",
-    "CDS": "exp27-cds-yolo-step-34000",
-}
-
-PANEL_REGIONS = {
-    "5_prime_UTR_variant": "upstream",
-    "tss_proximal": "upstream",
-    "missense_variant": "cds",
-    "splicing": "cds",
-    "synonymous_variant": "cds",
-}
-
-SPECIALIST_SUBSET_DISPLAY = {
-    "5_prime_UTR_variant": "5′ UTR",
-    "tss_proximal": "Promoter",
-    "missense_variant": "Missense",
-    "splicing": "Splicing",
-    "synonymous_variant": "Synonymous",
-}
-
-BASELINE_IDS = {
-    "Evo 2 (40B)": "evo2_40b",
-    "GPN-Star (M)": "GPN-Star-M",
-}
-
-
-def _specialist_draw_panel(ax: Axes, data: pd.DataFrame, subset: str) -> None:
-    """Compare both specialists and both generalists within one variant class."""
-    assert set(data["subset"]) == {subset}
-    assert data["n"].nunique() == 1
-    palette = {
-        "Upstream": SPECIALIST_REGION_COLORS["upstream"],
-        "CDS": SPECIALIST_REGION_COLORS["cds"],
-        **BASELINE_COLORS,
-    }
-    sns.barplot(
-        data=data,
-        x="role",
-        y="auprc_pct",
-        hue="role",
-        order=ROLE_ORDER,
-        hue_order=ROLE_ORDER,
-        palette=palette,
-        errorbar=None,
-        edgecolor=SPECIALIST_INK,
-        saturation=0.9,
-        ax=ax,
-        legend=False,
-        dodge=False,
-    )
-
-    for x, role in enumerate(ROLE_ORDER):
-        row = data.loc[data["role"] == role]
-        assert len(row) == 1
-        value = float(row["auprc_pct"].iloc[0])
-        se = float(row["se_pct"].iloc[0])
-        ax.errorbar(
-            x,
-            value,
-            yerr=se,
-            color=SPECIALIST_INK,
-            capsize=0,
-            zorder=5,
+def plot_mendelian_comparison() -> Figure:
+    summary = local_data.load_plot_csv("mendelian_test_summary")
+    panels = (("minus_llr_avg", "A  Zero-shot"), ("probe_score", "B  Linear probe"))
+    fig, axes = plt.subplots(2, 1, figsize=(6.75, 4.65), height_ratios=(6, 2), sharex=True)
+    fig.subplots_adjust(left=.17, right=.885, bottom=.14, top=.925, hspace=.40)
+    for ax, (readout, title) in zip(axes, panels, strict=True):
+        rows = reserved_readout_rows(summary, readout)
+        table = rows.value.unstack("subset") * 100
+        table.index = pd.MultiIndex.from_tuples(
+            [(TEST_DISPLAY.get(model, model), TEST_MODEL_FAMILY[model]) for model in table.index],
+            names=["method_display", "family"],
         )
-    ax.set_axisbelow(True)
-    ax.grid(False)
-    ax.set_ylim(0, 70)
-    ax.set_yticks([0, 20, 40, 60])
-    ax.set_xlabel("")
-    ax.tick_params(axis="x", bottom=False, labelbottom=False)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.set_title(
-        SPECIALIST_SUBSET_DISPLAY[subset],
-        pad=7,
-    )
-    ax.set_box_aspect(1)
-
-
-def plot_specialists(data: pd.DataFrame) -> Figure:
-    """Build five consequence panels with a common AUPRC scale in a 2x3 grid."""
-    mpl.rcdefaults()
-    mpl.rcParams.update(
-        {
-            "svg.fonttype": "none",
-            "svg.hashsalt": "region_specialist_performance",
-            **matplotlib_typography_rcparams(),
-            "axes.spines.top": False,
-            "axes.spines.right": False,
-            "text.color": SPECIALIST_INK,
-            "axes.labelcolor": SPECIALIST_INK,
-            "axes.edgecolor": SPECIALIST_INK,
-            "xtick.color": SPECIALIST_INK,
-            "ytick.color": SPECIALIST_INK,
-            "axes.titlecolor": SPECIALIST_INK,
-        }
-    )
-    layout_scale = SPECIALIST_SUBPLOT_HEIGHT_PX / 100.0
-    figure, axes = plt.subplots(
-        2,
-        3,
-        figsize=(5.0 * layout_scale, 3.2 * layout_scale),
-        sharex=False,
-        sharey=False,
-    )
-    panel_axes = (axes[0, 0], axes[0, 1], axes[1, 0], axes[1, 1], axes[1, 2])
-    for ax, subset in zip(panel_axes, PANEL_ORDER, strict=True):
-        _specialist_draw_panel(ax, data.loc[data["subset"] == subset], subset)
-    axes[0, 2].axis("off")
-    axes[0, 0].set_ylabel("AUPRC (%)")
-    axes[1, 0].set_ylabel("AUPRC (%)")
-    for ax in (axes[0, 1], axes[1, 1], axes[1, 2]):
-        ax.set_ylabel("")
-
-    specialist_handles = [
-        Patch(
-            facecolor=SPECIALIST_REGION_COLORS["upstream"],
-            edgecolor=SPECIALIST_INK,
-            label="Upstream",
-        ),
-        Patch(
-            facecolor=SPECIALIST_REGION_COLORS["cds"],
-            edgecolor=SPECIALIST_INK,
-            label="CDS",
-        ),
-    ]
-    generalist_handles = [
-        Patch(
-            facecolor=BASELINE_COLORS["Evo 2 (40B)"],
-            edgecolor=SPECIALIST_INK,
-            label="Evo 2 (40B)",
-        ),
-        Patch(
-            facecolor=BASELINE_COLORS["GPN-Star (M)"],
-            edgecolor=SPECIALIST_INK,
-            label="GPN-Star (M)",
-        ),
-    ]
-    specialist_legend = axes[0, 2].legend(
-        handles=specialist_handles,
-        title="Specialists",
-        loc="upper left",
-        bbox_to_anchor=(0.02, 1.22),
-        ncol=1,
-        frameon=False,
-        handlelength=1.0,
-        handletextpad=0.4,
-        labelspacing=0.3,
-        borderaxespad=0,
-    )
-    axes[0, 2].add_artist(specialist_legend)
-    axes[0, 2].legend(
-        handles=generalist_handles,
-        title="Generalists",
-        loc="upper left",
-        bbox_to_anchor=(0.02, 0.68),
-        ncol=1,
-        frameon=False,
-        handlelength=1.0,
-        handletextpad=0.4,
-        labelspacing=0.3,
-        borderaxespad=0,
-    )
-    figure.subplots_adjust(
-        left=0.105,
-        right=0.995,
-        top=0.96,
-        bottom=0.12,
-        wspace=0.25,
-        hspace=0.32,
-    )
-    return figure
+        draw_mendelian_heatmap(ax, table)
+        ax.set_title(title, loc="left", weight="bold", fontsize=MATPLOTLIB_BASE_SIZE)
+    return fig
 
 
 # Balance
@@ -3054,26 +2838,11 @@ def mixture_probe_trajectories(output_dir: Path) -> None:
     render(output_dir, "mixture_probe_trajectories", lambda _: plot_lineage("probe"))
 
 
-@cli.command("mendelian_zero_shot_comparison")
+@cli.command("mendelian_comparison")
 @click.pass_obj
-def mendelian_zero_shot_comparison(output_dir: Path) -> None:
-    """Mendelian zero-shot leaderboard; reads bundled CSVs."""
-    render(
-        output_dir,
-        "mendelian_zero_shot_comparison",
-        lambda _: plot_mendelian_heatmap("minus_llr_avg"),
-    )
-
-
-@cli.command("mendelian_probe_comparison")
-@click.pass_obj
-def mendelian_probe_comparison(output_dir: Path) -> None:
-    """Mendelian probe leaderboard; reads bundled CSVs."""
-    render(
-        output_dir,
-        "mendelian_probe_comparison",
-        lambda _: plot_mendelian_heatmap("probe_score"),
-    )
+def mendelian_comparison(output_dir: Path) -> None:
+    """Reserved-test zero-shot and linear-probe heatmaps."""
+    render(output_dir, "mendelian_comparison", lambda _: plot_mendelian_comparison())
 
 
 @cli.command("two_region_trajectories")
@@ -3083,17 +2852,6 @@ def two_region_trajectories(output_dir: Path) -> None:
     render(output_dir, "two_region_trajectories",
            lambda _: plot_two_region_trajectories(local_data.load_two_region_trajectories()),
            fixed_size=True)
-
-
-@cli.command("region_specialist_performance")
-@click.pass_obj
-def region_specialist_performance(output_dir: Path) -> None:
-    """Historical region-specialist comparisons; reads bundled CSVs."""
-    render(
-        output_dir,
-        "region_specialist_performance",
-        lambda _: plot_specialists(local_data.load_plot_csv("region_specialist_performance")),
-    )
 
 
 @cli.command("upstream_coding_mixture_balance")

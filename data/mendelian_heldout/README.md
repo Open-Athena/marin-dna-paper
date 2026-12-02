@@ -2,7 +2,7 @@
 
 The two models scored the same 9,490 variants on even autosomes and chromosome Y. The eight consequence classes selected on development chromosomes cover 9,480 test variants, including 948 positives. The remaining ten mature-miRNA variants are outside the prespecified macro-average.
 
-Figures 2, S2 and S3 use these reserved-test estimates. Marin's zero-shot readout uses the compiled BF16 H100 predictions and its probe readout uses the original frozen probe predictions.
+Figures 2 and S2 use these reserved-test estimates. Marin's zero-shot readout uses the compiled BF16 H100 predictions and its probe readout uses the original frozen probe predictions.
 
 | Pooled macro-AUPRC (% ± SE) | Marin DNA 1B | Evo 2 40B | Marin minus Evo (paired 95% interval, percentage points) |
 |---|---:|---:|---:|

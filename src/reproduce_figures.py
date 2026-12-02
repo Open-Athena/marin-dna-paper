@@ -23,16 +23,14 @@ FIGURES = {
     "5": ["training_dataset_provenance"],
     "6": ["hyperparameter_transfer"],
     "S1": ["dataset_timetree"],
-    "S2": ["mendelian_zero_shot_comparison"],
-    "S3": ["mendelian_probe_comparison"],
-    "S4": ["two_region_trajectories"],
-    "S5": ["mixture_probe_trajectories"],
-    "S6": ["vep_by_model_size"],
-    "S7": ["vep_by_sequence_likelihood"],
-    "S8": ["regional_hyperparameter_transfer"],
-    "S9": ["sequence_loss_scaling"],
+    "S2": ["mendelian_comparison"],
+    "S3": ["two_region_trajectories"],
+    "S4": ["mixture_probe_trajectories"],
+    "S5": ["vep_by_model_size"],
+    "S6": ["vep_by_sequence_likelihood"],
+    "S7": ["regional_hyperparameter_transfer"],
+    "S8": ["sequence_loss_scaling"],
 }
-HISTORICAL = {"historical-specialists": ["region_specialist_performance"]}
 
 
 def verify_inputs(figures, refit=False):
@@ -136,15 +134,15 @@ def reproduce(figures, output, refit=False):
     tables, artwork = output / "plot_data", output / "figures"
     tables.mkdir()
     artwork.mkdir()
-    if figures.intersection({"4", "6", "S6", "S7", "S8", "S9"}):
+    if figures.intersection({"4", "6", "S5", "S6", "S7", "S8"}):
         restore_sweeps(output / "sweeps")
     if refit:
         refit_probes(figures, output / "refitted")
-    if figures.intersection({"2", "S2", "S3"}):
+    if figures.intersection({"2", "S2"}):
         process_data.export("vep_performance_vs_throughput", tables)
     process_data.REBUILD_PREDICTIONS = True
     env = {**os.environ, "FIGURE_TABLE_DIR": str(tables), "FIGURE_FETCH": "0"}
-    for number, names in (FIGURES | HISTORICAL).items():
+    for number, names in FIGURES.items():
         if number not in figures:
             continue
         for name in names:
@@ -169,9 +167,9 @@ def reproduce(figures, output, refit=False):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("action", choices=["fetch", "build"])
-    p.add_argument("figures", nargs="+", choices=[*FIGURES, *HISTORICAL, "all"])
+    p.add_argument("figures", nargs="+", choices=[*FIGURES, "all"])
     p.add_argument("--refit-probes", action="store_true",
-                   help="Use the original nested chromosome CV on embeddings for S5")
+                   help="Use the original nested chromosome CV on embeddings for S4")
     p.add_argument("--output", type=Path, help="Empty output directory for build")
     args = p.parse_args()
     figures = set(args.figures)
@@ -180,11 +178,11 @@ def main():
         figures.update(FIGURES)
     local_data.FETCH = args.action == "fetch"
     os.environ.pop("FIGURE_FETCH", None)
-    if args.refit_probes and "S5" not in figures:
-        p.error("--refit-probes requires S5")
+    if args.refit_probes and "S4" not in figures:
+        p.error("--refit-probes requires S4")
     verify_inputs(figures, args.refit_probes)
     if args.action == "fetch":
-        if figures.intersection({"2", "S2", "S3"}):
+        if figures.intersection({"2", "S2"}):
             with TemporaryDirectory() as tmp:
                 process_data.export("vep_performance_vs_throughput", Path(tmp))
         print("All selected input hashes verified.")

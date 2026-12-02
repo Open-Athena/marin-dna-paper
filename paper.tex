@@ -253,8 +253,7 @@ that support effective supervised prediction of variant effects.
 
 Similar aggregate performance, however, masks substantial
 differences between models across functional regions
-(Supplementary Figures~\ref{fig:benchmarks}
-and~\ref{fig:benchmark-probes}).
+(Supplementary Figure~\ref{fig:benchmarks}).
 For example, Evo 2 40B
 achieved substantially higher zero-shot AUPRC than Marin DNA
 for splicing variants (59.7\% versus 43.4\%), whereas Marin DNA
@@ -1340,8 +1339,7 @@ predictions. This avoids comparing out-of-fold probabilities from different
 fits. Macro-AUPRC is the unweighted mean across eligible classes.
 
 The final test comparison used pooled AUPRC for both readouts
-(Figure~\ref{fig:performance} and Supplementary Figures~\ref{fig:benchmarks}
-and~\ref{fig:benchmark-probes}). Development mixture experiments used pooled zero-shot AUPRC
+(Figure~\ref{fig:performance} and Supplementary Figure~\ref{fig:benchmarks}). Development mixture experiments used pooled zero-shot AUPRC
 and chromosome-weighted AUPRC for the five-region probes.
 Figure~\ref{fig:mixtures}A averages promoter and missense AUPRC;
 Figure~\ref{fig:mixtures}B averages all eight eligible classes.
@@ -1998,28 +1996,20 @@ dataset. \textbf{(B)} Zoom in on mammalian orders. Counts show annotation-derive
 \label{fig:dataset-timetree}
 \end{figure*}
 
-\begin{figure}
+\begin{figure*}[tp]
 \centering
-\includegraphics[width=\linewidth]{figures/mendelian_zero_shot_comparison.pdf}
-\caption{Zero-shot performance on the reserved Mendelian test partition.
+\includegraphics[width=\linewidth]{figures/mendelian_comparison.pdf}
+\caption{Variant prediction on the reserved Mendelian test partition.
 Cells show pooled class AUPRC (\%) for the eight eligible classes.
 Macro Avg is their unweighted mean, as in Figure~\ref{fig:performance}.
-Marin DNA uses the compiled BF16 H100 scores.
+\textbf{A}, Zero-shot scores. Marin DNA uses the compiled BF16 H100 scores.
 Marin DNA and Evo~2 use the negative strand-averaged LLR, GPN-Star (M)
 uses the negative calibrated LLR and AlphaGenome~1 uses the maximum
-track score.}\label{fig:benchmarks}
-\end{figure}
-
-\begin{figure}
-\centering
-\includegraphics[width=\linewidth]{figures/mendelian_probe_comparison.pdf}
-\caption{Linear-probe performance on the reserved Mendelian test partition.
-Development-fitted probes were applied unchanged to test embeddings.
-Cells show pooled AUPRC (\%) on the same variants as Supplementary
-Figure~\ref{fig:benchmarks}. Macro Avg is the unweighted eight-class mean
-in Figure~\ref{fig:performance}. Rows show the models with available
-reserved-test probe predictions.}\label{fig:benchmark-probes}
-\end{figure}
+track score.
+\textbf{B}, Linear-probe scores on the same variants. Development-fitted
+probes were applied unchanged to test embeddings for Marin DNA 1B and
+Evo~2 40B.}\label{fig:benchmarks}
+\end{figure*}
 
 \begin{figure}
 \centering

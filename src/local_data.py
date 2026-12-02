@@ -139,7 +139,7 @@ def load_plot_polars(name: str) -> pl.DataFrame:
 
 
 def load_two_region_trajectories() -> pl.DataFrame:
-    """Verified development summary shared by Figure 3A and Supplementary Figure S4."""
+    """Verified development summary shared by Figure 3A and Supplementary Figure S3."""
     frame = pl.read_csv(ROOT.parent / "experiments/two_region/trajectory.csv")
     expected = {(arm, step, subset)
                 for arm in ("upstream_only", "cds_only", "proportional", "balanced")
