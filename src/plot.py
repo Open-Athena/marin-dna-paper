@@ -1927,9 +1927,14 @@ HEATMAP_SUBSET_DISPLAY: dict[str, str] = {
 SUBSET_ORDER = list(HEATMAP_SUBSET_DISPLAY)
 
 
-def _luminance(rgba: tuple[float, ...] | np.ndarray) -> float:
-    r, g, b = rgba[:3]
-    return float(0.2126 * r + 0.7152 * g + 0.0722 * b)
+def _annotation_color(rgba: tuple[float, ...]) -> str:
+    """Choose the higher-contrast text colour using relative sRGB luminance."""
+    rgb = np.asarray(rgba[:3])
+    linear = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
+    luminance = linear @ [.2126, .7152, .0722]
+    black_contrast = (luminance + .05) / .05
+    white_contrast = 1.05 / (luminance + .05)
+    return "black" if black_contrast >= white_contrast else "white"
 
 
 def table_from_normalized(rows: pl.DataFrame) -> pd.DataFrame:
@@ -1952,18 +1957,13 @@ def table_from_normalized(rows: pl.DataFrame) -> pd.DataFrame:
     ).reindex(columns=keep)
 
 
-def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame) -> None:
-    """Render one independently sorted and color-normalized leaderboard."""
-    table = table.sort_values(MACRO_SUBSET, ascending=False)
+def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame, norm: Normalize) -> None:
+    """Draw the reserved-test values in Figure 2 model order."""
     display_names = [index[0] for index in table.index]
     families = [index[1] for index in table.index]
-    column_labels = ["Macro Avg", *HEATMAP_SUBSET_DISPLAY.values()]
+    column_labels = ["Macro-average", *HEATMAP_SUBSET_DISPLAY.values()]
     matrix = table[[MACRO_SUBSET, *SUBSET_ORDER]].to_numpy(dtype=float)
     n_rows, n_columns = matrix.shape
-
-    finite = matrix[np.isfinite(matrix)]
-    assert finite.size > 0, "leaderboard has no finite values"
-    norm = Normalize(float(finite.min()), float(finite.max()))
 
     # A fixed cell aspect keeps each model row the same height when paired
     # leaderboards contain different numbers of models.
@@ -1979,9 +1979,6 @@ def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame) -> None:
             value = matrix[row_index, column_index]
             if not np.isfinite(value):
                 continue
-            text_color = (
-                "white" if _luminance(HEATMAP_CMAP(norm(value))) < 0.5 else "black"
-            )
             ax.text(
                 column_index,
                 row_index,
@@ -1989,7 +1986,7 @@ def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame) -> None:
                 ha="center",
                 va="center",
                 fontsize=MATPLOTLIB_NOTE_SIZE,
-                color=text_color,
+                color=_annotation_color(image.to_rgba(value)),
                 fontweight="bold" if column_index == 0 else "normal",
             )
 
@@ -2014,9 +2011,6 @@ def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame) -> None:
             tick.set_fontweight("bold")
     for spine in ax.spines.values():
         spine.set_visible(False)
-
-    colorbar_ax = ax.inset_axes([1.025, 0, .025, 1])
-    ax.figure.colorbar(image, cax=colorbar_ax, label="AUPRC (%)")
 
 
 # Leaderboard
@@ -2073,16 +2067,19 @@ def plot_mendelian_comparison() -> Figure:
     summary = local_data.load_plot_csv("mendelian_test_summary")
     panels = (("minus_llr_avg", "A  Zero-shot"), ("probe_score", "B  Linear probe"))
     fig, axes = plt.subplots(2, 1, figsize=(6.75, 4.65), height_ratios=(6, 2), sharex=True)
-    fig.subplots_adjust(left=.17, right=.885, bottom=.14, top=.925, hspace=.40)
+    fig.subplots_adjust(left=.17, right=.92, bottom=.14, top=.925, hspace=.40)
+    norm = Normalize(vmin=10, vmax=75)
     for ax, (readout, title) in zip(axes, panels, strict=True):
         rows = reserved_readout_rows(summary, readout)
-        table = rows.value.unstack("subset") * 100
+        table = rows.value.unstack("subset", sort=False) * 100
         table.index = pd.MultiIndex.from_tuples(
             [(TEST_DISPLAY.get(model, model), TEST_MODEL_FAMILY[model]) for model in table.index],
             names=["method_display", "family"],
         )
-        draw_mendelian_heatmap(ax, table)
+        draw_mendelian_heatmap(ax, table, norm)
         ax.set_title(title, loc="left", weight="bold", fontsize=MATPLOTLIB_BASE_SIZE)
+    fig.colorbar(axes[0].images[0], ax=axes, fraction=.025, pad=.025, aspect=32,
+                 ticks=[10, 20, 30, 40, 50, 60, 70, 75], label="AUPRC (%)")
     return fig
 
 
