@@ -161,64 +161,71 @@ much lower cost}
 \centering
 \small
 \renewcommand{\arraystretch}{1.15}
-\begin{tabular}{|p{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}
-\hline
+\begin{tabular}{p{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}}
+% \hline
 \textbf{A \quad Multispecies training sequences}\par
 \includegraphics[width=\linewidth]{figures/multispecies_training_sequences.pdf}
 \\[3pt]
-\hline
+% \hline
 \textbf{B \quad Learning to predict DNA}\par
 \includegraphics[width=\linewidth]{figures/next_base_prediction.pdf}
 \\[3pt]
-\hline
+% \hline
 \textbf{C \quad From sequences to variant scores}\par
 \includegraphics[width=\linewidth]{figures/variant_scoring_workflow.pdf}
 \\[3pt]
-\hline
+% \hline
 \end{tabular}
 \caption{From DNA to variant ranking.
-\textbf{A}, DNA from multiple species is selected by functional region and
-sampled as individual sequences; the model does not receive a multispecies
-alignment. CDS, upstream, and downstream regions are annotation-derived;
-ncRNA and enhancer-region annotations are projected from human through
-whole-genome alignments. Downstream denotes sequence after the CDS end,
-not annotated 3-prime UTRs; enhancer regions denote the non-promoter cCRE
-collection. See Figure~\ref{fig:datasets} for detailed provenance.
-\textbf{B}, A Qwen3-like causal Transformer learns to predict each base from its
-preceding sequence, producing sequence probabilities and learned
-representations. The abbreviated example shows shifted next-base targets.
-The standard Marin DNA input is 255 DNA bases preceded by a BOS token.
-Training uses DNA without variant-effect labels.
-\textbf{C}, Both readouts use the frozen model. The zero-shot damage score
-negates the mean alternate-minus-reference log-likelihood ratio (LLR)
-across forward and reverse-complement strands. Only the linear probe
-uses labeled variants. Its inputs are the pooled reference embedding
-and the change in embedding after substituting the alternate allele.}
+(\textbf{A}) Individual DNA sequences are sampled from functional
+regions across diverse species (see Figure~\ref{fig:datasets}).
+(\textbf{B}) A Qwen3-like causal Transformer is trained to predict
+successive nucleotides in 255-base sequences without variant-effect
+labels.
+(\textbf{C}) Variant prediction using the frozen model, either
+directly from sequence likelihood ratios (zero-shot) or through
+linear probes fitted to reference and alternate allele
+representations using labeled variants.}
 \label{fig:model-overview}
 \end{figure}
 
-To assess whether a compact, standard autoregressive Transformer can
-learn biologically useful sequence constraints, we evaluated the
-1B-parameter Marin DNA model on human Mendelian variant effect
-prediction. Despite being trained on sequences of just 255 bases,
-the model is intended to capture functional constraints across
-diverse genomic regions. Using a benchmark derived from
-TraitGym~\cite{benegas2025traitgym}, we assessed the ability of
-the model to distinguish pathogenic variants from matched population
-controls across eight variant classes. We evaluated 9,480 variants
-on a chromosome-disjoint test partition reserved from model
-development (Methods). We considered two approaches to variant
-prediction: zero-shot scoring based on the relative likelihoods
-of reference and alternate sequences, and linear probes fitted to
-frozen model representations using development-set variant labels
-(Figure~\ref{fig:model-overview}). Our principal comparator was Evo 2
-40B~\cite{brixi2026evo2}, a substantially larger single-sequence
-genomic language model. We also evaluated smaller Evo 2 models,
-the alignment-based GPN-Star~\cite{ye2025gpnstar}, and
-AlphaGenome~\cite{avsec2026alphagenome}, which is trained on
-experimental functional-genomics measurements.
+Marin DNA uses a standard autoregressive Transformer to learn
+sequence properties of functional genomic regions across diverse
+species. We constructed training datasets comprising coding,
+upstream and downstream sequences from diverse animal genomes,
+together with noncoding RNA (ncRNA) and enhancer-region sequences
+from mammalian genomes (Figure~\ref{fig:model-overview}A).
+Although whole-genome alignments were used to construct the
+latter two datasets, the model receives individual DNA sequences
+rather than alignments. The model is trained to predict successive
+nucleotides in sequences of just 255 bases, without variant-effect
+labels (Figure~\ref{fig:model-overview}B). We first investigated
+the extent to which a 1B-parameter model trained in this way
+could learn biologically useful sequence constraints across
+diverse genomic regions.
 
-\begin{figure*}[t]
+To assess what the model had learned, we evaluated its ability
+to distinguish pathogenic Mendelian variants from matched
+population controls across eight variant classes, using a
+benchmark derived from TraitGym~\cite{benegas2025traitgym}.
+We considered two complementary approaches to variant prediction:
+zero-shot scoring based on the relative likelihoods of reference
+and alternate sequences, and linear probes fitted to frozen
+model representations using development-set variant labels
+(Figure~\ref{fig:model-overview}C). The former assesses the
+ability of the model to predict variant effects directly from
+sequence likelihoods, whereas the latter assesses the information
+accessible through its learned representations. We evaluated
+both approaches on 9,480 variants from a chromosome-disjoint
+test partition reserved from model development (Methods).
+We summarize aggregate predictive performance using the
+unweighted mean of the areas under the precision--recall
+curve (AUPRC) across the eight variant classes (macro-AUPRC).
+Our principal comparator was Evo~2 40B~\cite{brixi2026evo2},
+a substantially larger genomic language model that also
+operates on individual DNA sequences.
+
+\begin{figure*}
 \centering
 \includegraphics[width=\textwidth]{figures/vep_performance_vs_throughput.pdf}
 \caption{Mendelian variant prediction and estimated cost per million variants.
@@ -233,86 +240,95 @@ variants. Dollar amounts are illustrative estimates at AWS on-demand prices.}
 \label{fig:performance}
 \end{figure*}
 
+
 Despite the substantial difference in model size, Marin DNA 1B
-and Evo 2 40B achieved similar zero-shot variant prediction
+and Evo~2 40B achieved similar zero-shot variant prediction
 performance, with macro-AUPRCs of 38.0\% and 38.2\%, respectively
 (Figure~\ref{fig:performance}). The difference was
 $-0.18$ percentage points (paired 95\% bootstrap confidence
 interval: $-4.42$ to $+4.17$). Marin DNA also outperformed
-both smaller Evo 2 models in aggregate zero-shot prediction.
-When linear probes were fitted to the frozen model representations,
-Marin DNA achieved a macro-AUPRC of 41.3\%, compared with
-35.8\% for Evo 2 40B, a difference of 5.51 percentage points
-(95\% confidence interval: 1.42 to 10.38). Interestingly,
-linear probing improved aggregate predictive performance relative
-to zero-shot scoring for Marin DNA, whereas the opposite was
-observed for Evo 2 40B. These results demonstrate that a
-substantially smaller, conventional Transformer can achieve
-competitive zero-shot variant prediction and learn representations
-that support effective supervised prediction of variant effects.
-
-Similar aggregate performance, however, masks substantial
-differences between models across functional regions
-(Supplementary Figure~\ref{fig:benchmarks}).
-For example, Evo 2 40B
-achieved substantially higher zero-shot AUPRC than Marin DNA
-for splicing variants (59.7\% versus 43.4\%), whereas Marin DNA
-achieved considerably higher linear-probe AUPRC for ncRNA
-variants (56.2\% versus 23.4\%). Among models exploiting
-additional sources of biological information, the alignment-based
-GPN-Star achieved the highest zero-shot macro-AUPRC (45.4\%),
-with particularly strong performance on missense variants.
-AlphaGenome achieved a macro-AUPRC of 37.8\%, similar to
-Marin DNA and Evo 2 40B, but exhibited a markedly different
-performance profile, achieving the highest AUPRC for promoter
-variants (51.6\%) and the lowest for missense variants (11.6\%)
-under the scoring procedure used here. These complementary
-strengths highlight the value of different sources of biological
-information and motivate investigating how the composition of
-pretraining data influences predictive performance across
-functional regions.
+the smaller Evo~2 7B and 1B models, which achieved
+macro-AUPRCs of 33.5\% and 30.5\%, respectively.
+When linear probes were fitted to the frozen model
+representations, Marin DNA achieved a macro-AUPRC of
+41.3\%, compared with 35.8\% for Evo~2 40B, a difference
+of 5.51 percentage points (paired 95\% bootstrap confidence
+interval: 1.42 to 10.38). Interestingly, linear probing
+improved aggregate predictive performance relative to
+zero-shot scoring for Marin DNA, whereas the opposite
+was observed for Evo~2 40B. These results demonstrate
+that a substantially smaller, conventional Transformer
+can achieve competitive zero-shot variant prediction
+and learn representations that support effective supervised
+prediction of variant effects.
 
 Marin DNA achieves this level of predictive performance at
-substantially lower computational cost. We estimate that training
-the final Marin DNA 1B model required approximately
+substantially lower computational cost. At the measured
+throughput on NVIDIA H100 GPUs, scoring one million variants
+requires an estimated 1.26 GPU-hours for Marin DNA, compared
+with 3,174 GPU-hours for Evo~2 40B, a reduction of approximately
+2,500-fold (Figure~\ref{fig:performance}). Even relative to
+the similarly sized Evo~2 1B model, Marin DNA requires
+approximately 73-fold less GPU time. These measurements
+reflect differences in model size, sequence context length
+and scoring implementation. Notably, Marin DNA achieves
+competitive predictive performance using only 255 bases of
+sequence context, compared with the 8,192 bases used for
+Evo~2 in these experiments. The computational requirements
+for training are also substantially lower: we estimate that
+training the final Marin DNA 1B model required approximately
 $1.1 \times 10^{21}$ FLOPs, around 2,000-fold less than the
-reported training compute for Evo 2 40B~\cite{brixi2026evo2}.
-For many researchers, however, the cost of inference is of
-greater practical importance. At the measured throughput on
-NVIDIA H100 GPUs, scoring one million variants requires an
-estimated 1.26 GPU-hours for Marin DNA, compared with 3,174
-GPU-hours for Evo 2 40B
-(Figure~\ref{fig:performance}). Even relative to the
-similarly sized Evo 2 1B model, Marin DNA requires approximately
-73-fold less GPU time. These differences reflect both model
-size and sequence context length: Marin DNA achieves competitive
-predictive performance using only 255 bases of sequence context,
-compared with the 8,192 bases used for Evo 2 in these experiments.
-The low computational
-requirements make large-scale variant effect prediction with
-genomic language models accessible to researchers with modest
-computational resources.
+reported training compute for Evo~2 40B~\cite{brixi2026evo2}.
+These low computational requirements make large-scale
+variant-effect prediction with genomic language models
+practical for researchers with modest computational resources.
 
-Beyond computational efficiency, an important consideration
-for genomic foundation models is the reproducibility of
-predictions across hardware platforms. To assess this, we
-scored the same 100 Mendelian test variants using different
-accelerators. Marin DNA, using conventional BF16 inference,
-produced highly concordant scores across NVIDIA Hopper
-(H100), Blackwell (GB200) and Google TPU v6e hardware.
-In contrast, Evo 2 40B produced
-substantially different scores on Hopper and Blackwell hardware, with
-little agreement in variant rankings and a mean absolute
-score difference comparable to the magnitude of the original
-scores (Supplementary Table~\ref{tab:hardware-portability}).
+A further practical consideration is the reproducibility
+of model predictions across hardware platforms. We scored
+the same 100 Mendelian test variants using different
+accelerators (Supplementary Table~\ref{tab:hardware-portability}).
+Marin DNA, using conventional BF16 inference, produced
+highly concordant scores across NVIDIA Hopper (H100),
+Blackwell (GB200) and Google TPU v6e hardware, with
+Spearman's rank correlations exceeding 0.998.
+In contrast, the original Evo~2 40B checkpoint produced
+substantially different scores on Hopper and Blackwell
+hardware, with a rank correlation of $-0.044$.
 This observation is consistent with previously documented
-sensitivity of the original Evo 2 checkpoints to Hopper
+sensitivity of the original Evo~2 checkpoints to Hopper
 FP8 arithmetic~\cite{ding2026accuracy,nvidia2026bionemo},
 although adapted checkpoints are now available.
-These results illustrate the importance of numerical
-reproducibility in the long-term deployment of genomic
-language models and the practical value of building on
-widely supported computational infrastructure.
+These results illustrate the practical value of numerically
+reproducible implementations built on widely supported
+computational infrastructure.
+
+Similar aggregate predictive performance, however, masks
+substantial differences in performance across functional
+regions (Supplementary Figure~\ref{fig:benchmarks}).
+For example, Evo~2 40B achieved substantially higher
+zero-shot AUPRC than Marin DNA for splicing variants
+(59.7\% versus 43.4\%), whereas Marin DNA achieved
+higher zero-shot AUPRC for 3$^\prime$ UTR variants
+(38.6\% versus 22.7\%). Differences were also apparent
+in the predictive performance of linear probes, with
+Marin DNA achieving substantially higher AUPRC for ncRNA
+variants (56.2\% versus 23.4\%).
+We also examined models that exploit additional sources
+of biological information. The alignment-based
+GPN-Star~\cite{ye2025gpnstar} achieved the highest zero-shot
+macro-AUPRC (45.4\%), with particularly strong performance
+on missense variants. AlphaGenome~\cite{avsec2026alphagenome},
+which is trained on experimental functional-genomics
+measurements, achieved a macro-AUPRC of 37.8\%, similar
+to Marin DNA and Evo~2 40B, but exhibited a markedly
+different performance profile, achieving the highest AUPRC
+for promoter variants (51.6\%) and the lowest for missense
+variants (11.6\%) under the scoring procedure used here.
+These complementary strengths raise the question of
+whether the predictive capabilities of genomic language
+models across functional regions can be deliberately
+shaped through the selection and relative representation
+of sequences during pretraining.
 
 \subsection{Balancing and broadening training data improves variant prediction}
 
