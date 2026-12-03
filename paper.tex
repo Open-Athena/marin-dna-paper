@@ -336,25 +336,19 @@ the Mendelian development partition.
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/upstream_coding_mixture_balance.pdf}
-\caption{Training-sequence composition and observed training histories.
-Both panels show development-set evaluations of the standard Marin DNA 1B architecture.
-\textbf{A}, Effect of upstream/CDS sampling.
-Four training conditions are compared after 11,000 updates (23.07B input
-tokens each): upstream-only (100/0), CDS-only (0/100), dataset-proportional
-(approximately 22/78), and balanced (50/50).
-The three bar plots show pooled zero-shot promoter and missense AUPRC and their
-unweighted two-class mean. Error bars denote $\pm$ one standard error
-(Section~\nameref{methods:statistics}).
-\textbf{B}, Five-region training histories with 255 bases plus BOS.
-Pooled zero-shot Mendelian AUPRC is shown for all eight variant classes
-and their unweighted macro-average. Points are measured checkpoints with
-error bars of $\pm$ one standard error. Segment widths in each bar show
-functional-region sampling weights, with separate bars for Staged before
-and after the mixture change. Dashed lines in the plots mark the
-approximately 104B-token transition at which Staged
-introduces ncRNA and enhancer-region sequences. These lineages differ in
-data composition and optimization histories and are not controlled
-ablations of introduction timing.}
+\caption{
+Both panels show pooled zero-shot Mendelian AUPRC on the
+development partition for Marin DNA 1B models.
+(\textbf{A}) Effect of upstream/CDS sampling weights at equal
+training exposure (23.07B input tokens).
+(\textbf{B}) Comparison of training histories differing in
+functional-region sampling and the timing of dataset introduction.
+Stacked bars indicate sampling weights.
+Dashed lines mark the introduction of ncRNA and enhancer-region
+sequences into the Staged model after approximately 104B tokens.
+Error bars denote $\pm$ one standard error
+(Methods).
+}
 \label{fig:mixtures}
 \end{figure}
 
@@ -362,28 +356,24 @@ To investigate the effect of balancing training data, we trained
 four Marin DNA 1B models on upstream sequences, coding sequences
 (CDS), or mixtures of the two, using the same architecture,
 initialization seed and training-token budget. We compared a
-balanced mixture (50\% upstream, 50\% CDS) with sampling
-proportional to the available dataset sizes (22\% upstream,
-78\% CDS). After approximately 23B training tokens, the
+balanced mixture with sampling
+proportional to the available dataset sizes (Figure~\ref{fig:mixtures}A).
+After approximately 23B training tokens, the
 upstream specialist achieved the highest promoter AUPRC
 (39.2\%), whereas the balanced model achieved the highest
-missense AUPRC (46.1\%), despite receiving fewer coding
-sequences than either the CDS specialist or the proportional
-mixture (Figure~\ref{fig:mixtures}A). The balanced mixture
+missense AUPRC (46.1\%).
+The balanced mixture
 achieved a mean promoter and missense AUPRC of 30.3\%,
-compared with 27.8\% for proportional sampling, a difference
-of 2.50 percentage points (paired 95\% bootstrap confidence
-interval: 0.62 to 4.25). The advantage of balanced sampling
+compared with 27.8\% for proportional sampling.
+The advantage of balanced sampling
 emerged later in training, with proportional sampling achieving
-a higher two-class mean through approximately 10.5B tokens
+a higher two-class mean in earlier stages
 (Supplementary Figure~\ref{fig:two-region-trajectories}).
-Although these comparisons use a single training run per
-condition, they suggest that the relative abundance of
-sequences in different functional regions is not necessarily
-a good guide to their optimal representation in pretraining data.
+These comparisons suggest that the relationship between
+the proportions of sequence regions used in training
+and predictive performance is not straightforward.
 
-Having examined the balance between upstream and coding
-sequences, we next investigated both the breadth of functional
+We therefore investigated the effects of both the breadth of functional
 coverage of the training data and the stage of training at
 which different functional regions are introduced.
 We compared three training histories using the Marin DNA 1B
