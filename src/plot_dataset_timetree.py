@@ -15,7 +15,8 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import pandas as pd
 
-BLUE, ORANGE = '#2878a5', '#d77b32'
+# Matplotlib's default tab:blue and tab:orange.
+BLUE, ORANGE = '#1f77b4', '#ff7f0e'
 
 # Display names only; topology and dates come from the TimeTree exports.
 ANIMAL_LABELS = {'Porifera': 'Sponges',
