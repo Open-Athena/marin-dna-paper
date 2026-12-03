@@ -388,11 +388,12 @@ REGION_COLORS = {
     "ccre_non_promoter": _TAB20C[9],
 }
 
-# Model size is ordinal: larger models are darker. The palest end of viridis
-# is skipped because it is hard to see on a white page.
-PARAM_CMAP = mpl.colormaps["viridis"]
+# Model size is ordinal: shades of one neutral hue, darker for larger models.
+# The palest greys are skipped because they are hard to see on a white page,
+# and black is skipped so that marker outlines stay visible.
+PARAM_CMAP = mpl.colormaps["Greys"]
 
-PARAM_CMAP_LIGHT_END = 0.8
+PARAM_CMAP_RANGE = (0.4, 0.8)
 
 # Blue and orange are reserved for the scoring methods, so the shared AUPRC
 # scale is neutral. The ends are clipped so that the lowest cells stay visible
@@ -426,8 +427,6 @@ MODEL_FAMILY_MARKERS = {
 
 COMPARISON_ERRORBAR_ALPHA = 1.0
 
-LEGEND_Y = 0.10
-
 X_LABEL_PAD = 0
 
 LEGEND_KW = dict(
@@ -440,10 +439,11 @@ LEGEND_KW = dict(
 
 def palette(param_counts: list[int]) -> dict[int, tuple]:
     cmap = PARAM_CMAP
+    light, dark = PARAM_CMAP_RANGE
     if len(param_counts) == 1:
-        return {param_counts[0]: cmap(PARAM_CMAP_LIGHT_END / 2)}
+        return {param_counts[0]: cmap((light + dark) / 2)}
     return {
-        p: cmap(PARAM_CMAP_LIGHT_END * (1 - i / (len(param_counts) - 1)))
+        p: cmap(light + (dark - light) * i / (len(param_counts) - 1))
         for i, p in enumerate(param_counts)
     }
 
@@ -459,7 +459,7 @@ def shape_legend_handles(include_reference: bool = True):
     """Proxy artists for the marker-shape legend (no axes side-effects)."""
     common = dict(
         color="w",
-        markerfacecolor="lightgray",
+        markerfacecolor="white",
         markeredgecolor="k",
         linestyle="",
     )
@@ -490,35 +490,6 @@ def params_legend_handles(palette: dict, params: list[int]):
     ]
     labels = [params_label(p) for p in sorted_params]
     return handles, labels
-
-
-def attach_params_legend_below(
-    fig,
-    palette: dict,
-    params: list[int],
-    *,
-    width_scale: float = 1.0,
-    handlelength: float | None = None,
-) -> None:
-    """Single horizontal `model params` legend, centered just below the x-axis.
-
-    `width_scale` shrinks/expands the inter-pair gap (columnspacing) — smaller
-    values produce a more compact legend. `handlelength` (if given) tightens the
-    marker-to-label gap for an even more compact strip.
-    """
-    p_handles, p_labels = params_legend_handles(palette, params)
-    kw = {**LEGEND_KW, "columnspacing": LEGEND_KW["columnspacing"] * width_scale}
-    if handlelength is not None:
-        kw["handlelength"] = handlelength
-    fig.legend(
-        p_handles,
-        p_labels,
-        ncol=len(p_handles),
-        title="Model parameters",
-        loc="upper center",
-        bbox_to_anchor=(0.5, LEGEND_Y),
-        **kw,
-    )
 
 
 TWO_LEGEND_KW = {**LEGEND_KW, "columnspacing": 0.6, "handlelength": 0.9}
@@ -1086,6 +1057,16 @@ def plot_loss_scaling(
                 color=palette[int(params)],
                 zorder=2,
             )
+            # The curves never cross, so each is named at its right-hand end.
+            ax.annotate(
+                params_label(params),
+                (line["step"].iloc[-1], line["value"].iloc[-1]),
+                xytext=(4, 0),
+                textcoords="offset points",
+                va="center",
+                fontsize=MATPLOTLIB_NOTE_SIZE,
+                annotation_clip=False,
+            )
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_xlabel("Step", labelpad=X_LABEL_PAD)
@@ -1095,13 +1076,8 @@ def plot_loss_scaling(
         # Loss values span ~0.5–1.5; render as plain decimals rather than 6×10⁻¹ etc.
         set_plain_decimal_yticks(ax)
 
-    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.tight_layout()
     set_square_subplot_height(fig, axes, LOSS_SCALING_SUBPLOT_HEIGHT_PX)
-
-    params_present = sorted({int(p) for p in history["params"].dropna().unique()})
-    attach_params_legend_below(
-        fig, palette, params_present, width_scale=0.4, handlelength=1.0
-    )
     return fig
 
 
