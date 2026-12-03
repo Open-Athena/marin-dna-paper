@@ -2136,10 +2136,12 @@ def apply_style() -> None:
     )
 
 
+# Only the balanced mixture is coloured. The other arms are greys, darker with
+# more CDS, so that nothing here borrows a region or training-recipe colour.
 TWO_REGION_CONDITIONS = (
-    ("upstream_only", "Upstream only (100/0)", "tab:olive"),
-    ("cds_only", "CDS only (0/100)", "tab:purple"),
-    ("proportional", "Proportional (~22/78)", "tab:gray"),
+    ("upstream_only", "Upstream only (100/0)", "0.75"),
+    ("cds_only", "CDS only (0/100)", "0.25"),
+    ("proportional", "Proportional (~22/78)", "0.5"),
     ("balanced", "Balanced (50/50)", "tab:red"),
 )
 TWO_REGION_PANELS = (
