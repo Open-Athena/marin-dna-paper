@@ -189,17 +189,18 @@ representations using labeled variants.}
 \label{fig:model-overview}
 \end{figure}
 
-Marin DNA uses a standard autoregressive Transformer to learn
+Marin DNA uses a standard autoregressive Transformer \cite{vaswani2017attention} to learn
 sequence properties of functional genomic regions across diverse
 species. We constructed training datasets comprising coding,
-upstream and downstream sequences from diverse animal genomes,
+upstream and downstream sequences from diverse animal genomes
+(Supplementary Figure~\ref{fig:dataset-timetree}),
 together with noncoding RNA (ncRNA) and enhancer-region sequences
 from mammalian genomes (Figure~\ref{fig:model-overview}A).
 Although whole-genome alignments were used to construct the
 latter two datasets, the model receives individual DNA sequences
 rather than alignments. The model is trained to predict successive
-nucleotides in sequences of just 255 bases, without variant-effect
-labels (Figure~\ref{fig:model-overview}B). We first investigated
+nucleotides in sequences 255 bases, without variant-effect
+labels (Figure~\ref{fig:model-overview}B, Methods). We first investigated
 the extent to which a 1B-parameter model trained in this way
 could learn biologically useful sequence constraints across
 diverse genomic regions.
@@ -212,7 +213,7 @@ We considered two complementary approaches to variant prediction:
 zero-shot scoring based on the relative likelihoods of reference
 and alternate sequences, and linear probes fitted to frozen
 model representations using development-set variant labels
-(Figure~\ref{fig:model-overview}C). The former assesses the
+(Figure~\ref{fig:model-overview}C, Methods). The former assesses the
 ability of the model to predict variant effects directly from
 sequence likelihoods, whereas the latter assesses the information
 accessible through its learned representations. We evaluated
@@ -241,19 +242,16 @@ variants. Dollar amounts are illustrative estimates at AWS on-demand prices.}
 \end{figure*}
 
 
-Despite the substantial difference in model size, Marin DNA 1B
+Despite the difference in model size, Marin DNA 1B
 and Evo~2 40B achieved similar zero-shot variant prediction
 performance, with macro-AUPRCs of 38.0\% and 38.2\%, respectively
-(Figure~\ref{fig:performance}). The difference was
-$-0.18$ percentage points (paired 95\% bootstrap confidence
-interval: $-4.42$ to $+4.17$). Marin DNA also outperformed
+(Figure~\ref{fig:performance}). Marin DNA also outperformed
 the smaller Evo~2 7B and 1B models, which achieved
 macro-AUPRCs of 33.5\% and 30.5\%, respectively.
 When linear probes were fitted to the frozen model
 representations, Marin DNA achieved a macro-AUPRC of
-41.3\%, compared with 35.8\% for Evo~2 40B, a difference
-of 5.51 percentage points (paired 95\% bootstrap confidence
-interval: 1.42 to 10.38). Interestingly, linear probing
+41.3\%, compared with 35.8\% for Evo~2 40B.
+Interestingly, linear probing
 improved aggregate predictive performance relative to
 zero-shot scoring for Marin DNA, whereas the opposite
 was observed for Evo~2 40B. These results demonstrate
@@ -262,7 +260,7 @@ can achieve competitive zero-shot variant prediction
 and learn representations that support effective supervised
 prediction of variant effects.
 
-Marin DNA achieves this level of predictive performance at
+Marin DNA achieves this competetive predictive performance at
 substantially lower computational cost. At the measured
 throughput on NVIDIA H100 GPUs, scoring one million variants
 requires an estimated 1.26 GPU-hours for Marin DNA, compared
@@ -291,16 +289,18 @@ Marin DNA, using conventional BF16 inference, produced
 highly concordant scores across NVIDIA Hopper (H100),
 Blackwell (GB200) and Google TPU v6e hardware, with
 Spearman's rank correlations exceeding 0.998.
-In contrast, the original Evo~2 40B checkpoint produced
+In contrast, the originally published Evo~2 40B
+checkpoint produced
 substantially different scores on Hopper and Blackwell
 hardware, with a rank correlation of $-0.044$.
 This observation is consistent with previously documented
-sensitivity of the original Evo~2 checkpoints to Hopper
+sensitivity of these Evo~2 checkpoints to Hopper
 FP8 arithmetic~\cite{ding2026accuracy,nvidia2026bionemo},
 although adapted checkpoints are now available.
-These results illustrate the practical value of numerically
-reproducible implementations built on widely supported
-computational infrastructure.
+These results illustrate a practical advantage of using
+widely adopted model architectures: the ability to build
+on mature, reliable and highly optimized software and
+hardware infrastructure.
 
 Similar aggregate predictive performance, however, masks
 substantial differences in performance across functional
