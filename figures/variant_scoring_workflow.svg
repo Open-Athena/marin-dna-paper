@@ -7,7 +7,6 @@
     </marker>
   </defs>
 
-  <rect x="1" y="1" width="678" height="216" rx="14" fill="#ffffff" stroke="#d9d9d9"/>
   <rect x="10" y="27" width="134" height="164" rx="12" fill="#fafafa" stroke="#cccccc"/>
   <g fill="#555555" font-size="18" font-weight="700">
     <text x="19" y="56">REFERENCE</text>
