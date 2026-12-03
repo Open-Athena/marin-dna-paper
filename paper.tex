@@ -424,78 +424,101 @@ representations.
 \subsection{Scaling improves representations beyond what likelihood scores
 reveal}
 
-
-Increasing model scale generally improves language-modeling performance,
-but improvements in sequence prediction need not translate directly
-into better variant-effect prediction. In particular, likelihood-based
-scoring measures how a sequence change affects the model's predictions,
-whereas linear probes assess the information accessible in its learned
-representations. We investigate this distinction by evaluating Marin DNA
-models across a range of parameter counts, comparing both readouts on
-matched variants. Alongside clinically curated Mendelian variants, we
-use saturation genome editing (SGE) datasets [TODO citation],
-which provide experimental
-measurements of variant effects. This allows us to examine whether the
-benefits of scaling depend on the evaluation task and scoring protocol.
-[TODO reference Method for details]
-
-To investigate how model scale affects variant prediction, we trained
-eight Marin DNA models ranging from 46M to 4B parameters, each using
-the same training-data mixture and approximately 85B input tokens.
-We calibrated optimizer hyperparameters on a 25M-parameter reference
-model and transferred them to larger models using fixed rules for
-batch size and training duration (Methods).
-Across the eight model sizes, sequence monitoring loss decreased
-smoothly with parameter count and was well described by a power-law
-relationship (Figure~\ref{fig:missense-scaling}A).
-Thus, the common training recipe produced progressively better
-sequence predictors over the tested model-size range.
+Increasing model scale generally improves language-modeling
+performance. However, the preceding experiments suggest that
+likelihood-based variant prediction and the information
+accessible through learned representations can respond
+differently to changes in pretraining. We therefore
+investigated whether improvements in sequence prediction
+with increasing model size were accompanied by improvements
+in variant prediction, comparing zero-shot likelihood-based
+scoring and linear probes fitted to learned representations
+on the same variants.
 
 
-\begin{itemize}
-\item Mendelian missense prediction reveals information that likelihood
-scores alone miss. Lead with Figure~\ref{fig:missense-scaling}B: as model size
-increases, likelihood-based ranking worsens beyond an intermediate size while
-probe performance improves. The analogous pattern in Evo 2 shows that this
-observation spans two model families; it does not establish a shared mechanism.
-\item One scoring rule is therefore insufficient to judge whether scaling
-has improved a model. Use Figure~\ref{fig:missense-scaling}C
-to contrast SGE missense, where both readouts improve; cite Supplementary
-Figure~\ref{fig:downstream} for the existing evidence. Explain SGE as
-experimental
-measurements of variant effects. Note briefly that reliable optimization and
-predictable sequence-loss scaling support the comparison, with details in
-Methods Sections~\nameref{methods:transfer} and~\nameref{methods:scaling}.
-The monitoring loss is not a held-out generalization estimate, and its
-relationship to VEP varies by readout (Supplementary Figure~\ref{fig:loss-vep}).
-Close on room for further scaling: 1B is a practical choice, not a demonstrated
-optimum, and improvements should be assessed across tasks and readouts.
-\end{itemize}
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/missense_readout_scaling.pdf}
 \caption{Model scaling and variant prediction.
-\textbf{A}, Terminal conservation-weighted human monitoring loss across
-eight Marin DNA model sizes, with the descriptive fit
-$L(N)=AN^{-\alpha}+L_{\infty}$ ($A=17.6$, $L_{\infty}=0.192$;
-$\alpha$ and $R^2$ shown in the panel). The curve is restricted to the
-observed parameter range. These models used approximately 84.77B
-model-input tokens each, the dataset-proportional CDS/upstream/downstream
-mixture, and transferred optimization settings, rather than the final
-Staged five-region recipe. Monitoring loci were not excluded from
-pretraining; the fixed-token fit establishes neither generalization to
-independent loci nor compute-optimal scaling.
-\textbf{B}, Mendelian missense AUPRC for the same Marin DNA models and
-the available Evo 2 models (1B, 7B, and 40B), using zero-shot
-likelihood-ratio scoring and linear probes.
-\textbf{C}, SGE missense AUPRC for the eight Marin DNA models under
-both scoring methods. B and C show chromosome-weighted AUPRC with
-$\pm$ one chromosome-bootstrap standard error. Marin DNA readouts use
-identical variants across sizes. Evo~2 summaries have matching missense
-counts but lack identifiers for a cross-family match. Connecting lines
-join measured endpoints.}
+(\textbf{A}) Terminal conservation-weighted sequence monitoring
+loss across eight Marin DNA model sizes, with a fitted power-law
+relationship.
+(\textbf{B}) Mendelian missense variant prediction across Marin DNA
+and Evo~2 model sizes.
+(\textbf{C}) Prediction of missense variant effects measured by
+saturation genome editing (SGE) across Marin DNA model sizes.
+Panels B and C compare zero-shot likelihood-ratio scoring and
+linear probes, showing chromosome-weighted AUPRC with error bars
+representing $\pm$ one bootstrap standard error.}
 \label{fig:missense-scaling}
 \end{figure}
+
+We trained eight Marin DNA models ranging from 46M to 4B
+parameters, each using the same dataset-proportional mixture
+of coding, upstream and downstream sequences and approximately
+85B input tokens. We calibrated optimizer hyperparameters
+on a 25M-parameter reference model and transferred them to
+larger models using fixed rules accounting for batch size
+and training duration (Methods
+Sections~\nameref{methods:transfer}
+and~\nameref{methods:scaling}).
+Both training and sequence monitoring losses generally decreased with
+increasing model size throughout training
+(Supplementary Figure~\ref{fig:scaling}).
+Across the
+eight model sizes, terminal sequence monitoring loss was well described by a
+power-law relationship with parameter count
+(Figure~\ref{fig:missense-scaling}A).
+Although the genomic
+loci used to monitor sequence loss were not excluded from pretraining, these
+results establish that the common training recipe produced progressively better
+sequence prediction on the monitored sequences as model size increased.
+
+Despite the consistent improvement in sequence modeling,
+zero-shot prediction of Mendelian missense variants initially
+improved with increasing model size but deteriorated beyond
+an intermediate size (Figure~\ref{fig:missense-scaling}B).
+In contrast, linear probes fitted to the frozen representations
+of the same models achieved progressively higher predictive
+performance. Thus, although the larger models became less
+effective at distinguishing pathogenic variants from
+population controls using likelihood ratios, their learned
+representations supported increasingly accurate prediction
+of variant effects. A similar divergence between zero-shot
+and linear-probe performance was observed across the
+available Evo 2 model sizes, suggesting that this phenomenon
+is not specific to Marin DNA. These results demonstrate
+that a deterioration in likelihood-based variant prediction
+with increasing model size need not indicate a deterioration
+in the information accessible through learned representations.
+
+To investigate whether this divergence extended to other
+variant prediction tasks, we evaluated missense variants
+from saturation genome editing (SGE) datasets~\cite{sgebenchcard}
+which provide experimental measurements of variant effects
+rather than classifications based on clinical and population
+evidence (Methods).
+In contrast to Mendelian missense prediction, both zero-shot
+and linear-probe performance on SGE missense variants
+generally improved with increasing model size, although
+the gains in zero-shot performance became less pronounced
+for larger models (Figure~\ref{fig:missense-scaling}C).
+The relationship between model scale and predictive
+performance also varied across other variant classes
+(Supplementary Figure~\ref{fig:downstream}).
+Across the variant classes examined, improvements in regional
+sequence monitoring loss were consistently associated with
+improvements in linear-probe performance, whereas the
+relationship with zero-shot performance was more variable
+(Supplementary Figure~\ref{fig:loss-vep}).
+Together, these results suggest that the benefits of scaling
+genomic language models depend on both the prediction task
+and the scoring procedure. Although the 1B-parameter Marin
+DNA model provides a practical balance between predictive
+performance and computational cost, further increases in
+model scale may yield improvements that are not apparent
+from likelihood-based variant prediction alone.
+
 
 \section{Discussion}
 \begin{itemize}
