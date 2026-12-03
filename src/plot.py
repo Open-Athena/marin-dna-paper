@@ -359,7 +359,7 @@ def center_axes_block(fig, axes, reference_axes) -> None:
 # Colour roles
 #
 # General categories use Matplotlib's default tab10 colours. Functional regions
-# use muted tab20b shades, so that they read as a separate family. Each set was
+# use lighter tab20c shades, so that they read as a separate family. Each set was
 # chosen for separation under simulated protanopia and deuteranopia: tab10 in
 # its default order is not safe (orange/green and blue/purple collapse), so
 # green is never used and no role relies on the blue/purple pair.
@@ -376,16 +376,16 @@ SCORING_PROTOCOL_COLORS = {
     "probe": "tab:orange",
 }
 
-_TAB20B = [mpl.colors.to_hex(color) for color in mpl.color_sequences["tab20b"]]
+_TAB20C = [mpl.colors.to_hex(color) for color in mpl.color_sequences["tab20c"]]
 
-# One shade from each tab20b hue family. The annotation-derived regions take
-# violet, gold and green; the two alignment-projected regions take rose and plum.
+# Two hue families, one per data source: the annotation-derived regions are
+# three shades of purple and the alignment-projected regions two of green.
 REGION_COLORS = {
-    "cds": _TAB20B[2],
-    "upstream": _TAB20B[10],
-    "downstream": _TAB20B[4],
-    "ncrna_exon": _TAB20B[15],
-    "ccre_non_promoter": _TAB20B[16],
+    "cds": _TAB20C[12],
+    "upstream": _TAB20C[13],
+    "downstream": _TAB20C[14],
+    "ncrna_exon": _TAB20C[8],
+    "ccre_non_promoter": _TAB20C[9],
 }
 
 # Model size is ordinal: larger models are darker. The palest end of viridis

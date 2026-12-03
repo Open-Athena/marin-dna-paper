@@ -39,7 +39,7 @@ Q 176.4 57.6 176.4 54
 L 176.4 42.48 
 Q 176.4 38.88 180 38.88 
 z
-" clip-path="url(#pf31ee775eb)" style="fill: #d3d4f1; stroke: #6b6ecf; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#pf31ee775eb)" style="fill: #d6d3e8; stroke: #756bb1; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_3">
     <path d="M 180 61.2 
@@ -52,7 +52,7 @@ Q 176.4 79.92 176.4 76.32
 L 176.4 64.8 
 Q 176.4 61.2 180 61.2 
 z
-" clip-path="url(#pf31ee775eb)" style="fill: #f8eacb; stroke: #e7ba52; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#pf31ee775eb)" style="fill: #e2e1ee; stroke: #9e9ac8; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
     <path d="M 180 83.52 
@@ -65,7 +65,7 @@ Q 176.4 102.24 176.4 98.64
 L 176.4 87.12 
 Q 176.4 83.52 180 83.52 
 z
-" clip-path="url(#pf31ee775eb)" style="fill: #d0d7c4; stroke: #637939; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#pf31ee775eb)" style="fill: #ebebf4; stroke: #bcbddc; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_5">
     <path d="M 180 105.84 
@@ -78,7 +78,7 @@ Q 176.4 124.56 176.4 120.96
 L 176.4 109.44 
 Q 176.4 105.84 180 105.84 
 z
-" clip-path="url(#pf31ee775eb)" style="fill: #f8e0e1; stroke: #e7969c; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#pf31ee775eb)" style="fill: #c1e3cc; stroke: #31a354; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_6">
     <path d="M 180 128.16 
@@ -91,7 +91,7 @@ Q 176.4 146.88 176.4 143.28
 L 176.4 131.76 
 Q 176.4 128.16 180 128.16 
 z
-" clip-path="url(#pf31ee775eb)" style="fill: #d7c6d5; stroke: #7b4173; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#pf31ee775eb)" style="fill: #d5edd6; stroke: #74c476; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_7">
     <path d="M 124.402456 92.16 
@@ -124,7 +124,7 @@ Q 367.2 69.12 367.2 65.52
 L 367.2 48.96 
 Q 367.2 45.36 370.8 45.36 
 z
-" clip-path="url(#pf31ee775eb)" style="fill: #d3d4f1; stroke: #6b6ecf; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#pf31ee775eb)" style="fill: #d6d3e8; stroke: #756bb1; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_10">
     <path d="M 370.8 80.64 
@@ -137,7 +137,7 @@ Q 367.2 104.4 367.2 100.8
 L 367.2 84.24 
 Q 367.2 80.64 370.8 80.64 
 z
-" clip-path="url(#pf31ee775eb)" style="fill: #f8e0e1; stroke: #e7969c; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#pf31ee775eb)" style="fill: #c1e3cc; stroke: #31a354; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_11">
     <path d="M 370.8 115.92 
@@ -150,7 +150,7 @@ Q 367.2 139.68 367.2 136.08
 L 367.2 119.52 
 Q 367.2 115.92 370.8 115.92 
 z
-" clip-path="url(#pf31ee775eb)" style="fill: #d7c6d5; stroke: #7b4173; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#pf31ee775eb)" style="fill: #d5edd6; stroke: #74c476; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="text_1">
     <text style="font-weight: 700; font-size: 14px; font-family: 'Lato'; text-anchor: start; fill: #1f1e1b" x="10.8" y="19.868281" transform="rotate(-0 10.8 19.868281)">Multiple species</text>
