@@ -2331,7 +2331,7 @@ def plot_next_base_prediction():
         ax,
         216.5,
         137.5,
-        "Qwen3 causal Transformer",
+        "Qwen3-like causal Transformer",
         size=14,
         bold=True,
         align="center",
