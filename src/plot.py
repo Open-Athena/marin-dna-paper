@@ -13,7 +13,7 @@ import warnings
 from dataclasses import dataclass
 from pathlib import Path
 from string import Template
-from typing import Any, NamedTuple
+from typing import Any
 from xml.etree import ElementTree
 
 import cairosvg
@@ -24,18 +24,15 @@ import numpy as np
 import pandas as pd
 import polars as pl
 from matplotlib.axes import Axes
-from matplotlib.colors import LinearSegmentedColormap, Normalize
+from matplotlib.colors import ListedColormap, Normalize
 from matplotlib.figure import Figure
 from matplotlib.font_manager import fontManager
-from matplotlib.legend_handler import HandlerBase
 from matplotlib.lines import Line2D
 from matplotlib.patches import (
-    Circle,
     FancyArrowPatch,
     FancyBboxPatch,
     Patch,
     Rectangle,
-    Wedge,
 )
 from matplotlib.ticker import (
     FuncFormatter,
@@ -359,18 +356,63 @@ def center_axes_block(fig, axes, reference_axes) -> None:
         )
 
 
-PARAM_CMAP = LinearSegmentedColormap.from_list(
-    "earth", ["#23403f", "#3f6b5e", "#7e8a45", "#b3823f", "#9c4f2f"]
-)
+# Colour roles
+#
+# General categories use Matplotlib's default tab10 colours. Functional regions
+# use muted tab20b shades, so that they read as a separate family. Each set was
+# chosen for separation under simulated protanopia and deuteranopia: tab10 in
+# its default order is not safe (orange/green and blue/purple collapse), so
+# green is never used and no role relies on the blue/purple pair.
 
-HEATMAP_CMAP = LinearSegmentedColormap.from_list(
-    "earth_seq", ["#f4ecda", "#e2c089", "#c79150", "#9c6234", "#5e3418"]
-)
+TEXT_COLOR = "#1f1e1b"
 
+NEUTRAL = "0.45"
+
+NEUTRAL_FILL = "0.8"
+
+# Blue and orange mean the scoring method in every figure that shows both.
 SCORING_PROTOCOL_COLORS = {
-    "llr": "#465c6e",
-    "probe": "#9c4f2f",
+    "llr": "tab:blue",
+    "probe": "tab:orange",
 }
+
+_TAB20B = [mpl.colors.to_hex(color) for color in mpl.color_sequences["tab20b"]]
+
+# One shade from each tab20b hue family. The annotation-derived regions take
+# violet, gold and green; the two alignment-projected regions take rose and plum.
+REGION_COLORS = {
+    "cds": _TAB20B[2],
+    "upstream": _TAB20B[10],
+    "downstream": _TAB20B[4],
+    "ncrna_exon": _TAB20B[15],
+    "ccre_non_promoter": _TAB20B[16],
+}
+
+# Model size is ordinal: larger models are darker. The palest end of viridis
+# is skipped because it is hard to see on a white page.
+PARAM_CMAP = mpl.colormaps["viridis"]
+
+PARAM_CMAP_LIGHT_END = 0.8
+
+# Blue and orange are reserved for the scoring methods, so the shared AUPRC
+# scale is neutral. The ends are clipped so that the lowest cells stay visible
+# and the highest are not solid black.
+HEATMAP_CMAP = ListedColormap(mpl.colormaps["Greys"](np.linspace(0.08, 0.8, 256)))
+
+
+def tint(color, strength: float) -> tuple[float, float, float]:
+    """Blend a colour with white; ``strength`` 1 returns the colour itself."""
+    rgb = np.asarray(mpl.colors.to_rgb(color))
+    return tuple(1.0 - strength * (1.0 - rgb))
+
+
+def shade(color, strength: float) -> tuple[float, float, float]:
+    """Blend a colour with black; ``strength`` 1 returns the colour itself."""
+    return tuple(strength * np.asarray(mpl.colors.to_rgb(color)))
+
+
+# Small text in a series colour is darkened: tab:orange alone is too pale to read.
+SERIES_TEXT_SHADE = 0.7
 
 SCORING_PROTOCOL_LINESTYLES = {
     "llr": "--",
@@ -383,8 +425,6 @@ MODEL_FAMILY_MARKERS = {
 }
 
 COMPARISON_ERRORBAR_ALPHA = 1.0
-
-EARTH_QUAL = ["#9c4f2f", "#2f6f63", "#c0883a", "#465c6e", "#6f7d3f", "#8a5170"]
 
 LEGEND_Y = 0.10
 
@@ -401,9 +441,9 @@ LEGEND_KW = dict(
 def palette(param_counts: list[int]) -> dict[int, tuple]:
     cmap = PARAM_CMAP
     if len(param_counts) == 1:
-        return {param_counts[0]: cmap(0.5)}
+        return {param_counts[0]: cmap(PARAM_CMAP_LIGHT_END / 2)}
     return {
-        p: cmap(0.15 + 0.7 * i / (len(param_counts) - 1))
+        p: cmap(PARAM_CMAP_LIGHT_END * (1 - i / (len(param_counts) - 1)))
         for i, p in enumerate(param_counts)
     }
 
@@ -1326,7 +1366,7 @@ def _monitoring_loss_plot_panel(
             ys,
             color=color,
             marker=marker,
-            edgecolors="#1f1e1b",
+            edgecolors=TEXT_COLOR,
             zorder=3,
         )
         slope, intercept = np.polyfit(xs, ys, 1)
@@ -1348,7 +1388,7 @@ def _monitoring_loss_plot_panel(
             ha="left",
             va="top",
             fontsize=MATPLOTLIB_NOTE_SIZE,
-            color=color,
+            color=shade(color, SERIES_TEXT_SHADE),
         )
 
     ax.set_title(title)
@@ -1540,7 +1580,7 @@ def _plot_missense_readouts(
                 color=color,
                 linestyle=SCORING_PROTOCOL_LINESTYLES[protocol],
                 marker=marker,
-                markeredgecolor="#1f1e1b",
+                markeredgecolor=TEXT_COLOR,
                 zorder=3,
             )
             ax.errorbar(
@@ -1593,9 +1633,9 @@ def plot_missense(report_path: Path) -> Figure:
         for _score, label, protocol in READOUTS
     ]
     family_handles = [
-        Line2D([0], [0], color="#4b4b4b",
-               marker=MODEL_FAMILY_MARKERS[key], markerfacecolor="#b8b0a3",
-               markeredgecolor="#1f1e1b", linestyle="none", label=label)
+        Line2D([0], [0], color=NEUTRAL,
+               marker=MODEL_FAMILY_MARKERS[key], markerfacecolor=NEUTRAL_FILL,
+               markeredgecolor=TEXT_COLOR, linestyle="none", label=label)
         for key, label in (("marindna", "Marin DNA"), ("evo2", "Evo 2 (B only)"))
     ]
     protocol_legend = legend_ax.legend(
@@ -1614,7 +1654,7 @@ def plot_missense(report_path: Path) -> Figure:
 
 # Throughput
 
-_HEADLINE_COLORS = {"marin_dna": "#236759", "evo2": "#52677b", "GPN-Star-M": "#937436", "AlphaGenome": "#94647d"}
+COMPARATOR_TINT = 0.5
 
 
 TEST_MODEL_FAMILY = {
@@ -1668,7 +1708,7 @@ def plot_throughput(summary, rates, *, usd_per_h100_hour=AWS_USD_PER_H100_HOUR) 
         fig.add_artist(Line2D([left, right], [.831, .831], transform=fig.transFigure,
                               color="#b8b8b8", linewidth=.5))
 
-    for ax, readout in [(zero, "minus_llr_avg"), (probe, "probe_score")]:
+    for ax, readout, protocol in [(zero, "minus_llr_avg", "llr"), (probe, "probe_score", "probe")]:
         macro = reserved_readout_rows(summary, readout).xs(MACRO_SUBSET, level="subset")
         ax.set_xlim(0, 50)
         ax.set_xticks([0, 25, 50])
@@ -1685,11 +1725,13 @@ def plot_throughput(summary, rates, *, usd_per_h100_hour=AWS_USD_PER_H100_HOUR) 
                 continue
             row = macro.loc[model]
             value, error = 100 * row.value, 100 * row.se
-            ax.barh(y, value, height=.68, color=_HEADLINE_COLORS[TEST_MODEL_FAMILY[model]],
+            strength = 1.0 if TEST_MODEL_FAMILY[model] == "marin_dna" else COMPARATOR_TINT
+            fill = tint(SCORING_PROTOCOL_COLORS[protocol], strength)
+            ax.barh(y, value, height=.68, color=fill,
                     xerr=error, error_kw={"ecolor": TEXT_COLOR, "elinewidth": .9,
                                           "capsize": 1.8, "capthick": .8})
-            ax.text(2, y, f"{value:.1f}", ha="left", va="center", color="white",
-                    fontsize=8.5, weight="bold")
+            ax.text(2, y, f"{value:.1f}", ha="left", va="center",
+                    color=_annotation_color(fill), fontsize=8.5, weight="bold")
 
     rate = rates.set_index("configuration").variants_per_h100_hour
     if not rate.index.is_unique:
@@ -1747,9 +1789,9 @@ SHORT_NAMES = {
 }
 
 LINEAGES: tuple[tuple[str, str, str, str], ...] = (
-    ("exp135-zoonomia-m5.1", "Staged", EARTH_QUAL[0], "o"),
-    ("exp135-zoonomia-m1.3", "Uniform", EARTH_QUAL[3], "o"),
-    ("exp135-zoonomia-m3.3", "Upstream-weighted", EARTH_QUAL[4], "o"),
+    ("exp135-zoonomia-m5.1", "Staged", "tab:blue", "o"),
+    ("exp135-zoonomia-m1.3", "Uniform", "tab:orange", "s"),
+    ("exp135-zoonomia-m3.3", "Upstream-weighted", "tab:cyan", "^"),
 )
 
 PANELS: tuple[tuple[str, str], ...] = (
@@ -1785,13 +1827,16 @@ ENDPOINT_HEIGHT = 1.65
 HISTORY_HEIGHT = 4.78
 MACRO_FILL = "#f1f1ef"
 TRANSITION_STYLE = dict(color="#62666b", linestyle=(0, (3, 2)), linewidth=.7)
-# Dataset colours in Figure 5. Bar segments follow this order from left to right.
-MIXTURE_REGIONS = (
-    ("cds", "CDS", EARTH_QUAL[0]),
-    ("upstream", "Upstream", EARTH_QUAL[1]),
-    ("downstream", "Downstream", EARTH_QUAL[2]),
-    ("ncrna_exon", "ncRNA", EARTH_QUAL[3]),
-    ("ccre_non_promoter", "Enhancer-region", EARTH_QUAL[4]),
+# Bar segments follow this order from left to right.
+MIXTURE_REGIONS = tuple(
+    (region, name, REGION_COLORS[region])
+    for region, name in (
+        ("cds", "CDS"),
+        ("upstream", "Upstream"),
+        ("downstream", "Downstream"),
+        ("ncrna_exon", "ncRNA"),
+        ("ccre_non_promoter", "Enhancer-region"),
+    )
 )
 
 
@@ -1839,7 +1884,8 @@ def _mixture_schematic(canvas):
                 if region == "upstream":
                     label = "⅓" if weight == 1 / 3 else f"{weight:.0%}"
                     ax.text(left + width / 2, y, label, ha="center", va="center",
-                            color="white", fontsize=6, weight="bold")
+                            color=_annotation_color(mpl.colors.to_rgb(fill)),
+                            fontsize=6, weight="bold")
                 left += width
     canvas.legend([Patch(facecolor=color) for _, _, color in MIXTURE_REGIONS],
                   [name for _, name, _ in MIXTURE_REGIONS], loc="center", ncol=5,
@@ -2088,156 +2134,7 @@ def plot_mendelian_comparison() -> Figure:
 # Balance
 
 
-# Historical four-arm experiment (see experiments/historical_two_region).
-class Arm(NamedTuple):
-    prefix: str
-    label: str
-    upstream_fraction: float
-    steps: tuple[int, ...]
-
-
-ARMS: dict[str, Arm] = {
-    "upstream_only": Arm(
-        prefix="exp21-promoters-yolo",
-        label="Upstream only (100 / 0)",
-        upstream_fraction=1.0,
-        steps=(2000, 6000, 10000, 12000, 14000, 16000, 18000, 20000, 22000),
-    ),
-    "balanced": Arm(
-        prefix="exp13-mixture-equal",
-        label="Uniform mix (50 / 50)",
-        upstream_fraction=0.5,
-        steps=(2000, 6000, 10000, 14000, 18000, 22000, 26000),
-    ),
-    "proportional": Arm(
-        prefix="exp13-mixture-proportional",
-        label="Proportional mix (10 / 90)",
-        upstream_fraction=0.1,
-        steps=(2000, 6000, 10000, 14000, 18000, 22000, 26000),
-    ),
-    "cds_only": Arm(
-        prefix="exp27-cds-yolo",
-        label="CDS only (0 / 100)",
-        upstream_fraction=0.0,
-        steps=(2000, 6000, 10000, 14000, 18000, 22000, 26000, 34000),
-    ),
-}
-
-
 SCORE_TYPE = "minus_llr_avg"
-
-BALANCE_SUBSETS: dict[str, str] = {
-    "Promoter": "tss_proximal",
-    "Missense": "missense_variant",
-}
-
-BALANCE_SUBPLOT_HEIGHT_PX = 120.0
-
-TEXT_COLOR = "#1f1e1b"
-
-BALANCE_REGION_COLORS = {"upstream": "#2f6f63", "cds": "#9c4f2f"}
-
-TITLE_COLORS = {
-    "Promoter": BALANCE_REGION_COLORS["upstream"],
-    "Missense": BALANCE_REGION_COLORS["cds"],
-    "Mean of both": TEXT_COLOR,
-}
-
-
-def blend_region_colors(upstream_fraction: float) -> tuple[float, float, float]:
-    """Blend the issue #370 Upstream and CDS colors by mixture fraction."""
-    assert 0.0 <= upstream_fraction <= 1.0
-    upstream = mpl.colors.to_rgb(BALANCE_REGION_COLORS["upstream"])
-    cds = mpl.colors.to_rgb(BALANCE_REGION_COLORS["cds"])
-    return tuple(
-        upstream_fraction * upstream_channel + (1.0 - upstream_fraction) * cds_channel
-        for upstream_channel, cds_channel in zip(upstream, cds, strict=True)
-    )
-
-
-class HandlerLineMarkerWithPie(HandlerBase):
-    """Draw a line marker followed by an upstream/CDS composition pie."""
-
-    def __init__(self, upstream_fraction: float, **kwargs) -> None:
-        super().__init__(**kwargs)
-        assert 0.0 <= upstream_fraction <= 1.0
-        self.upstream_fraction = upstream_fraction
-
-    def create_artists(
-        self,
-        legend,
-        orig_handle,
-        xdescent,
-        ydescent,
-        width,
-        height,
-        fontsize,
-        trans,
-    ):
-        pie_diameter = height
-        gap = 0.35 * fontsize
-        line_y = height / 2 - ydescent
-        line_x0 = -xdescent
-        line_x1 = -xdescent + width - pie_diameter - gap
-
-        color = orig_handle.get_color()
-        line = Line2D(
-            [line_x0, line_x1],
-            [line_y, line_y],
-            color=color,
-            linewidth=orig_handle.get_linewidth(),
-            solid_capstyle="butt",
-        )
-        marker = Line2D(
-            [(line_x0 + line_x1) / 2],
-            [line_y],
-            color=color,
-            marker=orig_handle.get_marker(),
-            markersize=orig_handle.get_markersize(),
-            markeredgecolor=TEXT_COLOR,
-            markeredgewidth=orig_handle.get_markeredgewidth(),
-            linestyle="None",
-        )
-        line.set_transform(trans)
-        marker.set_transform(trans)
-        artists = [line, marker]
-
-        center_x = -xdescent + width - pie_diameter / 2
-        radius = pie_diameter / 2 * 0.92
-        upstream_fraction = self.upstream_fraction
-        if upstream_fraction in (0.0, 1.0):
-            region = "upstream" if upstream_fraction == 1.0 else "cds"
-            circle = Circle(
-                (center_x, line_y),
-                radius,
-                facecolor=BALANCE_REGION_COLORS[region],
-                edgecolor=TEXT_COLOR,
-            )
-            circle.set_transform(trans)
-            artists.append(circle)
-        else:
-            theta_top = 90.0
-            theta_start = theta_top - upstream_fraction * 360.0
-            upstream_wedge = Wedge(
-                (center_x, line_y),
-                radius,
-                theta_start,
-                theta_top,
-                facecolor=BALANCE_REGION_COLORS["upstream"],
-                edgecolor=TEXT_COLOR,
-            )
-            cds_wedge = Wedge(
-                (center_x, line_y),
-                radius,
-                theta_top,
-                theta_top + (1.0 - upstream_fraction) * 360.0,
-                facecolor=BALANCE_REGION_COLORS["cds"],
-                edgecolor=TEXT_COLOR,
-            )
-            upstream_wedge.set_transform(trans)
-            cds_wedge.set_transform(trans)
-            artists.extend((upstream_wedge, cds_wedge))
-        return artists
 
 
 def apply_style() -> None:
@@ -2264,10 +2161,10 @@ def apply_style() -> None:
 
 
 TWO_REGION_CONDITIONS = (
-    ("upstream_only", "Upstream only (100/0)", "#2f6f63"),
-    ("cds_only", "CDS only (0/100)", "#9c4f2f"),
-    ("proportional", "Proportional (~22/78)", "#b89446"),
-    ("balanced", "Balanced (50/50)", "#6366a1"),
+    ("upstream_only", "Upstream only (100/0)", "tab:olive"),
+    ("cds_only", "CDS only (0/100)", "tab:purple"),
+    ("proportional", "Proportional (~22/78)", "tab:gray"),
+    ("balanced", "Balanced (50/50)", "tab:red"),
 )
 TWO_REGION_PANELS = (
     ("tss_proximal", "Promoter"),
@@ -2339,99 +2236,17 @@ def plot_mixture_figure(endpoint: pl.DataFrame, trajectories: pl.DataFrame) -> F
     return fig
 
 
-def plot_balance(data: pl.DataFrame) -> plt.Figure:
-    """Create upstream, missense, and two-subset-mean trajectory panels."""
-    apply_style()
-    axes_height_fraction = 0.70 - 0.09
-    figure_height_inches = BALANCE_SUBPLOT_HEIGHT_PX / (
-        72.0 * axes_height_fraction * FIGURE_GLOBAL_RENDER_SCALE
-    )
-    fig, axes = plt.subplots(
-        1,
-        3,
-        figsize=(2.5 * figure_height_inches, figure_height_inches),
-        sharex=True,
-        sharey=False,
-    )
-
-    for axis, (title, subset) in zip(axes[:2], BALANCE_SUBSETS.items(), strict=True):
-        for arm_key, arm in ARMS.items():
-            arm_data = data.filter(
-                (pl.col("arm") == arm_key) & (pl.col("subset") == subset)
-            ).sort("step")
-            axis.plot(
-                arm_data["step"].to_numpy(),
-                arm_data["value"].to_numpy() * 100.0,
-                marker="o",
-                color=blend_region_colors(arm.upstream_fraction),
-                label=arm.label,
-            )
-        axis.set_title(
-            title,
-            color=TITLE_COLORS[title],
-        )
-
-    mean_axis = axes[2]
-    for arm_key, arm in ARMS.items():
-        arm_data = (
-            data.filter(pl.col("arm") == arm_key)
-            .group_by("step")
-            .agg(pl.col("value").mean().alias("value"))
-            .sort("step")
-        )
-        assert arm_data.height == data["step"].n_unique()
-        mean_axis.plot(
-            arm_data["step"].to_numpy(),
-            arm_data["value"].to_numpy() * 100.0,
-            marker="o",
-            color=blend_region_colors(arm.upstream_fraction),
-            label=arm.label,
-        )
-    mean_axis.set_title(
-        "Mean of both",
-        color=TITLE_COLORS["Mean of both"],
-    )
-
-    for axis in axes:
-        axis.set_xlabel("Training step")
-        axis.grid(False)
-        axis.set_box_aspect(1)
-    axes[0].set_ylabel("AUPRC (%)")
-
-    handles, labels = axes[0].get_legend_handles_labels()
-    # Matplotlib fills a two-column legend column-first. This ordering displays
-    # the two pure-region arms on the first row and the two mixtures below.
-    legend_order = (0, 1, 3, 2)
-    handler_map = {
-        handle: HandlerLineMarkerWithPie(arm.upstream_fraction)
-        for handle, arm in zip(handles, ARMS.values(), strict=True)
-    }
-    fig.legend(
-        [handles[index] for index in legend_order],
-        [labels[index] for index in legend_order],
-        title="Training data mixture",
-        handler_map=handler_map,
-        loc="upper center",
-        bbox_to_anchor=(0.5, 1.08),
-        ncol=2,
-        alignment="center",
-        columnspacing=0.4,
-        handlelength=4.0,
-        handletextpad=0.4,
-        labelspacing=0.25,
-        borderpad=0.0,
-    )
-    fig.subplots_adjust(bottom=0.09, top=0.70, left=0.09, right=0.98, wspace=0.28)
-    return fig
-
-
 # Overview
 
-OVERVIEW_INK = "#465e70"
+OVERVIEW_REGIONS = (
+    ("cds", "CDS"),
+    ("upstream", "Upstream"),
+    ("downstream", "Downstream"),
+    ("ncrna_exon", "ncRNA"),
+    ("ccre_non_promoter", "Enhancer regions"),
+)
 
-GRAY = "#817866"
-
-COLORS = ["#465e70", "#a54e2a", "#2b766b", "#8a7090", "#a17d2f"]
+OVERVIEW_TINT = 0.3
 
 
 def overview_canvas(height):
@@ -2442,7 +2257,7 @@ def overview_canvas(height):
     return fig, ax
 
 
-def overview_text(ax, x, y, value, size=14, color="#252522", align="left", bold=False):
+def overview_text(ax, x, y, value, size=14, color=TEXT_COLOR, align="left", bold=False):
     return ax.text(
         x,
         y,
@@ -2455,15 +2270,15 @@ def overview_text(ax, x, y, value, size=14, color="#252522", align="left", bold=
     )
 
 
-def overview_arrow(ax, start, end, color=GRAY):
+def overview_arrow(ax, start, end, color=NEUTRAL, lw=1):
     ax.add_patch(
         FancyArrowPatch(
-            start, end, arrowstyle="-|>", mutation_scale=10, lw=1, color=color
+            start, end, arrowstyle="-|>", mutation_scale=10, lw=lw, color=color
         )
     )
 
 
-def overview_box(ax, x, y, w, h, edge=OVERVIEW_INK, fill="white"):
+def overview_box(ax, x, y, w, h, edge=NEUTRAL, fill="white", lw=0.8):
     ax.add_patch(
         FancyBboxPatch(
             (x, y),
@@ -2472,9 +2287,15 @@ def overview_box(ax, x, y, w, h, edge=OVERVIEW_INK, fill="white"):
             boxstyle="round,pad=0,rounding_size=5",
             edgecolor=edge,
             facecolor=fill,
-            linewidth=0.8,
+            linewidth=lw,
         )
     )
+
+
+def overview_region_box(ax, x, y, w, h, region):
+    """A region is a tinted box in its colour; the label stays in text ink."""
+    color = REGION_COLORS[region]
+    overview_box(ax, x, y, w, h, edge=color, fill=tint(color, OVERVIEW_TINT), lw=1.2)
 
 
 def plot_multispecies_training_sequences():
@@ -2484,22 +2305,21 @@ def plot_multispecies_training_sequences():
     overview_text(ax, 510, 22, "Sample sequences", bold=True)
     for i, seq in enumerate(("ACGTAC…", "TGCACT…", "GACTGA…")):
         y = 67 + i * 50
-        overview_text(ax, 15, y, f"Species {i + 1}", size=12, color=GRAY)
-        overview_text(ax, 15, y + 20, seq, size=17, color=OVERVIEW_INK)
-    for i, name in enumerate(
-        ("CDS", "Upstream", "Downstream", "ncRNA", "Enhancer regions")
-    ):
+        overview_text(ax, 15, y, f"Species {i + 1}", size=12, color=NEUTRAL)
+        overview_text(ax, 15, y + 20, seq, size=17)
+    for i, (region, name) in enumerate(OVERVIEW_REGIONS):
         y = 54 + i * 31
-        overview_box(ax, 245, y, 178, 26, edge=COLORS[i])
-        overview_text(ax, 256, y + 13, name, color=COLORS[i])
+        overview_region_box(ax, 245, y, 178, 26, region)
+        overview_text(ax, 256, y + 13, name)
     overview_arrow(ax, (170, 128), (231, 128))
     overview_arrow(ax, (435, 128), (493, 128))
-    for i, (seq, color) in enumerate(
-        zip(("ACGTAC…", "GACTGA…", "TGCACT…"), (COLORS[0], COLORS[3], COLORS[4]))
+    # Each sampled sequence carries the colour of the region it came from.
+    for i, (seq, region) in enumerate(
+        zip(("ACGTAC…", "GACTGA…", "TGCACT…"), ("cds", "ncrna_exon", "ccre_non_promoter"))
     ):
         y = 63 + i * 49
-        overview_box(ax, 510, y, 164, 33, edge=color)
-        overview_text(ax, 592, y + 16.5, seq, size=17, color=color, align="center")
+        overview_region_box(ax, 510, y, 164, 33, region)
+        overview_text(ax, 592, y + 16.5, seq, size=17, align="center")
     overview_text(ax, 592, 225, "255 bases per example", size=12, align="center")
     return fig
 
@@ -2515,17 +2335,20 @@ def plot_next_base_prediction():
         align="center",
         bold=True,
     )
+    # The two outputs take the colours of the scoring methods that use them.
+    probabilities = SCORING_PROTOCOL_COLORS["llr"]
+    representations = SCORING_PROTOCOL_COLORS["probe"]
     xs = [105, 160, 215, 270, 325]
-    overview_text(ax, 12, 70, "Target", size=12, color=GRAY)
-    overview_text(ax, 12, 204, "Input", size=12, color=GRAY)
+    overview_text(ax, 12, 70, "Target", size=12, color=NEUTRAL)
+    overview_text(ax, 12, 204, "Input", size=12, color=NEUTRAL)
     for x, inp, target in zip(
         xs, ("BOS", "A", "C", "G", "…"), ("A", "C", "G", "T", "…")
     ):
-        overview_text(ax, x, 70, target, size=17, align="center", color="#a54e2a")
-        overview_text(ax, x, 204, inp, size=15, align="center", color=OVERVIEW_INK)
-        overview_arrow(ax, (x, 187), (x, 160), color=OVERVIEW_INK)
-        overview_arrow(ax, (x, 115), (x, 88), color="#a54e2a")
-    overview_box(ax, 68, 115, 297, 45, fill="#f3f6f8")
+        overview_text(ax, x, 70, target, size=17, align="center", color=probabilities)
+        overview_text(ax, x, 204, inp, size=15, align="center")
+        overview_arrow(ax, (x, 187), (x, 160))
+        overview_arrow(ax, (x, 115), (x, 88), color=probabilities)
+    overview_box(ax, 68, 115, 297, 45, fill="0.95")
     overview_text(
         ax,
         216.5,
@@ -2534,21 +2357,24 @@ def plot_next_base_prediction():
         size=14,
         bold=True,
         align="center",
-        color=OVERVIEW_INK,
     )
-    ax.plot([365, 410, 410], [137.5, 137.5, 100], color=GRAY, lw=1)
-    ax.plot([410, 410], [137.5, 177], color=GRAY, lw=1)
-    overview_arrow(ax, (410, 100), (450, 100))
-    overview_arrow(ax, (410, 177), (450, 177))
-    overview_text(ax, 463, 100, "Sequence\nprobabilities", color="#a54e2a")
-    overview_text(ax, 463, 177, "Learned\nrepresentations", color="#2b766b")
+    ax.plot([365, 410], [137.5, 137.5], color=NEUTRAL, lw=1)
+    for y, color, label in (
+        (100, probabilities, "Sequence\nprobabilities"),
+        (177, representations, "Learned\nrepresentations"),
+    ):
+        ax.plot([410, 410], [137.5, y], color=color, lw=1.6, solid_capstyle="round")
+        overview_arrow(ax, (410, y), (450, y), color=color, lw=1.6)
+        # The label stays in text ink; the bar beside it carries the colour.
+        ax.add_patch(Rectangle((457, y - 19), 4, 38, facecolor=color, edgecolor="none"))
+        overview_text(ax, 468, y, label)
     overview_text(
         ax,
         216,
         232,
         "255 DNA bases + BOS = 256 tokens",
         size=12,
-        color=GRAY,
+        color=NEUTRAL,
         align="center",
     )
     overview_text(
@@ -2573,7 +2399,7 @@ PAPER_STYLE = {
     "axes.spines.top": False,
     "axes.spines.right": False,
     **{
-        key: "#1f1e1b"
+        key: TEXT_COLOR
         for key in (
             "text.color",
             "axes.labelcolor",
@@ -2591,7 +2417,7 @@ OVERVIEW_STYLE = {
     "font.size": 14,
     "svg.fonttype": "none",
     "pdf.fonttype": 42,
-    "text.color": "#252522",
+    "text.color": TEXT_COLOR,
     "svg.hashsalt": "marin-overview",
 }
 
@@ -2850,6 +2676,16 @@ def next_base_prediction(output_dir: Path) -> None:
     )
 
 
+# Region names in the dataset inventory, mapped to the keys of REGION_COLORS.
+PROVENANCE_REGION_KEYS = {
+    "CDS": "cds",
+    "Upstream": "upstream",
+    "Downstream": "downstream",
+    "Enhancer": "ccre_non_promoter",
+    "ncRNA": "ncrna_exon",
+}
+
+
 @cli.command("training_dataset_provenance")
 @click.pass_obj
 def training_dataset_provenance(output_dir: Path) -> None:
@@ -2866,6 +2702,9 @@ def training_dataset_provenance(output_dir: Path) -> None:
         fields[f"{region}_width"] = width
         fields[f"{region}_x"] = 340 + width + (-7 if region == "CDS" else 6)
         fields[f"{region}_label"] = f"{total / 1e9:.1f}B"
+        fields[f"{region}_color"] = REGION_COLORS[PROVENANCE_REGION_KEYS[region]]
+    # Only the CDS bar is long enough to hold its label.
+    fields["CDS_label_color"] = _annotation_color(mpl.colors.to_rgb(fields["CDS_color"]))
     svg = Template((source / "training_dataset_provenance.svg.in").read_text()).substitute(fields)
     output_dir.mkdir(parents=True, exist_ok=True)
     name = "training_dataset_provenance"

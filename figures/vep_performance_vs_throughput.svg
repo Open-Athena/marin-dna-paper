@@ -67,7 +67,7 @@ L 173.664209 44.7552
 L 173.664209 55.0368
 L 95.256989 55.0368
 z
-" clip-path="url(#p820d0b2122)" style="fill: #236759"/>
+" clip-path="url(#p820d0b2122)" style="fill: #1f77b4"/>
    </g>
    <g id="patch_4">
     <path d="M 95.256989 59.8752
@@ -75,7 +75,7 @@ L 174.045614 59.8752
 L 174.045614 70.1568
 L 95.256989 70.1568
 z
-" clip-path="url(#p820d0b2122)" style="fill: #52677b"/>
+" clip-path="url(#p820d0b2122)" style="fill: #8fbbda"/>
    </g>
    <g id="patch_5">
     <path d="M 95.256989 74.9952
@@ -83,7 +83,7 @@ L 164.457414 74.9952
 L 164.457414 85.2768
 L 95.256989 85.2768
 z
-" clip-path="url(#p820d0b2122)" style="fill: #52677b"/>
+" clip-path="url(#p820d0b2122)" style="fill: #8fbbda"/>
    </g>
    <g id="patch_6">
     <path d="M 95.256989 90.1152
@@ -91,7 +91,7 @@ L 158.146404 90.1152
 L 158.146404 100.3968
 L 95.256989 100.3968
 z
-" clip-path="url(#p820d0b2122)" style="fill: #52677b"/>
+" clip-path="url(#p820d0b2122)" style="fill: #8fbbda"/>
    </g>
    <g id="patch_7">
     <path d="M 95.256989 105.2352
@@ -99,7 +99,7 @@ L 188.938362 105.2352
 L 188.938362 115.5168
 L 95.256989 115.5168
 z
-" clip-path="url(#p820d0b2122)" style="fill: #937436"/>
+" clip-path="url(#p820d0b2122)" style="fill: #8fbbda"/>
    </g>
    <g id="patch_8">
     <path d="M 95.256989 120.3552
@@ -107,7 +107,7 @@ L 173.302168 120.3552
 L 173.302168 130.6368
 L 95.256989 130.6368
 z
-" clip-path="url(#p820d0b2122)" style="fill: #94647d"/>
+" clip-path="url(#p820d0b2122)" style="fill: #8fbbda"/>
    </g>
    <g id="matplotlib.axis_1">
     <g id="xtick_1">
@@ -255,19 +255,19 @@ L 198.503794 133.056
     <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #ffffff" x="99.386861" y="52.241469" transform="rotate(-0 99.386861 52.241469)">38.0</text>
    </g>
    <g id="text_12">
-    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #ffffff" x="99.386861" y="67.361469" transform="rotate(-0 99.386861 67.361469)">38.2</text>
+    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start" x="99.386861" y="67.361469" transform="rotate(-0 99.386861 67.361469)">38.2</text>
    </g>
    <g id="text_13">
-    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #ffffff" x="99.386861" y="82.481469" transform="rotate(-0 99.386861 82.481469)">33.5</text>
+    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start" x="99.386861" y="82.481469" transform="rotate(-0 99.386861 82.481469)">33.5</text>
    </g>
    <g id="text_14">
-    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #ffffff" x="99.386861" y="97.601469" transform="rotate(-0 99.386861 97.601469)">30.5</text>
+    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start" x="99.386861" y="97.601469" transform="rotate(-0 99.386861 97.601469)">30.5</text>
    </g>
    <g id="text_15">
-    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #ffffff" x="99.386861" y="112.721469" transform="rotate(-0 99.386861 112.721469)">45.4</text>
+    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start" x="99.386861" y="112.721469" transform="rotate(-0 99.386861 112.721469)">45.4</text>
    </g>
    <g id="text_16">
-    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #ffffff" x="99.386861" y="127.841469" transform="rotate(-0 99.386861 127.841469)">37.8</text>
+    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start" x="99.386861" y="127.841469" transform="rotate(-0 99.386861 127.841469)">37.8</text>
    </g>
    <g id="text_17">
     <text style="font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #1f1e1b" x="146.880391" y="38.336" transform="rotate(-0 146.880391 38.336)">Zero-shot</text>
@@ -289,7 +289,7 @@ L 301.705522 44.7552
 L 301.705522 55.0368
 L 216.396529 55.0368
 z
-" clip-path="url(#pe3ff1157b6)" style="fill: #236759"/>
+" clip-path="url(#pe3ff1157b6)" style="fill: #ff7f0e"/>
    </g>
    <g id="patch_12">
     <path d="M 216.396529 59.8752
@@ -297,7 +297,7 @@ L 290.337179 59.8752
 L 290.337179 70.1568
 L 216.396529 70.1568
 z
-" clip-path="url(#pe3ff1157b6)" style="fill: #52677b"/>
+" clip-path="url(#pe3ff1157b6)" style="fill: #ffbf86"/>
    </g>
    <g id="matplotlib.axis_3">
     <g id="xtick_4">
@@ -372,10 +372,10 @@ L 319.643334 133.056
 " style="fill: none; stroke: #1f1e1b; stroke-width: 0.5; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_21">
-    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #ffffff" x="220.526401" y="52.241469" transform="rotate(-0 220.526401 52.241469)">41.3</text>
+    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start" x="220.526401" y="52.241469" transform="rotate(-0 220.526401 52.241469)">41.3</text>
    </g>
    <g id="text_22">
-    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #ffffff" x="220.526401" y="67.361469" transform="rotate(-0 220.526401 67.361469)">35.8</text>
+    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start" x="220.526401" y="67.361469" transform="rotate(-0 220.526401 67.361469)">35.8</text>
    </g>
    <g id="text_23">
     <text style="font-size: 9px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #1f1e1b" x="268.019931" y="82.619438" transform="rotate(-0 268.019931 82.619438)">—</text>
