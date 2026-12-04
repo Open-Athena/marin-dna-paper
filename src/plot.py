@@ -2207,7 +2207,7 @@ def _draw_training_histories(fig: Figure, data: pl.DataFrame, box: tuple[float, 
             names.text(.33, middle - .14, "final Marin DNA 1B", va="center", **HISTORIES_NOTE)
             ax.plot([transition] * 2, [top - bar - .08, top + .02], clip_on=False,
                     zorder=4, **TRANSITION_STYLE)
-            ax.text(transition, top - bar - .1, "ncRNA and enhancer-region sequences introduced",
+            ax.text(transition, top - bar - .1, f"Recipe changed at {transition:.0f}B tokens",
                     ha="center", va="top", **HISTORIES_NOTE)
     fig.legend([Patch(facecolor=color) for _, _, color in MIXTURE_REGIONS],
                [name for _, name, _ in MIXTURE_REGIONS], loc="lower left", ncol=5,
