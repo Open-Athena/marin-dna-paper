@@ -206,16 +206,11 @@ enhancer-region sequences were obtained by identifying conserved,
 functionally annotated regions in the human genome and projecting
 them into 108 mammalian genomes
 (Methods, Supplementary Figure~\ref{fig:dataset-timetree}).
-Although whole-genome alignments were used in the construction of
-the latter two datasets, the model is trained on individual DNA
-sequences rather than multispecies alignments.
-During pretraining, it learns to predict successive nucleotides
-in 255-base sequences, without variant-effect labels
+Although whole-genome alignments were used in dataset construction,
+Marin DNA operates on individual DNA sequences.
+During pretraining, it learns to predict successive nucleotides in
+255-base sequences without variant-effect labels
 (Figure~\ref{fig:model-overview}B, Methods).
-We first investigated
-the extent to which a 1B-parameter model trained in this way
-could learn biologically useful sequence constraints across
-diverse genomic regions.
 
 To assess what the model had learned, we evaluated its ability
 to distinguish pathogenic Mendelian variants from matched
@@ -228,9 +223,10 @@ model representations using labeled variants
 Linear probing allows us to assess whether the model has
 learned information useful for variant prediction beyond
 that captured by likelihood-based scoring.
-We evaluated
-both approaches on 9,480 variants from a chromosome-disjoint
-test partition reserved from model development (Methods).
+The variant benchmark was divided by chromosome into development and reserved
+test partitions (Methods). Linear probes were fitted using the development
+partition, and both scoring approaches were evaluated on 9,480 variants in the
+reserved test partition.
 We summarize aggregate predictive performance using the
 unweighted mean of the areas under the precision--recall
 curve (AUPRC) across the eight variant classes (macro-AUPRC).
@@ -253,7 +249,6 @@ variants. Dollar amounts are illustrative estimates at AWS on-demand prices.
 Dashes indicate unavailable cost measurements.}
 \label{fig:performance}
 \end{figure}
-
 
 Despite the difference in model size, Marin DNA 1B
 and Evo~2 40B achieved similar zero-shot variant prediction
@@ -336,6 +331,9 @@ measurements, achieved a similar macro-AUPRC to Marin DNA
 and Evo~2 40B (37.8\%), yet achieved the highest AUPRC
 for promoter variants (51.6\%) and the lowest for missense
 variants (11.6\%).
+Thus, similar aggregate predictive performance can
+arise from markedly different patterns of performance
+across functional regions.
 
 \subsection{Functional-region composition shapes variant prediction}
 
