@@ -240,7 +240,7 @@ def center_axes_block(fig, axes, reference_axes) -> None:
 # - blue and orange: the scoring method (zero-shot and linear probe);
 # - purples and greens: the data source of a functional region
 #   (annotation-derived and alignment-projected), in tab20c shades;
-# - brown, pink and olive: the training recipe (LINEAGES);
+# - brown, olive and cyan: the training recipe (LINEAGES);
 # - greys: ordinal or neutral scales, such as model size.
 #
 # The scoring and recipe colours are Matplotlib's tab10. tab10 in its default
@@ -1682,8 +1682,8 @@ SHORT_NAMES = {
 
 LINEAGES: tuple[tuple[str, str, str, str], ...] = (
     ("exp135-zoonomia-m5.1", "Staged", "tab:brown", "o"),
-    ("exp135-zoonomia-m1.3", "Uniform", "tab:pink", "s"),
-    ("exp135-zoonomia-m3.3", "Upstream-weighted", "tab:olive", "^"),
+    ("exp135-zoonomia-m1.3", "Uniform", "tab:olive", "s"),
+    ("exp135-zoonomia-m3.3", "Upstream-weighted", "tab:cyan", "^"),
 )
 
 PANELS: tuple[tuple[str, str], ...] = (
