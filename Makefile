@@ -2,14 +2,14 @@
 FIGURE_PYTHON ?= uv run --locked python
 PLOT := $(FIGURE_PYTHON) src/plot.py
 PROCESS_DATA := $(FIGURE_PYTHON) src/process_data.py
-FIGURE_CODE := src/plot.py src/local_data.py src/metrics.py pyproject.toml uv.lock
+FIGURE_CODE := src/plot.py src/plot_dataset_timetree.py src/local_data.py src/metrics.py pyproject.toml uv.lock
 
 DATA_FIGURES := mixture_training_histories vep_by_model_size vep_by_sequence_likelihood missense_readout_scaling mixture_zero_shot_trajectories mixture_probe_trajectories mendelian_comparison hyperparameter_transfer regional_hyperparameter_transfer sequence_loss_scaling vep_performance_vs_throughput dataset_timetree
 SUMMARY_FIGURES := two_region_trajectories
 SCHEMATIC_FIGURES := multispecies_training_sequences next_base_prediction
 ARTWORK_FIGURES := variant_scoring_workflow
 ALL_FIGURES := $(DATA_FIGURES) $(SUMMARY_FIGURES) $(SCHEMATIC_FIGURES) $(ARTWORK_FIGURES)
-GENERATED_SVGS := $(addprefix figures/,$(addsuffix .svg,$(DATA_FIGURES) $(SUMMARY_FIGURES) $(SCHEMATIC_FIGURES)))
+FIGURE_OUTPUTS := $(addprefix figures/,$(addsuffix .pdf,$(ALL_FIGURES))) figures/sequence_loss_scaling_fit.txt
 
 CSV_mixture_training_histories := plot_data/mixture_zero_shot_trajectories.csv plot_data/mixture_training_histories_ncrna.csv
 CSV_vep_by_model_size := plot_data/vep_by_model_size.csv
@@ -25,12 +25,15 @@ CSV_sequence_loss_scaling := plot_data/sequence_loss_scaling_results.csv plot_da
 CSV_vep_performance_vs_throughput := plot_data/mendelian_test_summary.csv plot_data/h100_scoring_rates.csv
 CSV_multispecies_training_sequences := data/dataset_provenance/training_datasets.csv data/dataset_provenance/annotation_genomes.tsv data/dataset_provenance/projection_species.tsv
 CSV_dataset_timetree := plot_data/dataset_timetree.csv
+CSV_variant_scoring_workflow := figures/variant_scoring_workflow.svg
+FIGURE_INPUTS := $(sort $(foreach name,$(ALL_FIGURES),$(CSV_$(name))))
 
 .PHONY: all figures figures-all process-data fetch-data fetch-sweeps figure-clean clean mrproper
 all: paper.pdf
 # All rendering is offline. Missing exports fail rather than silently fetching.
-figures: $(addprefix figures/,$(addsuffix .pdf,$(ALL_FIGURES))) $(GENERATED_SVGS) figures/sequence_loss_scaling_fit.txt
-figures-all: $(addprefix figure-,$(ALL_FIGURES))
+figures: $(FIGURE_OUTPUTS)
+figures-all:
+	$(PLOT) $(ALL_FIGURES)
 process-data:
 	$(PROCESS_DATA) all
 fetch-data:
@@ -63,36 +66,19 @@ fetch-figure-$(1): fetch-data-$(1)
 endef
 $(foreach name,$(DATA_FIGURES),$(eval $(call data_targets,$(name))))
 
+# One process renders every figure in a few seconds, so a change to the
+# plotting code or to any input rebuilds them all.
+$(FIGURE_OUTPUTS) &: $(FIGURE_CODE) $(FIGURE_INPUTS)
+	$(PLOT) $(ALL_FIGURES)
+
 define plot_targets
-figures/$(1).pdf figures/$(1).svg &: $$(FIGURE_CODE) $$(CSV_$(1))
-	$$(PLOT) $(1)
 .PHONY: figure-$(1)
 figure-$(1):
 	$$(PLOT) $(1)
 endef
-$(foreach name,$(filter-out dataset_timetree missense_readout_scaling,$(DATA_FIGURES)) $(SUMMARY_FIGURES) $(SCHEMATIC_FIGURES),$(eval $(call plot_targets,$(name))))
+$(foreach name,$(ALL_FIGURES),$(eval $(call plot_targets,$(name))))
 
-figures/missense_readout_scaling.pdf figures/missense_readout_scaling.svg figures/sequence_loss_scaling_fit.txt &: $(FIGURE_CODE) $(CSV_missense_readout_scaling)
-	$(PLOT) missense_readout_scaling
-.PHONY: figure-missense_readout_scaling
-figure-missense_readout_scaling:
-	$(PLOT) missense_readout_scaling
-
-figures/dataset_timetree.pdf figures/dataset_timetree.svg figures/dataset_timetree.png &: src/plot_dataset_timetree.py pyproject.toml uv.lock $(CSV_dataset_timetree)
-	$(FIGURE_PYTHON) src/plot_dataset_timetree.py
-.PHONY: figure-dataset_timetree
-figure-dataset_timetree:
-	$(FIGURE_PYTHON) src/plot_dataset_timetree.py
-
-# Source SVG artwork has no external measurements.
-define artwork_targets
-figures/$(1).pdf: $$(FIGURE_CODE) figures/$(1).svg
-	$$(PLOT) $(1)
-.PHONY: figure-$(1)
-figure-$(1):
-	$$(PLOT) $(1)
-endef
-$(foreach name,$(ARTWORK_FIGURES),$(eval $(call artwork_targets,$(name))))
+# These figures have no archived measurements to fetch.
 $(foreach name,$(SUMMARY_FIGURES) $(SCHEMATIC_FIGURES) $(ARTWORK_FIGURES),$(eval .PHONY: fetch-figure-$(name)))
 $(foreach name,$(SUMMARY_FIGURES) $(SCHEMATIC_FIGURES) $(ARTWORK_FIGURES),$(eval fetch-figure-$(name): figure-$(name)))
 
@@ -104,7 +90,7 @@ paper.pdf: paper.tex experiments/portability/table_rows.tex paper.bib oup-contem
 	pdflatex -interaction=nonstopmode -halt-on-error paper.tex
 
 figure-clean:
-	rm -f $(addprefix figures/,$(addsuffix .pdf,$(ALL_FIGURES))) $(GENERATED_SVGS) figures/dataset_timetree.png figures/sequence_loss_scaling_fit.txt
+	rm -f $(FIGURE_OUTPUTS)
 clean:
 	rm -f paper.aux paper.log paper.out paper.bbl paper.blg paper.fls paper.fdb_latexmk paper.synctex.gz
 mrproper: clean

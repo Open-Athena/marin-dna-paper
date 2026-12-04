@@ -13,7 +13,6 @@ from typing import Literal
 from urllib.parse import urlparse
 from urllib.request import urlopen
 
-import boto3
 import pandas as pd
 import polars as pl
 import yaml
@@ -63,6 +62,8 @@ def local_path(source: str | Path, *, cache_path: Path | None = None,
         temporary = Path(handle.name)
     try:
         if parsed.scheme == "s3":
+            import boto3  # Slow to import; rendering from local tables never needs it.
+
             boto3.client("s3", region_name="us-east-2").download_file(
                 parsed.netloc, parsed.path.lstrip("/"), str(temporary)
             )

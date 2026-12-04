@@ -20,11 +20,11 @@ measurement tables.
 ```sh
 make                                      # paper.pdf using existing figures
 make -B paper.pdf                         # Rebuild paper after figure-only changes
-make figures                              # All figures from local inputs
+make figures                              # All figures, if code or inputs changed
 make figures-all                          # Force regeneration of every figure
 make figure-vep_by_model_size              # One figure
 uv run --locked python src/plot.py --help
-uv run --locked python src/plot.py --output-dir /tmp/figures vep_by_model_size
+uv run --locked python src/plot.py --output-dir /tmp/figures vep_by_model_size mendelian_comparison
 ```
 
 Plot commands, CSV basenames, and figure filenames share descriptive labels,
@@ -36,12 +36,16 @@ suffix, such as `mixture_training_histories_ncrna.csv`. Figure 3
 the table behind the complete zero-shot display in Supplementary Figure S4.
 
 Paper builds do not rebuild figures or invoke `uv`. Build figures explicitly
-with the targets above. Figure targets track CSV dependencies, so `make figures`
-rebuilds figures whose exports have changed.
-Plots write PDF and SVG; `sequence_loss_scaling` also writes its fitted-parameter
-report. `dataset_timetree` additionally writes PNG. Source SVG diagrams remain
-editable and are converted to PDF. The plotting code's original license is
-retained in `src/LICENSE`.
+with the targets above. `make figures` renders every figure in one process,
+which takes a few seconds, whenever the plotting code or any input has changed.
+`plot.py` accepts several figure names and builds them in the same way.
+Figures are written as PDF only; `missense_readout_scaling` also writes the
+fitted-parameter report `sequence_loss_scaling_fit.txt`. Source SVG diagrams
+remain editable and are converted to PDF. The plotting code's original license
+is retained in `src/LICENSE`.
+
+Keep the Python environment on a local disk. Importing the plotting libraries
+from a network or shared filesystem can take longer than drawing the figures.
 
 ## Reproduce the published measurements
 
@@ -113,7 +117,7 @@ run `process_data.py` to update plotting exports.
 labels, source hashes, and cohort counts to `plot_data/dataset_timetree.csv`.
 Preparation uses cached TimeTree higher-taxon Newick exports and the manifests
 in `data/dataset_provenance/`; `--fetch` retrieves missing public exports.
-`plot_dataset_timetree.py` renders only the bundled node CSV. Collapsed nodes
+`plot.py dataset_timetree` renders only the bundled node CSV. Collapsed nodes
 retain their original ages, and the two panels retain distinct time axes.
 Terminal branches include diversification hidden inside each taxonomic group;
 this is not a species tree inferred from the training data.
@@ -124,7 +128,7 @@ this is not a species tree inferred from the training data.
 SVG diagrams, so `make figures` can rebuild offline. `make clean` removes LaTeX
 intermediates; `make mrproper` also removes `paper.pdf`.
 
-Run the scientific-calculation and cohort tree-data checks with:
+Run the checks of the metric calculations and archived inputs with:
 
 ```sh
 uv run --locked python -m unittest discover -s tests
