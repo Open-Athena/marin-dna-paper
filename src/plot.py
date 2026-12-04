@@ -12,7 +12,6 @@ import tempfile
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
-from string import Template
 from typing import Any
 from xml.etree import ElementTree
 
@@ -2412,14 +2411,6 @@ def plot_training_histories(zero_shot: pl.DataFrame, ncrna: pl.DataFrame) -> Fig
 
 # Overview
 
-OVERVIEW_REGIONS = (
-    ("cds", "CDS"),
-    ("upstream", "Upstream"),
-    ("downstream", "Downstream"),
-    ("ncrna_exon", "ncRNA"),
-    ("ccre_non_promoter", "Enhancer regions"),
-)
-
 OVERVIEW_TINT = 0.3
 
 
@@ -2472,29 +2463,98 @@ def overview_region_box(ax, x, y, w, h, region):
     overview_box(ax, x, y, w, h, edge=color, fill=tint(color, OVERVIEW_TINT), lw=1.2)
 
 
-def plot_multispecies_training_sequences():
-    fig, ax = overview_canvas(245)
-    overview_text(ax, 15, 22, "Multiple species", bold=True)
-    overview_text(ax, 245, 22, "Select regions", bold=True)
-    overview_text(ax, 510, 22, "Sample sequences", bold=True)
-    for i, seq in enumerate(("ACGTAC…", "TGCACT…", "GACTGA…")):
-        y = 67 + i * 50
-        overview_text(ax, 15, y, f"Species {i + 1}", size=12, color=NEUTRAL)
-        overview_text(ax, 15, y + 20, seq, size=17)
-    for i, (region, name) in enumerate(OVERVIEW_REGIONS):
-        y = 54 + i * 31
-        overview_region_box(ax, 245, y, 178, 26, region)
-        overview_text(ax, 256, y + 13, name)
-    overview_arrow(ax, (170, 128), (231, 128))
-    overview_arrow(ax, (435, 128), (493, 128))
+# Region names in the dataset inventory, mapped to the keys of REGION_COLORS.
+PROVENANCE_REGION_KEYS = {
+    "CDS": "cds",
+    "Upstream": "upstream",
+    "Downstream": "downstream",
+    "Enhancer": "ccre_non_promoter",
+    "ncRNA": "ncrna_exon",
+}
+
+# The two ways the training datasets were built: genome manifest, heading,
+# description and regions.
+OVERVIEW_COHORTS = (
+    (
+        "annotation_genomes.tsv",
+        "animal genomes",
+        "Species-specific gene annotations",
+        ("cds", "upstream", "downstream"),
+    ),
+    (
+        "projection_species.tsv",
+        "mammalian genomes",
+        "Conserved, annotated human regions\nprojected across species",
+        ("ncrna_exon", "ccre_non_promoter"),
+    ),
+)
+
+
+def load_dataset_provenance():
+    """Available nucleotide tokens per region and the genome count of each cohort.
+
+    Tokens are the released sequence counts times the window length, so they
+    include reverse complements and overlapping windows, and exclude BOS.
+    """
+    source = local_data.ROOT.parent / "data/dataset_provenance"
+    inventory = pd.read_csv(source / "training_datasets.csv")
+    tokens = inventory.sequences * inventory.window_bp
+    if not tokens.equals(inventory.nucleotide_tokens) or not inventory.region.is_unique:
+        raise ValueError("Inconsistent dataset inventory")
+    tokens = dict(zip(inventory.region.map(PROVENANCE_REGION_KEYS), tokens, strict=True))
+    genomes = []
+    for manifest, *_ in OVERVIEW_COHORTS:
+        # The first column identifies the genome: an assembly or a species.
+        identifiers = pd.read_csv(source / manifest, sep="\t").iloc[:, 0]
+        if not identifiers.is_unique:
+            raise ValueError(f"Repeated genome in {manifest}")
+        genomes.append(len(identifiers))
+    return tokens, tuple(genomes)
+
+
+def plot_multispecies_training_sequences(tokens, genomes):
+    """Available training datasets, and the sequences sampled from them.
+
+    Every bar is on one scale. The bars show what is available for sampling,
+    not the sampling weights, which are the subject of the mixture figure.
+    """
+    fig, ax = overview_canvas(284)
+    names = {region: name for region, name, _ in MIXTURE_REGIONS}
+    bar_left, bar_height = 165, 18
+    scale = 214 / max(tokens.values())
+    y = 18
+    for count, (_, heading, description, regions) in zip(genomes, OVERVIEW_COHORTS, strict=True):
+        overview_text(ax, 15, y, f"{count} {heading}", bold=True)
+        y += 3
+        for line in description.split("\n"):
+            y += 16
+            overview_text(ax, 15, y, line, size=12, color=NEUTRAL)
+        y += 1
+        for region in regions:
+            y += 26
+            width = tokens[region] * scale
+            ax.add_patch(Rectangle((bar_left, y - bar_height / 2), width, bar_height,
+                                   facecolor=REGION_COLORS[region], edgecolor="none"))
+            overview_text(ax, 15, y, names[region])
+            overview_text(ax, bar_left + width + 6, y, f"{tokens[region] / 1e9:.1f}B")
+        y += 34
+    y -= 6
+    overview_text(ax, bar_left, y,
+                  f"Available nucleotide tokens (~{sum(tokens.values()) / 1e9:.0f}B in total)", size=12)
+    # All five datasets feed the mixture from which training sequences are drawn.
+    top, bottom = 51, y - 16
+    middle = (top + bottom) / 2
+    ax.plot([440, 448, 448, 440], [top, top, bottom, bottom], color=NEUTRAL, lw=1)
+    overview_arrow(ax, (448, middle), (495, middle))
+    overview_text(ax, 590, 18, "Sample sequences from", align="center", bold=True)
+    overview_text(ax, 590, 37, "training mixture", align="center", bold=True)
     # Each sampled sequence carries the colour of the region it came from.
-    for i, (seq, region) in enumerate(
-        zip(("ACGTAC…", "GACTGA…", "TGCACT…"), ("cds", "ncrna_exon", "ccre_non_promoter"))
+    for offset, seq, region in zip(
+        (-49, 0, 49), ("ACGTAC…", "GACTGA…", "TGCACT…"), ("cds", "ncrna_exon", "ccre_non_promoter")
     ):
-        y = 63 + i * 49
-        overview_region_box(ax, 510, y, 164, 33, region)
-        overview_text(ax, 592, y + 16.5, seq, size=17, align="center")
-    overview_text(ax, 592, 225, "255 bases per example", size=12, align="center")
+        overview_region_box(ax, 505, middle + offset - 16.5, 170, 33, region)
+        overview_text(ax, 590, middle + offset, seq, size=17, align="center")
+    overview_text(ax, 590, y, "255 bases per example", size=12, align="center")
     return fig
 
 
@@ -2836,11 +2896,11 @@ def mixture_training_histories(output_dir: Path) -> None:
 @cli.command("multispecies_training_sequences")
 @click.pass_obj
 def multispecies_training_sequences(output_dir: Path) -> None:
-    """Multispecies training-sequence schematic."""
+    """Training-dataset sizes from the pinned inventory, and sequence sampling."""
     render(
         output_dir,
         "multispecies_training_sequences",
-        lambda _: plot_multispecies_training_sequences(),
+        lambda _: plot_multispecies_training_sequences(*load_dataset_provenance()),
         overview=True,
     )
 
@@ -2855,45 +2915,6 @@ def next_base_prediction(output_dir: Path) -> None:
         lambda _: plot_next_base_prediction(),
         overview=True,
     )
-
-
-# Region names in the dataset inventory, mapped to the keys of REGION_COLORS.
-PROVENANCE_REGION_KEYS = {
-    "CDS": "cds",
-    "Upstream": "upstream",
-    "Downstream": "downstream",
-    "Enhancer": "ccre_non_promoter",
-    "ncRNA": "ncrna_exon",
-}
-
-
-@cli.command("training_dataset_provenance")
-@click.pass_obj
-def training_dataset_provenance(output_dir: Path) -> None:
-    """Draw token bars from the sequence counts in the pinned dataset inventory."""
-    source = local_data.ROOT.parent / "data/dataset_provenance"
-    inventory = pd.read_csv(source / "training_datasets.csv")
-    tokens = inventory.sequences * inventory.window_bp
-    if not tokens.equals(inventory.nucleotide_tokens) or not inventory.region.is_unique:
-        raise ValueError("Inconsistent dataset inventory")
-    fields = {}
-    for region, total in zip(inventory.region, tokens, strict=True):
-        # Axis ticks are 136 SVG units apart per 20 billion nucleotide tokens.
-        width = round(total / 1e9 * 136 / 20)
-        fields[f"{region}_width"] = width
-        fields[f"{region}_x"] = 340 + width + (-7 if region == "CDS" else 6)
-        fields[f"{region}_label"] = f"{total / 1e9:.1f}B"
-        fields[f"{region}_color"] = REGION_COLORS[PROVENANCE_REGION_KEYS[region]]
-    # Only the CDS bar is long enough to hold its label.
-    fields["CDS_label_color"] = _annotation_color(mpl.colors.to_rgb(fields["CDS_color"]))
-    svg = Template((source / "training_dataset_provenance.svg.in").read_text()).substitute(fields)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    name = "training_dataset_provenance"
-    with tempfile.TemporaryDirectory(dir=output_dir) as tmp:
-        staging = Path(tmp)
-        (staging / f"{name}.svg").write_text(svg)
-        cairosvg.svg2pdf(bytestring=svg.encode(), write_to=str(staging / f"{name}.pdf"))
-        _publish(staging, output_dir, [f"{name}.svg", f"{name}.pdf"])
 
 
 @cli.command("variant_scoring_workflow")

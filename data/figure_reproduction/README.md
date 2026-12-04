@@ -1,4 +1,4 @@
-# Reproducing Figures 1–6 and Supplementary Figures S1–S9
+# Reproducing Figures 1–5 and Supplementary Figures S1–S9
 
 Run these commands from the repository root. The archive build recalculates the measurements, renders from the new tables, and checks every exported column against the published CSVs. It also checks the fitted-parameter report for Figure 4 at its published precision. The checked-in tables and the ordinary paper build remain available independently.
 
@@ -14,12 +14,11 @@ The historical input manifest covers 4.97 GB including local records. Figures 2 
 
 | Figure | Build argument | Verified starting point and quantities |
 |---|---|---|
-| 1 | `1` | Code for the training-sequence and next-base panels, authored SVG for variant scoring. All three newly built PDFs matched the published pages pixel for pixel at 120 dpi. |
+| 1 | `1` | Panel A draws five pinned card-derived sequence counts multiplied by 255 nucleotide tokens per row, on one scale. The total is 112,975,098,510 tokens. Its two genome counts, 499 and 108, are the row counts of the cohort manifests. Code for the next-base panel, authored SVG for variant scoring. |
 | 2 | `2` | The [reserved-test summaries](../../plot_data/mendelian_test_summary.csv) supply both performance columns and both panels of Figure S2. The [CoreWeave H100 rates](../../plot_data/h100_scoring_rates.csv) supply GPU-hours and illustrative AWS costs. |
 | 3 | `3` | Panel A draws the sampling weights and inherited stages of the three five-region lineages from the [lineage record](../../src/local_data.py) and the plotted token coordinates. Panels B–E use archived development strand scores at the 24 selected lineage checkpoints (pooled AUPRC). Panels F and G use the out-of-fold prediction tables at the same checkpoints and compute chromosome-weighted ncRNA AUPRC for the zero-shot score and the probe on identical rows. |
 | 4 | `4` | Eight terminal W&B monitoring losses, 16 paired Marin prediction files, and Evo 2 development predictions for 1B base, 7B and 40B. The fitted exponent is 0.169713 with RMSE 0.005875. All six plotted Evo cells have per-variant support. |
-| 5 | `5` | Five pinned card-derived sequence counts multiplied by 255 nucleotide tokens per row. The total is 112,975,098,510 tokens. The authored scale is 136 SVG units per 20B tokens. Exact counts round three bar ends by one SVG unit relative to the original drawing. All five displayed labels agree. |
-| 6 | `6` | Run configurations, control roles and selected global monitoring losses for the 76 transfer-validation runs. |
+| 5 | `5` | Run configurations, control roles and selected global monitoring losses for the 76 transfer-validation runs. |
 | S1 | `S1` | SHA-256-pinned class and order TimeTree Newicks and the two cohort manifests. The rebuilt animal panel has 499 annotation and 108 projection genomes. The mammal panel has 81 and 108. The two crown ages are 750.10308 and 181.19192 Ma. |
 | S2 | `S2` | Class-level pooled AUPRC and eight-class means on reserved Mendelian variants. Panel A shows the six zero-shot models. Panel B shows the available frozen Marin DNA 1B and Evo 2 40B probes. |
 | S3 | `S3` | The [controlled two-region development summary](../../experiments/two_region/trajectory.csv), including promoter, missense and their unweighted mean at all six checkpoints in all four arms. The [experiment record](../../experiments/two_region/README.md) links the 24 per-allele score artifacts and CPU reconstruction procedure. |
@@ -27,7 +26,7 @@ The historical input manifest covers 4.97 GB including local records. Figures 2 
 | S5 | `S5` | Out-of-fold development probabilities at the same 24 lineage checkpoints used for Figure 3. Recomputes all eight classes and the joint chromosome-bootstrap macro. |
 | S6 | `S6` | Same 16 Marin files as Figure 4. Recomputes 128 AUPRCs and SEs across parameter count, consequence class, dataset and readout. |
 | S7 | `S7` | S6 readouts joined to the negative monitoring loss for the matched sequence region of each model. The correlations use those regenerated coordinates. |
-| S8 | `S8` | Three regional monitoring losses and the transfer configurations and controls from the same 76 runs used in Figure 6. |
+| S8 | `S8` | Three regional monitoring losses and the transfer configurations and controls from the same 76 runs used in Figure 5. |
 | S9 | `S9` | Eight scaling run IDs with train and monitoring losses co-recorded at 34 steps each, giving 544 long-form observations, including step 0 and step 215,573. |
 
 ## Offline verification
@@ -35,6 +34,8 @@ The historical input manifest covers 4.97 GB including local records. Figures 2 
 On 30 November 2026, the archive build verified 87 input hashes with the paper at `43c3a6f` as the comparison revision. With IPv4 and IPv6 sockets disabled, it generated 16 figure PDFs and matched all 1,660 rows in the 14 plotting CSVs, including standard errors, source identifiers and missing cells. The three reconstructed sweep source tables also matched their published snapshots. The Figure 4 fit report matched at the printed precision. A clean LaTeX build with these figures and the existing Figure 2 produced a 22-page paper.
 
 The 4 December 2026 revision replaced Figure 3, added Figure S4 and renumbered the later supplementary figures. For that revision, the chromosome-weighted zero-shot ncRNA AUPRC and SE were recomputed offline from the archived strand scores of all 24 lineage checkpoints. Each used all 1,150 release-verified ncRNA variants and reproduced the stored probe-metric rows exactly. The pooled zero-shot and probe trajectory tables were re-exported byte for byte. The out-of-fold prediction file was available offline for the final Staged checkpoint alone, where all 1,150 ncRNA variants have finite probe probabilities. The prediction-level build of Figures 3 and S5 for the other 23 checkpoints, which applies the same check, has not been repeated since this revision.
+
+A later revision on the same day moved the training-dataset bars of the former Figure 5 into Figure 1A and renumbered the hyperparameter-transfer figure from 6 to 5. The offline build of Figure 1 reads the same pinned inventory and reproduces the five token counts and their total.
 
 ## Variant identity, selection and uncertainty
 

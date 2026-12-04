@@ -12,9 +12,9 @@ Building the paper from existing figures needs GNU Make 4.3 or later,
 `pdflatex`, and BibTeX. To rebuild figures, install the plotting environment
 with `uv sync --locked`.
 
-Empirical plots render from CSVs checked into `plot_data/` and the [two-region trajectory table](experiments/two_region/trajectory.csv) for Supplementary Figure S3. Figure 5 draws its bars from the pinned training-dataset inventory in `data/dataset_provenance/`. No AWS
+Empirical plots render from CSVs checked into `plot_data/` and the [two-region trajectory table](experiments/two_region/trajectory.csv) for Supplementary Figure S3. Figure 1A draws its bars from the pinned training-dataset inventory in `data/dataset_provenance/`, and its genome counts from the two cohort manifests there. No AWS
 credentials, raw Parquets, network access, or untracked caches are needed to
-render. Schematics use local Python code or source SVG artwork rather than
+render. The other schematics use local Python code or source SVG artwork rather than
 measurement tables.
 
 ```sh

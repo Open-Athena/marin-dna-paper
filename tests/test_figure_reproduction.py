@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import development_metrics
 import figure_inputs
 import local_data
+import plot
 import process_data
 
 
@@ -44,6 +45,15 @@ class ReproductionTests(unittest.TestCase):
         expected = probes[probes.subset.eq("non_coding_transcript_exon_variant")].sort_values(key)
         for column in ("value", "se"):
             np.testing.assert_array_equal(readouts["probe_score"][column], expected[column])
+
+    def test_training_dataset_bars_match_reported_totals(self):
+        tokens, genomes = plot.load_dataset_provenance()
+        self.assertEqual(genomes, (499, 108))
+        # The Methods report these totals in billions, to two decimal places.
+        annotation = sum(tokens[region] for region in ("cds", "upstream", "downstream"))
+        projection = sum(tokens[region] for region in ("ncrna_exon", "ccre_non_promoter"))
+        self.assertEqual((round(annotation / 1e9, 2), round(projection / 1e9, 2)), (84.44, 28.54))
+        self.assertEqual(annotation + projection, 112_975_098_510)
 
     def test_release_alignment_checks_alleles_labels_and_groups(self):
         reference = pd.DataFrame(dict(chrom=["1", "3"], pos=[10, 11], ref=["C", "A"],
