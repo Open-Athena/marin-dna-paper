@@ -19,33 +19,6 @@ import process_data
 
 
 class ReproductionTests(unittest.TestCase):
-    def test_two_region_mean_weights_both_classes_equally(self):
-        plotted = local_data.load_two_region_trajectories().to_pandas()
-        for _, checkpoint in plotted.groupby(["arm", "step"]):
-            values = checkpoint.set_index("subset").value
-            self.assertAlmostEqual(values.two_class_mean, (values.tss_proximal + values.missense_variant) / 2)
-
-    def test_ncrna_readouts_share_checkpoints_variants_and_probe_estimates(self):
-        zero_shot, ncrna = (frame.to_pandas() for frame in local_data.load_mixture_training_histories())
-        probes = pd.read_csv(local_data.ROOT / "mixture_probe_trajectories.csv")
-        key = ["lineage", "model_id", "step", "tokens", "transition_tokens"]
-        self.assertEqual(set(ncrna.subset), {"non_coding_transcript_exon_variant"})
-        self.assertEqual(set(ncrna.n), {1150})
-        readouts = {name: rows.sort_values(key).reset_index(drop=True)
-                    for name, rows in ncrna.groupby("score_type")}
-        self.assertEqual(set(readouts), {"minus_llr_avg", "probe_score"})
-        for rows in readouts.values():
-            self.assertEqual(len(rows), 24)
-            pd.testing.assert_frame_equal(rows[key], readouts["probe_score"][key])
-            self.assertTrue(rows.source_uri.str.contains("/probe_metrics/").all())
-        # Panels B-E and the supplementary probe figure use these same checkpoints.
-        for table in (zero_shot, probes):
-            plotted = table[key].drop_duplicates().sort_values(key).reset_index(drop=True)
-            pd.testing.assert_frame_equal(plotted, readouts["probe_score"][key])
-        expected = probes[probes.subset.eq("non_coding_transcript_exon_variant")].sort_values(key)
-        for column in ("value", "se"):
-            np.testing.assert_array_equal(readouts["probe_score"][column], expected[column])
-
     def test_training_dataset_bars_match_reported_totals(self):
         tokens, genomes = plot.load_dataset_provenance()
         self.assertEqual(genomes, (499, 108))

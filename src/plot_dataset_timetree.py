@@ -306,29 +306,31 @@ def load_plot_data(path=ROOT / 'plot_data/dataset_timetree.csv'):
     return panels
 
 
+def render(output_dir: Path, source: Path = ROOT / 'plot_data/dataset_timetree.csv') -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (broad, ac), (mammal, mc) = load_plot_data(source)
+    with matplotlib.rc_context():
+        matplotlib.rcdefaults()
+        plt.rcParams.update({'font.family':'DejaVu Sans','pdf.fonttype':42})
+        fig, axes = plt.subplots(1,2,figsize=(20,11.5))
+        fig.subplots_adjust(left=.025,right=.985,top=.88,bottom=.04,wspace=.045)
+        draw(axes[0],broad,ac,'A   Across animals',800,200)
+        draw(axes[1],mammal,mc,'B   Mammals — 4× time-axis zoom',200,50)
+        fig.text(.025,.965,'499 annotation-derived genomes · 18 animal phyla',color=BLUE,fontsize=14,weight='bold')
+        fig.text(.525,.965,'108 alignment-projected genomes · placental mammals',color=ORANGE,fontsize=14,weight='bold')
+        fig.text(.025,.925,'CDS · upstream · downstream',fontsize=11,color='#52616b')
+        fig.text(.525,.925,'ncRNA · enhancer regions',fontsize=11,color='#52616b')
+        fig.savefig(output_dir / 'dataset_timetree.pdf',dpi=180,facecolor='white',
+                    metadata={'CreationDate': None, 'ModDate': None})
+        plt.close(fig)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description='Render the cohort time tree from bundled CSV data.')
     parser.add_argument('--output-dir', type=Path, default=ROOT / 'figures')
     parser.add_argument('--input', type=Path, default=ROOT / 'plot_data/dataset_timetree.csv')
     args = parser.parse_args()
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    (broad, ac), (mammal, mc) = load_plot_data(args.input)
-    plt.rcParams.update({'font.family':'DejaVu Sans','svg.fonttype':'none','pdf.fonttype':42,'svg.hashsalt':'dataset_timetree'})
-    fig, axes = plt.subplots(1,2,figsize=(20,11.5))
-    fig.subplots_adjust(left=.025,right=.985,top=.88,bottom=.04,wspace=.045)
-    draw(axes[0],broad,ac,'A   Across animals',800,200)
-    draw(axes[1],mammal,mc,'B   Mammals — 4× time-axis zoom',200,50)
-    fig.text(.025,.965,'499 annotation-derived genomes · 18 animal phyla',color=BLUE,fontsize=14,weight='bold')
-    fig.text(.525,.965,'108 alignment-projected genomes · placental mammals',color=ORANGE,fontsize=14,weight='bold')
-    fig.text(.025,.925,'CDS · upstream · downstream',fontsize=11,color='#52616b')
-    fig.text(.525,.925,'ncRNA · enhancer regions',fontsize=11,color='#52616b')
-    out = args.output_dir / 'dataset_timetree'
-    for ext in ['pdf','svg','png']:
-        fig.savefig(out.with_suffix('.'+ext),dpi=180,facecolor='white',
-                    metadata={'CreationDate': None, 'ModDate': None} if ext == 'pdf' else ({'Date': None} if ext == 'svg' else {}))
-    svg = out.with_suffix('.svg')
-    svg.write_text('\n'.join(line.rstrip() for line in svg.read_text().splitlines()) + '\n')
-    plt.close(fig)
+    render(args.output_dir, args.input)
 
 if __name__ == '__main__':
     main()

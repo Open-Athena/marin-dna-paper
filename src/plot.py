@@ -6,16 +6,12 @@ import matplotlib
 
 matplotlib.use("Agg")
 import math
-import re
-import sys
+import os
 import tempfile
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
-from xml.etree import ElementTree
 
-import cairosvg
 import click
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -41,18 +37,14 @@ from matplotlib.ticker import (
     StrMethodFormatter,
 )
 from matplotlib.transforms import Bbox
-from scipy.optimize import curve_fit
 
 import local_data
 
 # Typography
 
-FIGURE_TYPOGRAPHY_VERSION = "lato-v1"
-
-FIGURE_FONT_FAMILY = "Lato, sans-serif"
-
 MATPLOTLIB_BASE_SIZE = 10.0
 
+# The layout helpers size panels for this scale of the printed figure.
 FIGURE_GLOBAL_RENDER_SCALE = 1.2
 
 MATPLOTLIB_TITLE_SIZE_RATIO = 1.2
@@ -60,31 +52,6 @@ MATPLOTLIB_TITLE_SIZE_RATIO = 1.2
 MATPLOTLIB_SMALL_SIZE_RATIO = 5.0 / 6.0
 
 MATPLOTLIB_NOTE_SIZE = MATPLOTLIB_BASE_SIZE * MATPLOTLIB_SMALL_SIZE_RATIO
-
-_SVG_ROOT_RE = re.compile(r"<svg\b[^>]*>", re.IGNORECASE | re.DOTALL)
-
-_CSS_FONT_FAMILY_RE = re.compile(
-    r"(?P<prefix>\bfont-family\s*:\s*)(?P<value>[^;\"]+)",
-    re.IGNORECASE,
-)
-
-_ATTRIBUTE_FONT_FAMILY_RE = re.compile(
-    r"(?P<prefix>\bfont-family\s*=\s*)(?P<quote>[\"'])"
-    r"(?P<value>.*?)(?P=quote)",
-    re.IGNORECASE,
-)
-
-_TYPOGRAPHY_MARKER_RE = re.compile(
-    r"\bdata-figure-typography\s*=\s*[\"'][^\"']*[\"']", re.IGNORECASE
-)
-
-_RENDER_WIDTH_MARKER_RE = re.compile(
-    r"\bdata-figure-render-width\s*=\s*[\"'][^\"']*[\"']", re.IGNORECASE
-)
-
-_RENDER_SCALE_MARKER_RE = re.compile(
-    r"\bdata-figure-render-scale\s*=\s*[\"'][^\"']*[\"']", re.IGNORECASE
-)
 
 
 def matplotlib_typography_rcparams() -> dict[str, float]:
@@ -102,94 +69,6 @@ def matplotlib_typography_rcparams() -> dict[str, float]:
     }
 
 
-def _view_box_width(svg: str, path: Path | None = None) -> float:
-    root = ElementTree.fromstring(svg)
-    assert root.tag.rsplit("}", maxsplit=1)[-1] == "svg", (
-        f"not an SVG root: {path or '<string>'}"
-    )
-    view_box = root.get("viewBox")
-    assert view_box is not None, f"referenced SVG lacks viewBox: {path or '<string>'}"
-    values = view_box.replace(",", " ").split()
-    assert len(values) == 4, f"invalid SVG viewBox={view_box!r}: {path or '<string>'}"
-    width = float(values[2])
-    assert math.isfinite(width) and width > 0, (
-        f"non-positive SVG viewBox={view_box!r}: {path or '<string>'}"
-    )
-    return width
-
-
-def _format_number(value: float) -> str:
-    rendered = f"{value:.3f}".rstrip("0").rstrip(".")
-    return rendered or "0"
-
-
-def _normalize_font_families(svg: str) -> str:
-    def replace_css(match: re.Match[str]) -> str:
-        family = match.group("value").lower()
-        if "monospace" in family or "emoji" in family:
-            return match.group(0)
-        return f"{match.group('prefix')}'Lato', sans-serif"
-
-    def replace_attribute(match: re.Match[str]) -> str:
-        family = match.group("value").lower()
-        if "monospace" in family or "emoji" in family:
-            return match.group(0)
-        quote = match.group("quote")
-        return f"{match.group('prefix')}{quote}{FIGURE_FONT_FAMILY}{quote}"
-
-    svg = _CSS_FONT_FAMILY_RE.sub(replace_css, svg)
-    return _ATTRIBUTE_FONT_FAMILY_RE.sub(replace_attribute, svg)
-
-
-def _mark_root(
-    svg: str, render_width_px: float, render_scale: float | None = None
-) -> str:
-    match = _SVG_ROOT_RE.search(svg)
-    assert match is not None, "SVG has no root element"
-    root = match.group(0)
-    if _TYPOGRAPHY_MARKER_RE.search(root):
-        root = _TYPOGRAPHY_MARKER_RE.sub(
-            f'data-figure-typography="{FIGURE_TYPOGRAPHY_VERSION}"', root
-        )
-    else:
-        root = root[:-1] + (f' data-figure-typography="{FIGURE_TYPOGRAPHY_VERSION}">')
-    render_width_marker = (
-        f'data-figure-render-width="{_format_number(render_width_px)}"'
-    )
-    if _RENDER_WIDTH_MARKER_RE.search(root):
-        root = _RENDER_WIDTH_MARKER_RE.sub(render_width_marker, root)
-    else:
-        root = root[:-1] + f" {render_width_marker}>"
-    if render_scale is not None:
-        render_scale_marker = (
-            f'data-figure-render-scale="{_format_number(render_scale)}"'
-        )
-        if _RENDER_SCALE_MARKER_RE.search(root):
-            root = _RENDER_SCALE_MARKER_RE.sub(render_scale_marker, root)
-        else:
-            root = root[:-1] + f" {render_scale_marker}>"
-    if not _ATTRIBUTE_FONT_FAMILY_RE.search(root):
-        root = root[:-1] + f' font-family="{FIGURE_FONT_FAMILY}">'
-    return svg[: match.start()] + root + svg[match.end() :]
-
-
-def normalize_matplotlib_svg_typography(svg: str) -> str:
-    """Apply the one shared whole-figure scale to a Matplotlib SVG."""
-    render_width_px = _view_box_width(svg) * FIGURE_GLOBAL_RENDER_SCALE
-    normalized = _normalize_font_families(svg)
-    return _mark_root(normalized, render_width_px, FIGURE_GLOBAL_RENDER_SCALE)
-
-
-def normalize_matplotlib_svg_typography_file(path: Path) -> bool:
-    """Normalize one Matplotlib SVG in place and report whether it changed."""
-    original = path.read_text()
-    normalized = normalize_matplotlib_svg_typography(original)
-    if normalized == original:
-        return False
-    path.write_text(normalized)
-    return True
-
-
 # Style
 
 FIGURE_WIDTH = 12.0
@@ -201,7 +80,7 @@ def figsize(w: float, h: float) -> tuple[float, float]:
     """Return the historical recipe's initial canvas geometry in inches.
 
     Plot styling is unaffected; fonts, lines, and markers inherit Matplotlib
-    defaults and the saved SVG receives the one shared whole-figure scale.
+    defaults.
     """
     return (w * LAYOUT_SCALE, h * LAYOUT_SCALE)
 
@@ -210,13 +89,12 @@ def set_square_subplot_height(fig, axes, displayed_height_px: float) -> None:
     """Resize a canvas so square data axes render at ``displayed_height_px``.
 
     Width stays tied to height. This changes only plot geometry: text and data
-    glyphs retain Matplotlib's shared defaults and are scaled later by the one
-    global whole-SVG factor.
+    glyphs retain Matplotlib's shared defaults.
     """
     assert displayed_height_px > 0
     axes = tuple(axes)
     assert axes
-    fig.canvas.draw()
+    fig.draw_without_rendering()
     renderer = fig.canvas.get_renderer()
     extents = [axis.get_window_extent(renderer=renderer) for axis in axes]
     for extent in extents:
@@ -261,7 +139,7 @@ def set_square_subplot_height(fig, axes, displayed_height_px: float) -> None:
                 height * resize_factor / new_height_points,
             )
         )
-    fig.canvas.draw()
+    fig.draw_without_rendering()
     resized = axes[0].get_window_extent(renderer=fig.canvas.get_renderer())
     resized_height_px = resized.height * 72.0 / fig.dpi * FIGURE_GLOBAL_RENDER_SCALE
     assert np.isclose(resized_height_px, displayed_height_px, atol=0.1), (
@@ -275,7 +153,7 @@ def pack_horizontal_axes(fig, axes, gap_font_sizes: float = 1.0) -> None:
     assert gap_font_sizes >= 0
     axes = tuple(axes)
     assert len(axes) > 1
-    fig.canvas.draw()
+    fig.draw_without_rendering()
     renderer = fig.canvas.get_renderer()
     gap_pixels = mpl.rcParams["font.size"] * fig.dpi / 72.0 * gap_font_sizes
     previous_right = axes[0].get_tightbbox(renderer=renderer).x1
@@ -291,7 +169,7 @@ def pack_horizontal_axes(fig, axes, gap_font_sizes: float = 1.0) -> None:
                 position.height,
             )
         )
-        fig.canvas.draw()
+        fig.draw_without_rendering()
         renderer = fig.canvas.get_renderer()
         previous_right = axis.get_tightbbox(renderer=renderer).x1
 
@@ -305,7 +183,7 @@ def pack_horizontal_axis_columns(fig, axes, gap_font_sizes: float = 1.0) -> None
     assert column_count > 1
     assert all(len(row) == column_count for row in rows)
 
-    fig.canvas.draw()
+    fig.draw_without_rendering()
     renderer = fig.canvas.get_renderer()
     gap_pixels = mpl.rcParams["font.size"] * fig.dpi / 72.0 * gap_font_sizes
     previous_right = max(row[0].get_tightbbox(renderer=renderer).x1 for row in rows)
@@ -323,7 +201,7 @@ def pack_horizontal_axis_columns(fig, axes, gap_font_sizes: float = 1.0) -> None
                     position.height,
                 )
             )
-        fig.canvas.draw()
+        fig.draw_without_rendering()
         renderer = fig.canvas.get_renderer()
         previous_right = max(
             axis.get_tightbbox(renderer=renderer).x1 for axis in column
@@ -336,7 +214,7 @@ def center_axes_block(fig, axes, reference_axes) -> None:
     reference_axes = tuple(reference_axes)
     assert axes
     assert reference_axes
-    fig.canvas.draw()
+    fig.draw_without_rendering()
     renderer = fig.canvas.get_renderer()
     block = Bbox.union([axis.get_tightbbox(renderer=renderer) for axis in axes])
     reference = Bbox.union(
@@ -536,7 +414,7 @@ def attach_legends_below(
         **TWO_LEGEND_KW,
     )
 
-    fig.canvas.draw()
+    fig.draw_without_rendering()
     renderer = fig.canvas.get_renderer()
     fw = fig.bbox.width
     # Visual center of the plotted content (axes + their tick/axis labels).
@@ -929,6 +807,8 @@ def _fit_kaplan_law(
     def kaplan(N, A, alpha, L_inf):
         return A * N ** (-alpha) + L_inf
 
+    from scipy.optimize import curve_fit  # Slow to import; only this fit needs it.
+
     L_min = float(np.min(losses))
     L_inf0 = max(0.0, L_min - 0.1)
     alpha0 = 0.1
@@ -1282,7 +1162,7 @@ def plot_scaling(data: pd.DataFrame | None = None) -> Figure:
     )
     # Dataset headers sit above their respective facet blocks. Their vertical
     # positions are derived from the live axes rather than hard-coded pixels.
-    fig.canvas.draw()
+    fig.draw_without_rendering()
     mendelian_top = max(axes[name].get_position().y1 for name, *_ in mendelian_axes)
     sge_top = max(axes[name].get_position().y1 for name, *_ in sge_axes)
     fig.text(0.02, mendelian_top + 0.012, "Mendelian", weight="bold")
@@ -1488,7 +1368,7 @@ def plot_monitoring_loss(data: pd.DataFrame | None = None) -> Figure:
         columnspacing=1.8,
     )
 
-    fig.canvas.draw()
+    fig.draw_without_rendering()
     mendelian_top = max(axes[name].get_position().y1 for name, *_ in mendelian_axes)
     sge_top = max(axes[name].get_position().y1 for name, *_ in sge_axes)
     fig.text(0.02, mendelian_top + 0.012, "Mendelian", weight="bold")
@@ -2186,8 +2066,6 @@ def apply_style() -> None:
     """Apply the compact Open Athena blog style used by the draft."""
     mpl.rcParams.update(
         {
-            "svg.fonttype": "none",
-            "svg.hashsalt": Path(__file__).stem,
             "font.family": "sans-serif",
             **matplotlib_typography_rcparams(),
             "axes.edgecolor": TEXT_COLOR,
@@ -2628,7 +2506,6 @@ PAPER_STYLE = {
     "font.family": "sans-serif",
     "font.sans-serif": ["DejaVu Sans"],
     "mathtext.fontset": "dejavusans",
-    "svg.fonttype": "none",
     **matplotlib_typography_rcparams(),
     "axes.spines.top": False,
     "axes.spines.right": False,
@@ -2649,10 +2526,8 @@ OVERVIEW_STYLE = {
     **PAPER_STYLE,
     "font.family": "Lato",
     "font.size": 14,
-    "svg.fonttype": "none",
     "pdf.fonttype": 42,
     "text.color": TEXT_COLOR,
-    "svg.hashsalt": "marin-overview",
 }
 
 
@@ -2688,35 +2563,19 @@ def render(
                         fontManager.addfont(font)
                 if lato:
                     mpl.rcParams.update({"font.family": "Lato", "pdf.fonttype": 42})
-                if not overview:
-                    mpl.rcParams["svg.hashsalt"] = name
                 try:
                     figure = draw(staging)
-                    for extension in ("pdf", "svg"):
-                        metadata = (
-                            {"CreationDate": None, "ModDate": None}
-                            if extension == "pdf"
-                            else {"Date": None}
-                        )
-                        options = (
-                            {}
-                            if overview
-                            else {"bbox_inches": None if fixed_size else "tight", "transparent": True}
-                        )
-                        path = staging / f"{name}.{extension}"
-                        figure.savefig(path, metadata=metadata, **options)
-                        if extension == "svg" and not overview:
-                            path.write_text(
-                                "\n".join(
-                                    line.rstrip()
-                                    for line in path.read_text().splitlines()
-                                )
-                                + "\n"
-                            )
-                            normalize_matplotlib_svg_typography_file(path)
-                    _publish(
-                        staging, output_dir, [f"{name}.pdf", f"{name}.svg", *reports]
+                    options = (
+                        {}
+                        if overview
+                        else {"bbox_inches": None if fixed_size else "tight", "transparent": True}
                     )
+                    figure.savefig(
+                        staging / f"{name}.pdf",
+                        metadata={"CreationDate": None, "ModDate": None},
+                        **options,
+                    )
+                    _publish(staging, output_dir, [f"{name}.pdf", *reports])
                 finally:
                     plt.close("all")
     except (local_data.MissingData, FileNotFoundError) as exc:
@@ -2724,21 +2583,24 @@ def render(
     click.echo(f"Built {name}")
 
 
-def render_artwork(output_dir: Path, name: str) -> None:
-    """Convert an existing figures/<name>.svg to PDF."""
+def render_artwork(output_dir: Path, name: str, svg: bytes) -> None:
+    """Convert SVG artwork to PDF."""
+    # Slow to import, and only the SVG diagram needs them.
+    import cairocffi
+    from cairosvg.parser import Tree
+    from cairosvg.surface import PDFSurface
+
     output_dir.mkdir(parents=True, exist_ok=True)
-    try:
-        source = local_data.local_path(
-            Path(__file__).resolve().parents[1] / "figures" / f"{name}.svg"
-        )
-        with tempfile.TemporaryDirectory(
-            prefix=".render-", dir=output_dir
-        ) as temporary:
-            staging = Path(temporary)
-            cairosvg.svg2pdf(url=str(source), write_to=str(staging / f"{name}.pdf"))
-            _publish(staging, output_dir, [f"{name}.pdf"])
-    except (local_data.MissingData, FileNotFoundError) as exc:
-        raise click.ClickException(str(exc)) from exc
+    with tempfile.TemporaryDirectory(prefix=".render-", dir=output_dir) as temporary:
+        staging = Path(temporary)
+        with (staging / f"{name}.pdf").open("wb") as out:
+            surface = PDFSurface(Tree(bytestring=svg), out, dpi=96)
+            # Cairo otherwise stamps the current time, so every build would differ.
+            surface.cairo.set_metadata(
+                cairocffi.PDF_METADATA_CREATE_DATE, "2000-01-01T00:00:00Z"
+            )
+            surface.finish()
+        _publish(staging, output_dir, [f"{name}.pdf"])
     click.echo(f"Built {name}")
 
 
@@ -2758,7 +2620,7 @@ def _loss_scaling_figure(staging: Path) -> Figure:
     )
 
 
-@click.group()
+@click.group(chain=True)
 @click.option(
     "--output-dir",
     type=click.Path(path_type=Path, file_okay=False),
@@ -2767,11 +2629,11 @@ def _loss_scaling_figure(staging: Path) -> Figure:
 )
 @click.pass_context
 def cli(ctx: click.Context, output_dir: Path) -> None:
-    """Generate a paper figure by its manuscript filename (without extension).
+    """Generate paper figures by their manuscript filenames (without extension).
 
-    Plots write PDF and SVG; existing SVG diagrams are converted to PDF.
-    All data-driven plots use checked-in CSVs. Run process_data.py to refresh
-    these from source measurements before rendering.
+    Several names can be given; they are built in one process. Every figure
+    is written as PDF. All data-driven plots use checked-in CSVs. Run
+    process_data.py to refresh these from source measurements before rendering.
     """
     ctx.obj = output_dir
 
@@ -2921,7 +2783,23 @@ def next_base_prediction(output_dir: Path) -> None:
 @click.pass_obj
 def variant_scoring_workflow(output_dir: Path) -> None:
     """Convert the authored variant-scoring workflow."""
-    render_artwork(output_dir, "variant_scoring_workflow")
+    name = "variant_scoring_workflow"
+    try:
+        source = local_data.local_path(local_data.ROOT.parent / "figures" / f"{name}.svg")
+    except (local_data.MissingData, FileNotFoundError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    render_artwork(output_dir, name, source.read_bytes())
+
+
+@cli.command("dataset_timetree")
+@click.pass_obj
+def dataset_timetree(output_dir: Path) -> None:
+    """Cohort time trees across animals and within mammals."""
+    import plot_dataset_timetree
+
+    tables = Path(os.getenv("FIGURE_TABLE_DIR", local_data.ROOT))
+    plot_dataset_timetree.render(output_dir, tables / "dataset_timetree.csv")
+    click.echo("Built dataset_timetree")
 
 
 if __name__ == "__main__":
