@@ -157,13 +157,13 @@ evaluation methodology in their development.
 \subsection{A compact Transformer achieves competitive variant prediction at
 much lower cost}
 
-\begin{figure}
+\begin{figure}[!t]
 \centering
 \small
 \renewcommand{\arraystretch}{1.15}
 \begin{tabular}{p{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}}
 % \hline
-\textbf{A \quad Multispecies training sequences}\par
+\textbf{A \quad Multispecies functional training sequences}\par
 \includegraphics[width=\linewidth]{figures/multispecies_training_sequences.pdf}
 \\[3pt]
 % \hline
@@ -176,12 +176,18 @@ much lower cost}
 \\[3pt]
 % \hline
 \end{tabular}
-\caption{From DNA to variant ranking.
-(\textbf{A}) Individual DNA sequences are sampled from functional
-regions across diverse species (see Figure~\ref{fig:datasets}).
+\caption{From multispecies DNA sequences to variant prediction.
+(\textbf{A}) Training datasets comprise coding (CDS), upstream and
+downstream sequences extracted from species-specific gene annotations
+across 499 animal genomes, together with noncoding RNA (ncRNA) and
+enhancer-region sequences identified in the human genome and projected
+into 108 mammalian genomes using whole-genome alignments. Bars show
+available nucleotide-token counts, including overlapping windows and
+reverse complements. Individual 255-base DNA sequences are sampled
+from mixtures of these datasets. Alignments are used in dataset
+construction but are not supplied to the model during training.
 (\textbf{B}) A Qwen3-like causal Transformer is trained to predict
-successive nucleotides in 255-base sequences without variant-effect
-labels.
+successive nucleotides without variant-effect labels.
 (\textbf{C}) Variant prediction using the frozen model, either
 directly from sequence likelihood ratios (zero-shot) or through
 linear probes fitted to reference and alternate allele
@@ -191,13 +197,18 @@ representations using labeled variants.}
 
 Marin DNA uses a standard autoregressive Transformer \cite{vaswani2017attention} to learn
 sequence properties of functional genomic regions across diverse
-species. We constructed training datasets comprising coding,
-upstream and downstream sequences from diverse animal genomes,
-together with noncoding RNA (ncRNA) and enhancer-region sequences
-from mammalian genomes (Figure~\ref{fig:model-overview}A, Supplementary Figure~\ref{fig:dataset-timetree}).
-The model is trained on individual DNA sequences rather than
-multispecies alignments, although alignments are used in the
-construction of some training datasets (Methods, Figure~\ref{fig:datasets}).
+species. We constructed five training datasets comprising
+approximately 113 billion nucleotide tokens
+(Figure~\ref{fig:model-overview}A). Coding, upstream and downstream
+sequences were extracted from species-specific gene annotations
+across 499 animal genomes, while noncoding RNA (ncRNA) and
+enhancer-region sequences were obtained by identifying conserved,
+functionally annotated regions in the human genome and projecting
+them into 108 mammalian genomes
+(Methods, Supplementary Figure~\ref{fig:dataset-timetree}).
+Although whole-genome alignments were used in the construction of
+the latter two datasets, the model is trained on individual DNA
+sequences rather than multispecies alignments.
 During pretraining, it learns to predict successive nucleotides
 in 255-base sequences, without variant-effect labels
 (Figure~\ref{fig:model-overview}B, Methods).
@@ -332,7 +343,7 @@ When training genomic language models on functional sequences,
 two important considerations are which functional regions to
 include and how to balance their representation. The amount
 of sequence available for training varies considerably between
-functional regions (Figure~\ref{fig:datasets}), but these
+functional regions (Figure~\ref{fig:model-overview}A), but these
 differences need not reflect their relative importance for
 learning biologically useful sequence constraints.
 In a controlled comparison of coding and upstream sequence
@@ -606,17 +617,8 @@ particularly for tasks involving long-range regulatory interactions.
 % from versioned experiment artifacts; do not infer reproducibility settings.
 \subsection{Dataset construction}\label{methods:data}
 
-\begin{figure}
-\centering
-\includegraphics[width=\linewidth]{figures/training_dataset_provenance.pdf}
-\caption{Training-dataset provenance and size. Annotation-derived CDS,
-upstream, and downstream sequences are supplemented with alignment-projected
-ncRNA and enhancer-region sequences. Bars show available nucleotide-token
-counts, including reverse complements and overlapping windows.}\label{fig:datasets}
-\end{figure}
-
 We constructed pretraining datasets using two complementary approaches
-(Figure~\ref{fig:datasets}).
+(Figure~\ref{fig:model-overview}A).
 First, we extracted coding sequence (CDS), upstream, and downstream regions
 from species-specific gene annotations across diverse animals.
 Second, we constructed noncoding RNA (ncRNA) and enhancer-region datasets
@@ -767,7 +769,7 @@ functional-region datasets.
 
 The resulting datasets contained 84.44~billion annotation-derived and
 28.54~billion alignment-projected nucleotide tokens
-(Figure~\ref{fig:datasets}). Token totals are reported sequence counts
+(Figure~\ref{fig:model-overview}A). Token totals are reported sequence counts
 multiplied by 255, excluding the beginning-of-sequence token.
 These totals include overlapping windows and both sequence
 orientations, and therefore do not represent unique genomic coverage.

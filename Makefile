@@ -6,7 +6,7 @@ FIGURE_CODE := src/plot.py src/local_data.py src/metrics.py pyproject.toml uv.lo
 
 DATA_FIGURES := mixture_training_histories vep_by_model_size vep_by_sequence_likelihood missense_readout_scaling mixture_zero_shot_trajectories mixture_probe_trajectories mendelian_comparison hyperparameter_transfer regional_hyperparameter_transfer sequence_loss_scaling vep_performance_vs_throughput dataset_timetree
 SUMMARY_FIGURES := two_region_trajectories
-SCHEMATIC_FIGURES := multispecies_training_sequences next_base_prediction training_dataset_provenance
+SCHEMATIC_FIGURES := multispecies_training_sequences next_base_prediction
 ARTWORK_FIGURES := variant_scoring_workflow
 ALL_FIGURES := $(DATA_FIGURES) $(SUMMARY_FIGURES) $(SCHEMATIC_FIGURES) $(ARTWORK_FIGURES)
 GENERATED_SVGS := $(addprefix figures/,$(addsuffix .svg,$(DATA_FIGURES) $(SUMMARY_FIGURES) $(SCHEMATIC_FIGURES)))
@@ -23,7 +23,7 @@ CSV_hyperparameter_transfer := plot_data/hyperparameter_transfer.csv
 CSV_regional_hyperparameter_transfer := plot_data/regional_hyperparameter_transfer.csv
 CSV_sequence_loss_scaling := plot_data/sequence_loss_scaling_results.csv plot_data/sequence_loss_scaling_history.csv
 CSV_vep_performance_vs_throughput := plot_data/mendelian_test_summary.csv plot_data/h100_scoring_rates.csv
-CSV_training_dataset_provenance := data/dataset_provenance/training_datasets.csv data/dataset_provenance/training_dataset_provenance.svg.in
+CSV_multispecies_training_sequences := data/dataset_provenance/training_datasets.csv data/dataset_provenance/annotation_genomes.tsv data/dataset_provenance/projection_species.tsv
 CSV_dataset_timetree := plot_data/dataset_timetree.csv
 
 .PHONY: all figures figures-all process-data fetch-data fetch-sweeps figure-clean clean mrproper
@@ -84,7 +84,7 @@ figures/dataset_timetree.pdf figures/dataset_timetree.svg figures/dataset_timetr
 figure-dataset_timetree:
 	$(FIGURE_PYTHON) src/plot_dataset_timetree.py
 
-# Source SVG artwork and code-native schematics have no external measurements.
+# Source SVG artwork has no external measurements.
 define artwork_targets
 figures/$(1).pdf: $$(FIGURE_CODE) figures/$(1).svg
 	$$(PLOT) $(1)
