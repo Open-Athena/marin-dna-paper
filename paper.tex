@@ -337,25 +337,26 @@ across functional regions.
 
 \subsection{Functional-region composition shapes variant prediction}
 
-
-When training genomic language models on functional sequences,
-two important considerations are which functional regions to
-include and how to balance their representation. The amount
-of sequence available for training varies considerably between
-functional regions (Figure~\ref{fig:model-overview}A), but these
-differences need not reflect their relative importance for
-learning biologically useful sequence constraints.
+The composition of the training data for a genomic language
+model determines not only which functional regions are
+represented, but also the evolutionary timescales from which
+the model can learn. These two dimensions of training-data
+diversity need not coincide, since some functional regions
+are more readily identified across distantly related species
+than others. Even among datasets with broad taxonomic
+coverage, the amount of sequence available from each
+functional region varies considerably
+(Figure~\ref{fig:model-overview}A, Supplementary Figure~\ref{fig:dataset-timetree}).
 In a controlled comparison of coding and upstream sequence
 mixtures, sampling the two regions equally achieved a higher
 mean promoter and missense AUPRC than sampling in proportion
 to dataset size (30.3\% versus 27.8\% after approximately 23B
 training tokens; Supplementary
 Figure~\ref{fig:two-region-trajectories}).
-Thus, the allocation of training tokens across functional
-regions provides an opportunity to optimize predictive
-performance. All experiments in this section were evaluated
-on the Mendelian development partition.
-
+Thus, the relative availability of sequences need not be
+a good guide to their relative representation during training.
+All experiments in this section were evaluated on the
+Mendelian development partition.
 
 \begin{figure*}[t]
 \centering
@@ -392,28 +393,29 @@ and~\ref{fig:mixture-probe} (linear probes).}
 \end{figure*}
 
 
-The training datasets also differ considerably in their
-evolutionary breadth. Whereas coding, upstream and downstream
-sequences were obtained from a diverse collection of animal
-genomes, the ncRNA and enhancer-region datasets were restricted
-to mammals (Figure~\ref{fig:model-overview}A).
-Broadening the functional coverage of the training mixture
-therefore reduces the proportion of training devoted to
-sequences spanning deeper evolutionary timescales.
+The distinction between functional and evolutionary diversity
+becomes particularly important when constructing training
+mixtures from all five datasets. Whereas the coding, upstream
+and downstream datasets span 499 animal genomes, the ncRNA
+and enhancer-region datasets are restricted to 108 mammalian
+genomes (Figure~\ref{fig:model-overview}A, Supplementary Figure~\ref{fig:dataset-timetree}).
+At a fixed training-token budget, including these additional
+functional regions therefore reduces exposure to the datasets
+spanning deeper evolutionary timescales.
 We compared three Marin DNA 1B models that differed in how
 training was distributed across these datasets
-(Figure~\ref{fig:mixtures}A). Two models were trained from
-initialization on all five datasets, either with equal sampling
-weights (Uniform) or with a greater weight assigned to upstream
-sequences (Upstream-weighted). A third model was initially
-trained on an equally weighted mixture of coding, upstream
-and downstream sequences, before switching to the uniform
-five-region mixture after approximately 104B training tokens
-(Staged). This strategy concentrated early training on the
-datasets with the broadest taxonomic coverage before
-introducing additional mammalian functional sequences.
+(Figure~\ref{fig:mixtures}A).
+Two models were trained from initialization on all five
+datasets, either with equal sampling weights (Uniform)
+or with a greater weight assigned to upstream sequences
+(Upstream-weighted).
+A third model concentrated its early training on the three
+datasets with broader taxonomic coverage, sampling them
+equally, before switching to the uniform five-region
+mixture after approximately 104B training tokens (Staged).
 The Staged training lineage was used for the final Marin DNA
 1B model evaluated in Figure~\ref{fig:performance}.
+
 
 The Staged model achieved the highest zero-shot macro-AUPRC
 towards the end of training, whereas Uniform and
@@ -439,23 +441,21 @@ region, optimization schedules and data ordering. Further
 experiments are therefore needed to distinguish the
 contributions of these factors.
 
-The rapid improvement in zero-shot ncRNA variant prediction
-following the introduction of the additional datasets raises
-the question of whether the model's learned representations
-improved to a similar extent. Comparing the two scoring
-approaches on the same variants revealed markedly different
-trajectories (Figure~\ref{fig:mixtures}F,G).
-Zero-shot performance rapidly approached that of the models
-trained on all five regions from initialization, whereas
-linear-probe performance improved more gradually and
-remained below that of the other two models.
-Differences between the two readouts were also apparent for
-other variant classes
-(Supplementary Figures~\ref{fig:mixture-zero-shot}
-and~\ref{fig:mixture-probe}).
-Thus, changes in likelihood-based variant prediction need
-not fully reflect changes in the information accessible
-through learned representations.
+The effects of training-data composition were not always
+apparent from zero-shot variant prediction alone.
+During the initial three-region training phase of the
+Staged model, zero-shot ncRNA variant prediction remained
+consistently poor, whereas linear-probe performance was
+initially considerably higher but declined as training
+progressed (Figure~\ref{fig:mixtures}F,G).
+Following the introduction of the ncRNA and enhancer-region
+datasets, both measures of predictive performance improved
+substantially, although zero-shot performance came closer
+to that of the models trained on all five regions from
+initialization. These results suggest that changes in the
+information accessible through learned representations
+during pretraining need not be apparent from
+likelihood-based variant prediction.
 
 \subsection{Scaling improves representations beyond what likelihood scores
 reveal}
