@@ -1995,8 +1995,8 @@ def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame, norm: Normalize) -> No
 
     ax.set_xticks(np.arange(-0.5, n_columns), minor=True)
     ax.set_yticks(np.arange(-0.5, n_rows), minor=True)
-    ax.grid(which="minor", color="white", linewidth=1.5)
-    ax.tick_params(which="both", length=0)
+    ax.grid(which="minor", color="white", linewidth=1.0)
+    ax.tick_params(which="both", length=0, labelsize=7, pad=3)
 
     for row_index in range(n_rows):
         for column_index in range(n_columns):
@@ -2009,7 +2009,7 @@ def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame, norm: Normalize) -> No
                 f"{value:.1f}",
                 ha="center",
                 va="center",
-                fontsize=MATPLOTLIB_NOTE_SIZE,
+                fontsize=6.5,
                 color=_annotation_color(image.to_rgba(value)),
                 fontweight="bold" if column_index == 0 else "normal",
             )
@@ -2021,12 +2021,12 @@ def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame, norm: Normalize) -> No
             n_rows,
             fill=False,
             edgecolor="black",
-            linewidth=2.0,
+            linewidth=1.2,
             zorder=5,
         )
     )
     ax.set_xticks(range(n_columns))
-    ax.set_xticklabels(column_labels, rotation=30, ha="right")
+    ax.set_xticklabels(column_labels, rotation=40, ha="right", rotation_mode="anchor")
     ax.xaxis.get_major_ticks()[0].label1.set_fontweight("bold")
     ax.set_yticks(range(n_rows))
     ax.set_yticklabels(display_names)
@@ -2090,20 +2090,48 @@ def _table_for_displays(
 def plot_mendelian_comparison() -> Figure:
     summary = local_data.load_plot_csv("mendelian_test_summary")
     panels = (("minus_llr_avg", "A  Zero-shot"), ("probe_score", "B  Linear probe"))
-    fig, axes = plt.subplots(2, 1, figsize=(6.75, 4.65), height_ratios=(6, 2), sharex=True)
-    fig.subplots_adjust(left=.17, right=.92, bottom=.14, top=.925, hspace=.40)
-    norm = Normalize(vmin=10, vmax=75)
-    for ax, (readout, title) in zip(axes, panels, strict=True):
+    tables = []
+    for readout, _ in panels:
         rows = reserved_readout_rows(summary, readout)
         table = rows.value.unstack("subset", sort=False) * 100
         table.index = pd.MultiIndex.from_tuples(
             [(TEST_DISPLAY.get(model, model), TEST_MODEL_FAMILY[model]) for model in table.index],
             names=["method_display", "family"],
         )
+        tables.append(table)
+
+    # One text column wide. The layout is in inches, top to bottom: panel A,
+    # panel B with the class labels, then the colour bar.
+    width, left, right = 3.28, .86, .03
+    cell_width = (width - left - right) / tables[0].shape[1]
+    cell_height = cell_width * HEATMAP_CELL_ASPECT
+    top, panel_gap, class_labels, bar_height, bottom = .18, .27, .68, .07, .24
+    heights = [len(table) * cell_height for table in tables]
+    height = top + sum(heights) + panel_gap + class_labels + bar_height + bottom
+    fig = plt.figure(figsize=(width, height))
+
+    def add_axes(y_top: float, axes_height: float) -> Axes:
+        return fig.add_axes((left / width, 1 - (y_top + axes_height) / height,
+                             (width - left - right) / width, axes_height / height))
+
+    norm = Normalize(vmin=10, vmax=75)
+    y_top = top
+    for table, (_, title), axes_height in zip(tables, panels, heights, strict=True):
+        ax = add_axes(y_top, axes_height)
         draw_mendelian_heatmap(ax, table, norm)
-        ax.set_title(title, loc="left", weight="bold", fontsize=MATPLOTLIB_BASE_SIZE)
-    fig.colorbar(axes[0].images[0], ax=axes, fraction=.025, pad=.025, aspect=32,
-                 ticks=[10, 20, 30, 40, 50, 60, 70, 75], label="AUPRC (%)")
+        ax.set_title(title, loc="left", weight="bold", fontsize=8.5, pad=3)
+        y_top += axes_height + panel_gap
+    fig.axes[0].tick_params(labelbottom=False)
+
+    bar_ax = add_axes(y_top - panel_gap + class_labels, bar_height)
+    bar = fig.colorbar(fig.axes[0].images[0], cax=bar_ax, orientation="horizontal",
+                       ticks=[10, 20, 30, 40, 50, 60, 75])
+    bar.outline.set_visible(False)
+    bar_ax.tick_params(labelsize=7, length=2, pad=2)
+    # Keep the end labels inside the bar so that 75 is not clipped at the edge.
+    bar_ax.get_xticklabels()[0].set_ha("left")
+    bar_ax.get_xticklabels()[-1].set_ha("right")
+    bar_ax.set_ylabel("AUPRC (%)", rotation=0, ha="right", va="center", fontsize=7, labelpad=5)
     return fig
 
 
@@ -2331,7 +2359,7 @@ def plot_next_base_prediction():
         ax,
         216.5,
         137.5,
-        "Qwen3 causal Transformer",
+        "Qwen3-like causal Transformer",
         size=14,
         bold=True,
         align="center",
@@ -2606,7 +2634,8 @@ def mixture_probe_trajectories(output_dir: Path) -> None:
 @click.pass_obj
 def mendelian_comparison(output_dir: Path) -> None:
     """Reserved-test zero-shot and linear-probe heatmaps."""
-    render(output_dir, "mendelian_comparison", lambda _: plot_mendelian_comparison())
+    render(output_dir, "mendelian_comparison", lambda _: plot_mendelian_comparison(),
+           fixed_size=True)
 
 
 @cli.command("two_region_trajectories")

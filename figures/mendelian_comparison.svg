@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="481.815681pt" height="344.82294pt" viewBox="0 0 481.815681 344.82294" xmlns="http://www.w3.org/2000/svg" version="1.1" data-figure-typography="lato-v1" data-figure-render-width="578.179" data-figure-render-scale="1.2" font-family="Lato, sans-serif">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="236.16pt" height="216.8704pt" viewBox="0 0 236.16 216.8704" xmlns="http://www.w3.org/2000/svg" version="1.1" data-figure-typography="lato-v1" data-figure-render-width="283.392" data-figure-render-scale="1.2" font-family="Lato, sans-serif">
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
@@ -20,27 +20,27 @@
  </defs>
  <g id="figure_1">
   <g id="patch_1">
-   <path d="M 0 344.82294
-L 481.815681 344.82294
-L 481.815681 0
+   <path d="M 0 216.8704
+L 236.16 216.8704
+L 236.16 0
 L 0 0
-L 0 344.82294
+L 0 216.8704
 z
 " style="fill: none"/>
   </g>
   <g id="axes_1">
    <g id="patch_2">
-    <path d="M 90.925 185.059687
-L 423.886993 185.059687
-L 423.886993 20.798437
-L 90.925 20.798437
-L 90.925 185.059687
+    <path d="M 61.92 97.8528
+L 234 97.8528
+L 234 12.96
+L 61.92 12.96
+L 61.92 97.8528
 z
 " style="fill: none"/>
    </g>
-   <g clip-path="url(#pe260a80ef6)">
+   <g clip-path="url(#p712b39405a)">
     <image xlink:href="data:image/png;base64,
-iVBORw0KGgoAAAANSUhEUgAAAc8AAADlCAYAAAA1OHzPAAAE6ElEQVR4nO3XMWoVCBhF4ZnhiaR7YAoXYGshio21G0g2YyEuwQ3Y2rgDVyAuIEW6VGKRRghiDMrMCqY48MPPDN+3gtsd7p8fP378+4//iRcvXmxPGPXhw4ftCWPOz8+3J4x69+7d9oQxT58+3Z4w6urqanvCmOPxuD1hzMXFxfaEUX9tDwCA/xrxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTAKLD169ftzeMefPmzfaEUScnJ9sTxtze3m5PGPXgwYPtCWPevn27PWHUq1evtieM+f79+/aEMc+fP9+eMMrzBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIDo8Pjx4+0NY25vb7cnjLq6utqeMObu7m57wqizs7PtCWNevny5PWHU4XDYnjDm169f2xPGfP78eXvCKM8TACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIBIPAEgEk8AiMQTACLxBIDo8PPnz+0NY548ebI9YdSnT5+2J4z5/fv39oRRP3782J4w5u7ubnvCqG/fvm1PGHPv3r3tCWO+fPmyPWGU5wkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkA0eHm5mZ7w5jj8bg9YdTp6en2hDGHw2F7wqjLy8vtCWPev3+/PWHU69evtyeMuX///vYE/oXnCQCReAJAJJ4AEIknAETiCQCReAJAJJ4AEIknAETiCQCReAJAJJ4AEIknAETiCQCReAJAJJ4AEIknAETiCQCReAJAJJ4AEIknAETiCQCReAJAJJ4AEIknAETiCQCReAJAJJ4AEIknAETiCQCReAJAJJ4AEIknAETiCQCReAJAJJ4AEIknAETiCQDRYXvApOvr6+0Jo549e7Y9YczJycn2hFEPHz7cnjDm5uZme8Koy8vL7QljHj16tD1hzPF43J4wyvMEgEg8ASASTwCIxBMAIvEEgEg8ASASTwCIxBMAIvEEgEg8ASASTwCIxBMAIvEEgEg8ASASTwCIxBMAIvEEgEg8ASASTwCIxBMAIvEEgEg8ASASTwCIxBMAIvEEgEg8ASASTwCIxBMAIvEEgEg8ASASTwCIxBMAIvEEgEg8ASASTwCIxBMAIvEEgOgf+3FVm2qNnVoAAAAASUVORK5CYII=" id="image15a5a90082" transform="scale(1 -1) translate(0 -164.88)" x="90.925" y="-20.179687" width="333.36" height="164.88"/>
+iVBORw0KGgoAAAANSUhEUgAAAPAAAAB2CAYAAAD2vB5XAAACsElEQVR4nO3cvUktCBSF0T3DFbnZBQ0swNRAFBNjG9BmDOSVYAOmJnZgBWIBBmY3EgMTQcQflDdNDAc2rNXAjj5Odv65vb39myHHx8cjOzc3NyM7SXJ2dja2dXV1NbJzcHAwspMk6/V6bGu1Wo3sPDw8jOwkyb9jS8D/TsBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQbPH8/Dw29ufPn5Gd5XI5spMkn5+fY1tbW1sjO5eXlyM7SXJ+fj629f7+PrJzdHQ0spO4wFBNwFBMwFBMwFBMwFBMwFBMwFBMwFBMwFBMwFBMwFBMwFBMwFBMwFBMwFBMwFBMwFBMwFBssbe3NzY29X5mvV6P7CTJ9/f32Nbp6enIzsnJychOkiwWi7Gtn5+fkZ37+/uRncQFhmoChmIChmIChmIChmIChmIChmIChmIChmIChmIChmIChmIChmIChmIChmIChmIChmIChmIChmKLr6+vsbH9/f2Rnbu7u5GdJPn9/R3b+vj4GNmZ/PP1+vo6trWxsTGy8/T0NLKTuMBQTcBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQbPH29jY2tlqtRna2t7dHdpJksViMbT0+Po7sXF9fj+wkycXFxdjW5ubm2NYUFxiKCRiKCRiKCRiKCRiKCRiKCRiKCRiKCRiKCRiKCRiKCRiKCRiKCRiKCRiKCRiKCRiKCRiKzf2DSfLy8jKyc3h4OLKTJMvlcmxrZ2dnZGfyzdLUm6Ak2d3dHdmZeh2VuMBQTcBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQTMBQ7D9s4lS9jcCgSAAAAABJRU5ErkJggg==" id="image81091f86a5" transform="scale(1 -1) translate(0 -84.96)" x="61.92" y="-12.8928" width="172.8" height="84.96"/>
    </g>
    <g id="matplotlib.axis_1">
     <g id="xtick_1">
@@ -72,81 +72,81 @@ iVBORw0KGgoAAAANSUhEUgAAAc8AAADlCAYAAAA1OHzPAAAE6ElEQVR4nO3XMWoVCBhF4ZnhiaR7YAoX
     </g>
     <g id="xtick_10">
      <g id="line2d_10">
-      <path d="M 90.925 185.059687
-L 90.925 20.798437
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 61.92 97.8528
+L 61.92 12.96
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_11"/>
     </g>
     <g id="xtick_11">
      <g id="line2d_12">
-      <path d="M 127.920777 185.059687
-L 127.920777 20.798437
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 81.04 97.8528
+L 81.04 12.96
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_13"/>
     </g>
     <g id="xtick_12">
      <g id="line2d_14">
-      <path d="M 164.916554 185.059687
-L 164.916554 20.798437
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 100.16 97.8528
+L 100.16 12.96
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_15"/>
     </g>
     <g id="xtick_13">
      <g id="line2d_16">
-      <path d="M 201.912331 185.059687
-L 201.912331 20.798437
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 119.28 97.8528
+L 119.28 12.96
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_17"/>
     </g>
     <g id="xtick_14">
      <g id="line2d_18">
-      <path d="M 238.908108 185.059687
-L 238.908108 20.798437
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 138.4 97.8528
+L 138.4 12.96
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_19"/>
     </g>
     <g id="xtick_15">
      <g id="line2d_20">
-      <path d="M 275.903885 185.059687
-L 275.903885 20.798437
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 157.52 97.8528
+L 157.52 12.96
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_21"/>
     </g>
     <g id="xtick_16">
      <g id="line2d_22">
-      <path d="M 312.899662 185.059687
-L 312.899662 20.798437
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 176.64 97.8528
+L 176.64 12.96
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_23"/>
     </g>
     <g id="xtick_17">
      <g id="line2d_24">
-      <path d="M 349.895439 185.059687
-L 349.895439 20.798437
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 195.76 97.8528
+L 195.76 12.96
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_25"/>
     </g>
     <g id="xtick_18">
      <g id="line2d_26">
-      <path d="M 386.891216 185.059687
-L 386.891216 20.798437
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 214.88 97.8528
+L 214.88 12.96
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_27"/>
     </g>
     <g id="xtick_19">
      <g id="line2d_28">
-      <path d="M 423.886993 185.059687
-L 423.886993 20.798437
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 234 97.8528
+L 234 12.96
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_29"/>
     </g>
@@ -155,417 +155,417 @@ L 423.886993 20.798437
     <g id="ytick_1">
      <g id="line2d_30"/>
      <g id="text_1">
-      <text style="font-weight: 700; font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="87.425" y="38.286094" transform="rotate(-0 87.425 38.286094)">Marin DNA 1B</text>
+      <text style="font-weight: 700; font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="58.92" y="22.693853" transform="rotate(-0 58.92 22.693853)">Marin DNA 1B</text>
      </g>
     </g>
     <g id="ytick_2">
      <g id="line2d_31"/>
      <g id="text_2">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="87.425" y="65.662969" transform="rotate(-0 87.425 65.662969)">Evo 2 40B</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="58.92" y="36.842653" transform="rotate(-0 58.92 36.842653)">Evo 2 40B</text>
      </g>
     </g>
     <g id="ytick_3">
      <g id="line2d_32"/>
      <g id="text_3">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="87.425" y="93.039844" transform="rotate(-0 87.425 93.039844)">Evo 2 7B</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="58.92" y="50.991453" transform="rotate(-0 58.92 50.991453)">Evo 2 7B</text>
      </g>
     </g>
     <g id="ytick_4">
      <g id="line2d_33"/>
      <g id="text_4">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="87.425" y="120.416719" transform="rotate(-0 87.425 120.416719)">Evo 2 1B base</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="58.92" y="65.140253" transform="rotate(-0 58.92 65.140253)">Evo 2 1B base</text>
      </g>
     </g>
     <g id="ytick_5">
      <g id="line2d_34"/>
      <g id="text_5">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="87.425" y="147.793594" transform="rotate(-0 87.425 147.793594)">GPN-Star (M)</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="58.92" y="79.289053" transform="rotate(-0 58.92 79.289053)">GPN-Star (M)</text>
      </g>
     </g>
     <g id="ytick_6">
      <g id="line2d_35"/>
      <g id="text_6">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="87.425" y="175.170469" transform="rotate(-0 87.425 175.170469)">AlphaGenome 1</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="58.92" y="93.437853" transform="rotate(-0 58.92 93.437853)">AlphaGenome 1</text>
      </g>
     </g>
     <g id="ytick_7">
      <g id="line2d_36">
-      <path d="M 90.925 20.798437
-L 423.886993 20.798437
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 61.92 12.96
+L 234 12.96
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_37"/>
     </g>
     <g id="ytick_8">
      <g id="line2d_38">
-      <path d="M 90.925 48.175312
-L 423.886993 48.175312
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 61.92 27.1088
+L 234 27.1088
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_39"/>
     </g>
     <g id="ytick_9">
      <g id="line2d_40">
-      <path d="M 90.925 75.552187
-L 423.886993 75.552187
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 61.92 41.2576
+L 234 41.2576
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_41"/>
     </g>
     <g id="ytick_10">
      <g id="line2d_42">
-      <path d="M 90.925 102.929062
-L 423.886993 102.929062
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 61.92 55.4064
+L 234 55.4064
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_43"/>
     </g>
     <g id="ytick_11">
      <g id="line2d_44">
-      <path d="M 90.925 130.305937
-L 423.886993 130.305937
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 61.92 69.5552
+L 234 69.5552
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_45"/>
     </g>
     <g id="ytick_12">
      <g id="line2d_46">
-      <path d="M 90.925 157.682812
-L 423.886993 157.682812
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 61.92 83.704
+L 234 83.704
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_47"/>
     </g>
     <g id="ytick_13">
      <g id="line2d_48">
-      <path d="M 90.925 185.059687
-L 423.886993 185.059687
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 61.92 97.8528
+L 234 97.8528
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_49"/>
     </g>
    </g>
    <g id="text_7">
-    <text style="font-weight: 700; font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="109.422889" y="36.786354" transform="rotate(-0 109.422889 36.786354)">38.0</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="71.48" y="21.827994" transform="rotate(-0 71.48 21.827994)">38.0</text>
    </g>
    <g id="text_8">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="146.418666" y="36.786354" transform="rotate(-0 146.418666 36.786354)">39.4</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="90.6" y="21.827994" transform="rotate(-0 90.6 21.827994)">39.4</text>
    </g>
    <g id="text_9">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="183.414443" y="36.786354" transform="rotate(-0 183.414443 36.786354)">43.4</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="109.72" y="21.827994" transform="rotate(-0 109.72 21.827994)">43.4</text>
    </g>
    <g id="text_10">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="220.41022" y="36.786354" transform="rotate(-0 220.41022 36.786354)">16.5</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="128.84" y="21.827994" transform="rotate(-0 128.84 21.827994)">16.5</text>
    </g>
    <g id="text_11">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="257.405997" y="36.786354" transform="rotate(-0 257.405997 36.786354)">26.6</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="147.96" y="21.827994" transform="rotate(-0 147.96 21.827994)">26.6</text>
    </g>
    <g id="text_12">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #ffffff" x="294.401774" y="36.786354" transform="rotate(-0 294.401774 36.786354)">69.2</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #ffffff" x="167.08" y="21.827994" transform="rotate(-0 167.08 21.827994)">69.2</text>
    </g>
    <g id="text_13">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="331.397551" y="36.786354" transform="rotate(-0 331.397551 36.786354)">38.6</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="186.2" y="21.827994" transform="rotate(-0 186.2 21.827994)">38.6</text>
    </g>
    <g id="text_14">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="368.393328" y="36.786354" transform="rotate(-0 368.393328 36.786354)">24.9</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="205.32" y="21.827994" transform="rotate(-0 205.32 21.827994)">24.9</text>
    </g>
    <g id="text_15">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="405.389105" y="36.786354" transform="rotate(-0 405.389105 36.786354)">45.2</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="224.44" y="21.827994" transform="rotate(-0 224.44 21.827994)">45.2</text>
    </g>
    <g id="text_16">
-    <text style="font-weight: 700; font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="109.422889" y="64.163229" transform="rotate(-0 109.422889 64.163229)">38.2</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="71.48" y="35.976794" transform="rotate(-0 71.48 35.976794)">38.2</text>
    </g>
    <g id="text_17">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="146.418666" y="64.163229" transform="rotate(-0 146.418666 64.163229)">32.0</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="90.6" y="35.976794" transform="rotate(-0 90.6 35.976794)">32.0</text>
    </g>
    <g id="text_18">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #ffffff" x="183.414443" y="64.163229" transform="rotate(-0 183.414443 64.163229)">59.7</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #ffffff" x="109.72" y="35.976794" transform="rotate(-0 109.72 35.976794)">59.7</text>
    </g>
    <g id="text_19">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="220.41022" y="64.163229" transform="rotate(-0 220.41022 64.163229)">20.9</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="128.84" y="35.976794" transform="rotate(-0 128.84 35.976794)">20.9</text>
    </g>
    <g id="text_20">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="257.405997" y="64.163229" transform="rotate(-0 257.405997 64.163229)">36.0</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="147.96" y="35.976794" transform="rotate(-0 147.96 35.976794)">36.0</text>
    </g>
    <g id="text_21">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #ffffff" x="294.401774" y="64.163229" transform="rotate(-0 294.401774 64.163229)">64.7</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #ffffff" x="167.08" y="35.976794" transform="rotate(-0 167.08 35.976794)">64.7</text>
    </g>
    <g id="text_22">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="331.397551" y="64.163229" transform="rotate(-0 331.397551 64.163229)">22.7</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="186.2" y="35.976794" transform="rotate(-0 186.2 35.976794)">22.7</text>
    </g>
    <g id="text_23">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="368.393328" y="64.163229" transform="rotate(-0 368.393328 64.163229)">19.6</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="205.32" y="35.976794" transform="rotate(-0 205.32 35.976794)">19.6</text>
    </g>
    <g id="text_24">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="405.389105" y="64.163229" transform="rotate(-0 405.389105 64.163229)">49.7</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="224.44" y="35.976794" transform="rotate(-0 224.44 35.976794)">49.7</text>
    </g>
    <g id="text_25">
-    <text style="font-weight: 700; font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="109.422889" y="91.540104" transform="rotate(-0 109.422889 91.540104)">33.5</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="71.48" y="50.125594" transform="rotate(-0 71.48 50.125594)">33.5</text>
    </g>
    <g id="text_26">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="146.418666" y="91.540104" transform="rotate(-0 146.418666 91.540104)">32.1</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="90.6" y="50.125594" transform="rotate(-0 90.6 50.125594)">32.1</text>
    </g>
    <g id="text_27">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #ffffff" x="183.414443" y="91.540104" transform="rotate(-0 183.414443 91.540104)">66.6</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #ffffff" x="109.72" y="50.125594" transform="rotate(-0 109.72 50.125594)">66.6</text>
    </g>
    <g id="text_28">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="220.41022" y="91.540104" transform="rotate(-0 220.41022 91.540104)">22.8</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="128.84" y="50.125594" transform="rotate(-0 128.84 50.125594)">22.8</text>
    </g>
    <g id="text_29">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="257.405997" y="91.540104" transform="rotate(-0 257.405997 91.540104)">19.1</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="147.96" y="50.125594" transform="rotate(-0 147.96 50.125594)">19.1</text>
    </g>
    <g id="text_30">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="294.401774" y="91.540104" transform="rotate(-0 294.401774 91.540104)">23.9</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="167.08" y="50.125594" transform="rotate(-0 167.08 50.125594)">23.9</text>
    </g>
    <g id="text_31">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="331.397551" y="91.540104" transform="rotate(-0 331.397551 91.540104)">27.8</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="186.2" y="50.125594" transform="rotate(-0 186.2 50.125594)">27.8</text>
    </g>
    <g id="text_32">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="368.393328" y="91.540104" transform="rotate(-0 368.393328 91.540104)">25.9</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="205.32" y="50.125594" transform="rotate(-0 205.32 50.125594)">25.9</text>
    </g>
    <g id="text_33">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="405.389105" y="91.540104" transform="rotate(-0 405.389105 91.540104)">50.0</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="224.44" y="50.125594" transform="rotate(-0 224.44 50.125594)">50.0</text>
    </g>
    <g id="text_34">
-    <text style="font-weight: 700; font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="109.422889" y="118.916979" transform="rotate(-0 109.422889 118.916979)">30.5</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="71.48" y="64.274394" transform="rotate(-0 71.48 64.274394)">30.5</text>
    </g>
    <g id="text_35">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="146.418666" y="118.916979" transform="rotate(-0 146.418666 118.916979)">47.2</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="90.6" y="64.274394" transform="rotate(-0 90.6 64.274394)">47.2</text>
    </g>
    <g id="text_36">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="183.414443" y="118.916979" transform="rotate(-0 183.414443 118.916979)">57.9</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="109.72" y="64.274394" transform="rotate(-0 109.72 64.274394)">57.9</text>
    </g>
    <g id="text_37">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="220.41022" y="118.916979" transform="rotate(-0 220.41022 118.916979)">21.2</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="128.84" y="64.274394" transform="rotate(-0 128.84 64.274394)">21.2</text>
    </g>
    <g id="text_38">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="257.405997" y="118.916979" transform="rotate(-0 257.405997 118.916979)">14.4</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="147.96" y="64.274394" transform="rotate(-0 147.96 64.274394)">14.4</text>
    </g>
    <g id="text_39">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="294.401774" y="118.916979" transform="rotate(-0 294.401774 118.916979)">21.0</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="167.08" y="64.274394" transform="rotate(-0 167.08 64.274394)">21.0</text>
    </g>
    <g id="text_40">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="331.397551" y="118.916979" transform="rotate(-0 331.397551 118.916979)">18.8</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="186.2" y="64.274394" transform="rotate(-0 186.2 64.274394)">18.8</text>
    </g>
    <g id="text_41">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="368.393328" y="118.916979" transform="rotate(-0 368.393328 118.916979)">21.0</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="205.32" y="64.274394" transform="rotate(-0 205.32 64.274394)">21.0</text>
    </g>
    <g id="text_42">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="405.389105" y="118.916979" transform="rotate(-0 405.389105 118.916979)">42.1</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="224.44" y="64.274394" transform="rotate(-0 224.44 64.274394)">42.1</text>
    </g>
    <g id="text_43">
-    <text style="font-weight: 700; font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="109.422889" y="146.293854" transform="rotate(-0 109.422889 146.293854)">45.4</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="71.48" y="78.423194" transform="rotate(-0 71.48 78.423194)">45.4</text>
    </g>
    <g id="text_44">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #ffffff" x="146.418666" y="146.293854" transform="rotate(-0 146.418666 146.293854)">59.7</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #ffffff" x="90.6" y="78.423194" transform="rotate(-0 90.6 78.423194)">59.7</text>
    </g>
    <g id="text_45">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="183.414443" y="146.293854" transform="rotate(-0 183.414443 146.293854)">56.9</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="109.72" y="78.423194" transform="rotate(-0 109.72 78.423194)">56.9</text>
    </g>
    <g id="text_46">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="220.41022" y="146.293854" transform="rotate(-0 220.41022 146.293854)">18.5</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="128.84" y="78.423194" transform="rotate(-0 128.84 78.423194)">18.5</text>
    </g>
    <g id="text_47">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="257.405997" y="146.293854" transform="rotate(-0 257.405997 146.293854)">45.6</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="147.96" y="78.423194" transform="rotate(-0 147.96 78.423194)">45.6</text>
    </g>
    <g id="text_48">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #ffffff" x="294.401774" y="146.293854" transform="rotate(-0 294.401774 146.293854)">71.8</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #ffffff" x="167.08" y="78.423194" transform="rotate(-0 167.08 78.423194)">71.8</text>
    </g>
    <g id="text_49">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="331.397551" y="146.293854" transform="rotate(-0 331.397551 146.293854)">33.9</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="186.2" y="78.423194" transform="rotate(-0 186.2 78.423194)">33.9</text>
    </g>
    <g id="text_50">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="368.393328" y="146.293854" transform="rotate(-0 368.393328 146.293854)">38.0</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="205.32" y="78.423194" transform="rotate(-0 205.32 78.423194)">38.0</text>
    </g>
    <g id="text_51">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="405.389105" y="146.293854" transform="rotate(-0 405.389105 146.293854)">38.6</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="224.44" y="78.423194" transform="rotate(-0 224.44 78.423194)">38.6</text>
    </g>
    <g id="text_52">
-    <text style="font-weight: 700; font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="109.422889" y="173.670729" transform="rotate(-0 109.422889 173.670729)">37.8</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="71.48" y="92.571994" transform="rotate(-0 71.48 92.571994)">37.8</text>
    </g>
    <g id="text_53">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="146.418666" y="173.670729" transform="rotate(-0 146.418666 173.670729)">11.6</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="90.6" y="92.571994" transform="rotate(-0 90.6 92.571994)">11.6</text>
    </g>
    <g id="text_54">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="183.414443" y="173.670729" transform="rotate(-0 183.414443 173.670729)">45.9</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="109.72" y="92.571994" transform="rotate(-0 109.72 92.571994)">45.9</text>
    </g>
    <g id="text_55">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="220.41022" y="173.670729" transform="rotate(-0 220.41022 173.670729)">14.7</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="128.84" y="92.571994" transform="rotate(-0 128.84 92.571994)">14.7</text>
    </g>
    <g id="text_56">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="257.405997" y="173.670729" transform="rotate(-0 257.405997 173.670729)">51.6</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="147.96" y="92.571994" transform="rotate(-0 147.96 92.571994)">51.6</text>
    </g>
    <g id="text_57">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="294.401774" y="173.670729" transform="rotate(-0 294.401774 173.670729)">36.4</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="167.08" y="92.571994" transform="rotate(-0 167.08 92.571994)">36.4</text>
    </g>
    <g id="text_58">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="331.397551" y="173.670729" transform="rotate(-0 331.397551 173.670729)">46.0</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="186.2" y="92.571994" transform="rotate(-0 186.2 92.571994)">46.0</text>
    </g>
    <g id="text_59">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="368.393328" y="173.670729" transform="rotate(-0 368.393328 173.670729)">41.3</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="205.32" y="92.571994" transform="rotate(-0 205.32 92.571994)">41.3</text>
    </g>
    <g id="text_60">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="405.389105" y="173.670729" transform="rotate(-0 405.389105 173.670729)">54.8</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="224.44" y="92.571994" transform="rotate(-0 224.44 92.571994)">54.8</text>
    </g>
    <g id="text_61">
-    <text style="font-weight: 700; font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #1f1e1b" x="90.925" y="14.798437" transform="rotate(-0 90.925 14.798437)">A  Zero-shot</text>
+    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #1f1e1b" x="61.92" y="9.96" transform="rotate(-0 61.92 9.96)">A  Zero-shot</text>
    </g>
    <g id="patch_3">
-    <path d="M 90.925 20.798437
-L 127.920777 20.798437
-L 127.920777 185.059687
-L 90.925 185.059687
-L 90.925 20.798437
+    <path d="M 61.92 12.96
+L 81.04 12.96
+L 81.04 97.8528
+L 61.92 97.8528
+L 61.92 12.96
 z
-" clip-path="url(#pe260a80ef6)" style="fill: none; stroke: #000000; stroke-width: 2; stroke-linejoin: miter"/>
+" clip-path="url(#p712b39405a)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
   </g>
   <g id="axes_2">
    <g id="patch_4">
-    <path d="M 90.925 283.616437
-L 423.886993 283.616437
-L 423.886993 228.862687
-L 90.925 228.862687
-L 90.925 283.616437
+    <path d="M 61.92 145.5904
+L 234 145.5904
+L 234 117.2928
+L 61.92 117.2928
+L 61.92 145.5904
 z
 " style="fill: none"/>
    </g>
-   <g clip-path="url(#pad3a5cf539)">
+   <g clip-path="url(#pe4cafd7796)">
     <image xlink:href="data:image/png;base64,
-iVBORw0KGgoAAAANSUhEUgAAAc8AAABNCAYAAADAd+9MAAABu0lEQVR4nO3XsQmaYRiF0SSk18rGFRzGiRzGLSzEQey1kH8Fkxke+OAl4ZwJbvdwfz4ejz8//hP3+316wlLbtk1PWOZyuUxPWOr5fE5PWOZ4PE5PWOr7/U5PWGa3201PWOZ6vU5PWOrX9AAA+NeIJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBE4gkAkXgCQCSeABCJJwBEv7dtm96wzH6/n56w1OFwmJ6wzPv9np6w1OfzmZ6wzO12m56w1Pl8np6wzOv1mp6wzOl0mp6wlOcJAJF4AkAkngAQiScAROIJAJF4AkAkngAQiScAROIJAJF4AkAkngAQiScAROIJAJF4AkAkngAQiScAROIJAJF4AkAkngAQiScAROIJAJF4AkAkngAQiScAROIJAJF4AkAkngAQiScAROIJAJF4AkAkngAQiScAROIJAJF4AkAkngAQiScAROIJANFfAKUhP2BlYfQAAAAASUVORK5CYII=" id="image596288afd0" transform="scale(1 -1) translate(0 -55.44)" x="90.925" y="-228.176437" width="333.36" height="55.44"/>
+iVBORw0KGgoAAAANSUhEUgAAAPAAAAAoCAYAAADAOHfQAAABAUlEQVR4nO3csW2EABBE0bXlHKJLrgWKoaIrhi4IEIVcDsGJFrCbsFYa6b0GJvrabL/2ff+tJtu2texc19WyU1X1er3att7vd8vO8/ls2amquu+7bWsYhpadZVladqqqvtuWgH8nYAgmYAgmYAgmYAgmYAgmYAgmYAgmYAgmYAgmYAgmYAgmYAgmYAgmYAgmYAgmYAgmYAgmYAj20/k/ahzHlp3H49GyU1V1nmfb1ufzadlZ17Vlp6pqnue2reM4WnamaWrZqXKBIZqAIZiAIZiAIZiAIZiAIZiAIZiAIZiAIZiAIZiAIZiAIZiAIZiAIZiAIZiAIZiAIZiAIZiAIdgfpLIg9fGQjbkAAAAASUVORK5CYII=" id="image4dff05daa4" transform="scale(1 -1) translate(0 -28.8)" x="61.92" y="-116.7904" width="172.8" height="28.8"/>
    </g>
    <g id="matplotlib.axis_3">
     <g id="xtick_20">
      <g id="line2d_50"/>
      <g id="text_62">
-      <text style="font-weight: 700; font-size: 10px; font-family: 'Lato', sans-serif; fill: #1f1e1b" transform="translate(35.381342 335.754219) rotate(-30)">Macro-average</text>
+      <text style="font-weight: 700; font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="74.863775" y="152.623026" transform="rotate(-40 74.863775 152.623026)">Macro-average</text>
      </g>
     </g>
     <g id="xtick_21">
      <g id="line2d_51"/>
      <g id="text_63">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; fill: #1f1e1b" transform="translate(105.820405 316.53594) rotate(-30)">Missense</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="94.018927" y="152.664919" transform="rotate(-40 94.018927 152.664919)">Missense</text>
      </g>
     </g>
     <g id="xtick_22">
      <g id="line2d_52"/>
      <g id="text_64">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; fill: #1f1e1b" transform="translate(148.412871 313.30469) rotate(-30)">Splicing</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="113.138927" y="152.664919" transform="rotate(-40 113.138927 152.664919)">Splicing</text>
      </g>
     </g>
     <g id="xtick_23">
      <g id="line2d_53"/>
      <g id="text_65">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; fill: #1f1e1b" transform="translate(191.082468 310.028909) rotate(-30)">5' UTR</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="132.258927" y="152.664919" transform="rotate(-40 132.258927 152.664919)">5' UTR</text>
      </g>
     </g>
     <g id="xtick_24">
      <g id="line2d_54"/>
      <g id="text_66">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; fill: #1f1e1b" transform="translate(216.612881 316.64844) rotate(-30)">Promoter</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="151.378927" y="152.664919" transform="rotate(-40 151.378927 152.664919)">Promoter</text>
      </g>
     </g>
     <g id="xtick_25">
      <g id="line2d_55"/>
      <g id="text_67">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; fill: #1f1e1b" transform="translate(264.691076 310.250002) rotate(-30)">ncRNA</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="170.498927" y="152.664919" transform="rotate(-40 170.498927 152.664919)">ncRNA</text>
      </g>
     </g>
     <g id="xtick_26">
      <g id="line2d_56"/>
      <g id="text_68">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; fill: #1f1e1b" transform="translate(302.069799 310.028909) rotate(-30)">3' UTR</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="189.618927" y="152.664919" transform="rotate(-40 189.618927 152.664919)">3' UTR</text>
      </g>
     </g>
     <g id="xtick_27">
      <g id="line2d_57"/>
      <g id="text_69">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; fill: #1f1e1b" transform="translate(342.659581 307.953909) rotate(-30)">Distal</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="208.738927" y="152.664919" transform="rotate(-40 208.738927 152.664919)">Distal</text>
      </g>
     </g>
     <g id="xtick_28">
      <g id="line2d_58"/>
      <g id="text_70">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; fill: #1f1e1b" transform="translate(348.589403 325.889846) rotate(-30)">Synonymous</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="227.858927" y="152.664919" transform="rotate(-40 227.858927 152.664919)">Synonymous</text>
      </g>
     </g>
     <g id="xtick_29">
      <g id="line2d_59">
-      <path d="M 90.925 283.616437
-L 90.925 228.862687
-" clip-path="url(#pad3a5cf539)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 61.92 145.5904
+L 61.92 117.2928
+" clip-path="url(#pe4cafd7796)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_60"/>
     </g>
     <g id="xtick_30">
      <g id="line2d_61">
-      <path d="M 127.920777 283.616437
-L 127.920777 228.862687
-" clip-path="url(#pad3a5cf539)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 81.04 145.5904
+L 81.04 117.2928
+" clip-path="url(#pe4cafd7796)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_62"/>
     </g>
     <g id="xtick_31">
      <g id="line2d_63">
-      <path d="M 164.916554 283.616437
-L 164.916554 228.862687
-" clip-path="url(#pad3a5cf539)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 100.16 145.5904
+L 100.16 117.2928
+" clip-path="url(#pe4cafd7796)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_64"/>
     </g>
     <g id="xtick_32">
      <g id="line2d_65">
-      <path d="M 201.912331 283.616437
-L 201.912331 228.862687
-" clip-path="url(#pad3a5cf539)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 119.28 145.5904
+L 119.28 117.2928
+" clip-path="url(#pe4cafd7796)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_66"/>
     </g>
     <g id="xtick_33">
      <g id="line2d_67">
-      <path d="M 238.908108 283.616437
-L 238.908108 228.862687
-" clip-path="url(#pad3a5cf539)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 138.4 145.5904
+L 138.4 117.2928
+" clip-path="url(#pe4cafd7796)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_68"/>
     </g>
     <g id="xtick_34">
      <g id="line2d_69">
-      <path d="M 275.903885 283.616437
-L 275.903885 228.862687
-" clip-path="url(#pad3a5cf539)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 157.52 145.5904
+L 157.52 117.2928
+" clip-path="url(#pe4cafd7796)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_70"/>
     </g>
     <g id="xtick_35">
      <g id="line2d_71">
-      <path d="M 312.899662 283.616437
-L 312.899662 228.862687
-" clip-path="url(#pad3a5cf539)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 176.64 145.5904
+L 176.64 117.2928
+" clip-path="url(#pe4cafd7796)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_72"/>
     </g>
     <g id="xtick_36">
      <g id="line2d_73">
-      <path d="M 349.895439 283.616437
-L 349.895439 228.862687
-" clip-path="url(#pad3a5cf539)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 195.76 145.5904
+L 195.76 117.2928
+" clip-path="url(#pe4cafd7796)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_74"/>
     </g>
     <g id="xtick_37">
      <g id="line2d_75">
-      <path d="M 386.891216 283.616437
-L 386.891216 228.862687
-" clip-path="url(#pad3a5cf539)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 214.88 145.5904
+L 214.88 117.2928
+" clip-path="url(#pe4cafd7796)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_76"/>
     </g>
     <g id="xtick_38">
      <g id="line2d_77">
-      <path d="M 423.886993 283.616437
-L 423.886993 228.862687
-" clip-path="url(#pad3a5cf539)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 234 145.5904
+L 234 117.2928
+" clip-path="url(#pe4cafd7796)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_78"/>
     </g>
@@ -574,230 +574,210 @@ L 423.886993 228.862687
     <g id="ytick_14">
      <g id="line2d_79"/>
      <g id="text_71">
-      <text style="font-weight: 700; font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="87.425" y="246.350344" transform="rotate(-0 87.425 246.350344)">Marin DNA 1B</text>
+      <text style="font-weight: 700; font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="58.92" y="127.026653" transform="rotate(-0 58.92 127.026653)">Marin DNA 1B</text>
      </g>
     </g>
     <g id="ytick_15">
      <g id="line2d_80"/>
      <g id="text_72">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="87.425" y="273.727219" transform="rotate(-0 87.425 273.727219)">Evo 2 40B</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="58.92" y="141.175453" transform="rotate(-0 58.92 141.175453)">Evo 2 40B</text>
      </g>
     </g>
     <g id="ytick_16">
      <g id="line2d_81">
-      <path d="M 90.925 228.862687
-L 423.886993 228.862687
-" clip-path="url(#pad3a5cf539)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 61.92 117.2928
+L 234 117.2928
+" clip-path="url(#pe4cafd7796)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_82"/>
     </g>
     <g id="ytick_17">
      <g id="line2d_83">
-      <path d="M 90.925 256.239562
-L 423.886993 256.239562
-" clip-path="url(#pad3a5cf539)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 61.92 131.4416
+L 234 131.4416
+" clip-path="url(#pe4cafd7796)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_84"/>
     </g>
     <g id="ytick_18">
      <g id="line2d_85">
-      <path d="M 90.925 283.616437
-L 423.886993 283.616437
-" clip-path="url(#pad3a5cf539)" style="fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: square"/>
+      <path d="M 61.92 145.5904
+L 234 145.5904
+" clip-path="url(#pe4cafd7796)" style="fill: none; stroke: #ffffff; stroke-linecap: square"/>
      </g>
      <g id="line2d_86"/>
     </g>
    </g>
    <g id="text_73">
-    <text style="font-weight: 700; font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="109.422889" y="244.850604" transform="rotate(-0 109.422889 244.850604)">41.3</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="71.48" y="126.160794" transform="rotate(-0 71.48 126.160794)">41.3</text>
    </g>
    <g id="text_74">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="146.418666" y="244.850604" transform="rotate(-0 146.418666 244.850604)">50.7</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="90.6" y="126.160794" transform="rotate(-0 90.6 126.160794)">50.7</text>
    </g>
    <g id="text_75">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="183.414443" y="244.850604" transform="rotate(-0 183.414443 244.850604)">49.2</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="109.72" y="126.160794" transform="rotate(-0 109.72 126.160794)">49.2</text>
    </g>
    <g id="text_76">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="220.41022" y="244.850604" transform="rotate(-0 220.41022 244.850604)">29.6</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="128.84" y="126.160794" transform="rotate(-0 128.84 126.160794)">29.6</text>
    </g>
    <g id="text_77">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="257.405997" y="244.850604" transform="rotate(-0 257.405997 244.850604)">41.1</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="147.96" y="126.160794" transform="rotate(-0 147.96 126.160794)">41.1</text>
    </g>
    <g id="text_78">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="294.401774" y="244.850604" transform="rotate(-0 294.401774 244.850604)">56.2</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="167.08" y="126.160794" transform="rotate(-0 167.08 126.160794)">56.2</text>
    </g>
    <g id="text_79">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="331.397551" y="244.850604" transform="rotate(-0 331.397551 244.850604)">30.8</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="186.2" y="126.160794" transform="rotate(-0 186.2 126.160794)">30.8</text>
    </g>
    <g id="text_80">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="368.393328" y="244.850604" transform="rotate(-0 368.393328 244.850604)">34.8</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="205.32" y="126.160794" transform="rotate(-0 205.32 126.160794)">34.8</text>
    </g>
    <g id="text_81">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="405.389105" y="244.850604" transform="rotate(-0 405.389105 244.850604)">38.0</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="224.44" y="126.160794" transform="rotate(-0 224.44 126.160794)">38.0</text>
    </g>
    <g id="text_82">
-    <text style="font-weight: 700; font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="109.422889" y="272.227479" transform="rotate(-0 109.422889 272.227479)">35.8</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="71.48" y="140.309594" transform="rotate(-0 71.48 140.309594)">35.8</text>
    </g>
    <g id="text_83">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="146.418666" y="272.227479" transform="rotate(-0 146.418666 272.227479)">56.0</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="90.6" y="140.309594" transform="rotate(-0 90.6 140.309594)">56.0</text>
    </g>
    <g id="text_84">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #ffffff" x="183.414443" y="272.227479" transform="rotate(-0 183.414443 272.227479)">62.3</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #ffffff" x="109.72" y="140.309594" transform="rotate(-0 109.72 140.309594)">62.3</text>
    </g>
    <g id="text_85">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="220.41022" y="272.227479" transform="rotate(-0 220.41022 272.227479)">18.4</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="128.84" y="140.309594" transform="rotate(-0 128.84 140.309594)">18.4</text>
    </g>
    <g id="text_86">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="257.405997" y="272.227479" transform="rotate(-0 257.405997 272.227479)">34.2</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="147.96" y="140.309594" transform="rotate(-0 147.96 140.309594)">34.2</text>
    </g>
    <g id="text_87">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="294.401774" y="272.227479" transform="rotate(-0 294.401774 272.227479)">23.4</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="167.08" y="140.309594" transform="rotate(-0 167.08 140.309594)">23.4</text>
    </g>
    <g id="text_88">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="331.397551" y="272.227479" transform="rotate(-0 331.397551 272.227479)">24.0</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="186.2" y="140.309594" transform="rotate(-0 186.2 140.309594)">24.0</text>
    </g>
    <g id="text_89">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="368.393328" y="272.227479" transform="rotate(-0 368.393328 272.227479)">17.3</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="205.32" y="140.309594" transform="rotate(-0 205.32 140.309594)">17.3</text>
    </g>
    <g id="text_90">
-    <text style="font-size: 8.333333px; font-family: 'Lato', sans-serif; text-anchor: middle" x="405.389105" y="272.227479" transform="rotate(-0 405.389105 272.227479)">50.9</text>
+    <text style="font-size: 6.5px; font-family: 'Lato', sans-serif; text-anchor: middle" x="224.44" y="140.309594" transform="rotate(-0 224.44 140.309594)">50.9</text>
    </g>
    <g id="text_91">
-    <text style="font-weight: 700; font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #1f1e1b" x="90.925" y="222.862687" transform="rotate(-0 90.925 222.862687)">B  Linear probe</text>
+    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #1f1e1b" x="61.92" y="114.2928" transform="rotate(-0 61.92 114.2928)">B  Linear probe</text>
    </g>
    <g id="patch_5">
-    <path d="M 90.925 228.862687
-L 127.920777 228.862687
-L 127.920777 283.616437
-L 90.925 283.616437
-L 90.925 228.862687
+    <path d="M 61.92 117.2928
+L 81.04 117.2928
+L 81.04 145.5904
+L 61.92 145.5904
+L 61.92 117.2928
 z
-" clip-path="url(#pad3a5cf539)" style="fill: none; stroke: #000000; stroke-width: 2; stroke-linejoin: miter"/>
+" clip-path="url(#pe4cafd7796)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
   </g>
   <g id="axes_3">
    <g id="patch_6">
-    <path d="M 432.999493 283.616437
-L 441.212556 283.616437
-L 441.212556 20.798437
-L 432.999493 20.798437
-L 432.999493 283.616437
+    <path d="M 61.92 199.5904
+L 234 199.5904
+L 234 194.5504
+L 61.92 194.5504
+L 61.92 199.5904
 z
 " style="fill: none"/>
    </g>
    <image xlink:href="data:image/png;base64,
-iVBORw0KGgoAAAANSUhEUgAAAAwAAAFtCAYAAAAzqousAAABBUlEQVR4nO2aQQ7EIAACu83+/7ketV/QA80U8CxBBjU26W+Msa6D8V/raP51H81mChxCN4NEAFxSZAZ9aAdK+gylJBFE7tZS2hmRZ7qhP+oApOQQOpIScEnADJGUIrECKUViBS6pGRgODpSAoYEOwKYdQgMdgJSAoYFNO1ACZiBSmnMeCYgZeE2/cKZPi3OgBLwqX6DUpjeGHmsmJQeHNs1wkPcQefMRQ/OaJlJKfKy3aYkAmKGUtgS8q5JIqRkQDg6UeqYlAmDTdZAI2rTGweB1D9waxKYTKTlkKCWJAJihlCQCYHEOlBwyWFAy+PBzcOh5SHEA/k3h8B0HxAqk1Ka3BLymH+hY9PJG3jrHAAAAAElFTkSuQmCC" id="image6d281b37eb" transform="scale(1 -1) translate(0 -262.8)" x="432.72" y="-20.16" width="8.64" height="262.8"/>
-   <g id="matplotlib.axis_5"/>
-   <g id="matplotlib.axis_6">
-    <g id="ytick_19">
+iVBORw0KGgoAAAANSUhEUgAAAO8AAAAHCAYAAADgZxpWAAAAj0lEQVR4nO2TQQoAIQhFnbn/edtlswoGUbOl8B5EGfo1w2eMsdZasvHOdvfOf1tVXY0sZttezpu4qvYpVxRz42dtVU39dt+s3pzTzeXpWY3sPtLY/raOSCPTi97s1ZHFRBo2rvrfdlX/taId1X/qmdeD6F5E5BUAaAnDC9AUhhegKQwvQFMYXoCmMLwATfkAH3ze3D2gHO4AAAAASUVORK5CYII=" id="image02b850ec12" transform="scale(1 -1) translate(0 -5.04)" x="61.92" y="-194.4" width="172.08" height="5.04"/>
+   <g id="matplotlib.axis_5">
+    <g id="xtick_39">
      <g id="line2d_87">
       <defs>
-       <path id="maf5235fb5f" d="M 0 0
-L 3.5 0
+       <path id="m15db428a9e" d="M 0 0
+L 0 2
 " style="stroke: #1f1e1b; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#maf5235fb5f" x="441.212556" y="283.616437" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
+       <use xlink:href="#m15db428a9e" x="61.92" y="199.5904" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_92">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #1f1e1b" x="448.212556" y="287.415656" transform="rotate(-0 448.212556 287.415656)">10</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #1f1e1b" x="61.92" y="208.909306" transform="rotate(-0 61.92 208.909306)">10</text>
      </g>
     </g>
-    <g id="ytick_20">
+    <g id="xtick_40">
      <g id="line2d_88">
       <g>
-       <use xlink:href="#maf5235fb5f" x="441.212556" y="243.182899" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
+       <use xlink:href="#m15db428a9e" x="88.393846" y="199.5904" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_93">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #1f1e1b" x="448.212556" y="246.982118" transform="rotate(-0 448.212556 246.982118)">20</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #1f1e1b" x="88.393846" y="208.909306" transform="rotate(-0 88.393846 208.909306)">20</text>
      </g>
     </g>
-    <g id="ytick_21">
+    <g id="xtick_41">
      <g id="line2d_89">
       <g>
-       <use xlink:href="#maf5235fb5f" x="441.212556" y="202.749361" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
+       <use xlink:href="#m15db428a9e" x="114.867692" y="199.5904" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_94">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #1f1e1b" x="448.212556" y="206.548579" transform="rotate(-0 448.212556 206.548579)">30</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #1f1e1b" x="114.867692" y="208.909306" transform="rotate(-0 114.867692 208.909306)">30</text>
      </g>
     </g>
-    <g id="ytick_22">
+    <g id="xtick_42">
      <g id="line2d_90">
       <g>
-       <use xlink:href="#maf5235fb5f" x="441.212556" y="162.315822" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
+       <use xlink:href="#m15db428a9e" x="141.341538" y="199.5904" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_95">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #1f1e1b" x="448.212556" y="166.115041" transform="rotate(-0 448.212556 166.115041)">40</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #1f1e1b" x="141.341538" y="208.909306" transform="rotate(-0 141.341538 208.909306)">40</text>
      </g>
     </g>
-    <g id="ytick_23">
+    <g id="xtick_43">
      <g id="line2d_91">
       <g>
-       <use xlink:href="#maf5235fb5f" x="441.212556" y="121.882284" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
+       <use xlink:href="#m15db428a9e" x="167.815385" y="199.5904" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_96">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #1f1e1b" x="448.212556" y="125.681502" transform="rotate(-0 448.212556 125.681502)">50</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #1f1e1b" x="167.815385" y="208.909306" transform="rotate(-0 167.815385 208.909306)">50</text>
      </g>
     </g>
-    <g id="ytick_24">
+    <g id="xtick_44">
      <g id="line2d_92">
       <g>
-       <use xlink:href="#maf5235fb5f" x="441.212556" y="81.448745" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
+       <use xlink:href="#m15db428a9e" x="194.289231" y="199.5904" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_97">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #1f1e1b" x="448.212556" y="85.247964" transform="rotate(-0 448.212556 85.247964)">60</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #1f1e1b" x="194.289231" y="208.909306" transform="rotate(-0 194.289231 208.909306)">60</text>
      </g>
     </g>
-    <g id="ytick_25">
+    <g id="xtick_45">
      <g id="line2d_93">
       <g>
-       <use xlink:href="#maf5235fb5f" x="441.212556" y="41.015207" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
+       <use xlink:href="#m15db428a9e" x="234" y="199.5904" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_98">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #1f1e1b" x="448.212556" y="44.814425" transform="rotate(-0 448.212556 44.814425)">70</text>
+      <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="234" y="208.909306" transform="rotate(-0 234 208.909306)">75</text>
      </g>
     </g>
-    <g id="ytick_26">
-     <g id="line2d_94">
-      <g>
-       <use xlink:href="#maf5235fb5f" x="441.212556" y="20.798437" style="fill: #1f1e1b; stroke: #1f1e1b; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="text_99">
-      <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: start; fill: #1f1e1b" x="448.212556" y="24.597656" transform="rotate(-0 448.212556 24.597656)">75</text>
-     </g>
-    </g>
-    <g id="text_100">
-     <text style="font-size: 10px; font-family: 'Lato', sans-serif; text-anchor: middle; fill: #1f1e1b" x="472.535993" y="152.207437" transform="rotate(-90 472.535993 152.207437)">AUPRC (%)</text>
+   </g>
+   <g id="matplotlib.axis_6">
+    <g id="text_99">
+     <text style="font-size: 7px; font-family: 'Lato', sans-serif; text-anchor: end; fill: #1f1e1b" x="56.92" y="199.001962" transform="rotate(-0 56.92 199.001962)">AUPRC (%)</text>
     </g>
    </g>
    <g id="LineCollection_1"/>
-   <g id="patch_7">
-    <path d="M 432.999493 283.616437
-L 437.106024 283.616437
-L 441.212556 283.616437
-L 441.212556 20.798437
-L 437.106024 20.798437
-L 432.999493 20.798437
-L 432.999493 283.616437
-z
-" style="fill: none; stroke: #1f1e1b; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
-   </g>
   </g>
  </g>
  <defs>
-  <clipPath id="pe260a80ef6">
-   <rect x="90.925" y="20.798437" width="332.961993" height="164.26125"/>
+  <clipPath id="p712b39405a">
+   <rect x="61.92" y="12.96" width="172.08" height="84.8928"/>
   </clipPath>
-  <clipPath id="pad3a5cf539">
-   <rect x="90.925" y="228.862687" width="332.961993" height="54.75375"/>
+  <clipPath id="pe4cafd7796">
+   <rect x="61.92" y="117.2928" width="172.08" height="28.2976"/>
   </clipPath>
  </defs>
 </svg>

@@ -232,7 +232,7 @@ L 295.2 127.44
     <text style="font-size: 15px; font-family: 'Lato'; text-anchor: middle; fill: #1f1e1b" x="234" y="151.1175" transform="rotate(-0 234 151.1175)">…</text>
    </g>
    <g id="text_14">
-    <text style="font-weight: 700; font-size: 14px; font-family: 'Lato'; text-anchor: middle; fill: #1f1e1b" x="155.88" y="103.028281" transform="rotate(-0 155.88 103.028281)">Qwen3 causal Transformer</text>
+    <text style="font-weight: 700; font-size: 14px; font-family: 'Lato'; text-anchor: middle; fill: #1f1e1b" x="155.88" y="103.028281" transform="rotate(-0 155.88 103.028281)">Qwen3-like causal Transformer</text>
    </g>
    <g id="text_15">
     <text style="font-size: 14px; font-family: 'Lato'; fill: #1f1e1b" transform="translate(336.96 68.566938)">Sequence</text>
