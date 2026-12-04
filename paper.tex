@@ -192,31 +192,32 @@ representations using labeled variants.}
 Marin DNA uses a standard autoregressive Transformer \cite{vaswani2017attention} to learn
 sequence properties of functional genomic regions across diverse
 species. We constructed training datasets comprising coding,
-upstream and downstream sequences from diverse animal genomes
-(Supplementary Figure~\ref{fig:dataset-timetree}),
+upstream and downstream sequences from diverse animal genomes,
 together with noncoding RNA (ncRNA) and enhancer-region sequences
-from mammalian genomes (Figure~\ref{fig:model-overview}A).
-Although whole-genome alignments were used to construct the
-latter two datasets, the model receives individual DNA sequences
-rather than alignments. The model is trained to predict successive
-nucleotides in sequences 255 bases, without variant-effect
-labels (Figure~\ref{fig:model-overview}B, Methods). We first investigated
+from mammalian genomes (Figure~\ref{fig:model-overview}A, Supplementary Figure~\ref{fig:dataset-timetree}).
+The model is trained on individual DNA sequences rather than
+multispecies alignments, although alignments are used in the
+construction of some training datasets (Methods, Figure~\ref{fig:datasets}).
+During pretraining, it learns to predict successive nucleotides
+in 255-base sequences, without variant-effect labels
+(Figure~\ref{fig:model-overview}B, Methods).
+We first investigated
 the extent to which a 1B-parameter model trained in this way
 could learn biologically useful sequence constraints across
 diverse genomic regions.
 
 To assess what the model had learned, we evaluated its ability
 to distinguish pathogenic Mendelian variants from matched
-population controls across eight variant classes, using a
-benchmark derived from TraitGym~\cite{benegas2025traitgym}.
+population controls across eight variant classes (Methods).
 We considered two complementary approaches to variant prediction:
 zero-shot scoring based on the relative likelihoods of reference
 and alternate sequences, and linear probes fitted to frozen
-model representations using development-set variant labels
-(Figure~\ref{fig:model-overview}C, Methods). The former assesses the
-ability of the model to predict variant effects directly from
-sequence likelihoods, whereas the latter assesses the information
-accessible through its learned representations. We evaluated
+model representations using labeled variants
+(Figure~\ref{fig:model-overview}C, Methods).
+Linear probing allows us to assess whether the model has
+learned information useful for variant prediction beyond
+that captured by likelihood-based scoring.
+We evaluated
 both approaches on 9,480 variants from a chromosome-disjoint
 test partition reserved from model development (Methods).
 We summarize aggregate predictive performance using the
@@ -226,20 +227,21 @@ Our principal comparator was Evo~2 40B~\cite{brixi2026evo2},
 a substantially larger genomic language model that also
 operates on individual DNA sequences.
 
-\begin{figure*}
+\begin{figure}
 \centering
-\includegraphics[width=\textwidth]{figures/vep_performance_vs_throughput.pdf}
+\includegraphics[width=\linewidth]{figures/vep_performance_vs_throughput.pdf}
 \caption{Mendelian variant prediction and estimated cost per million variants.
 On the reserved test partition (9,480 variants, 948 positives), bars show the
 unweighted mean of eight class AUPRCs, each pooled across chromosomes.
 Whiskers extend one matched-group bootstrap standard error on each side.
-Zero-shot scores use model outputs directly. Linear probes were fitted on
-development labels and applied to frozen test embeddings. Dashes indicate
-unavailable measurements.
+Zero-shot scores (blue) use model outputs directly. Linear probes (orange),
+shown for the two models with probe results, were fitted on
+development labels and applied to frozen test embeddings.
 H100-hours extrapolate measured scoring rates to one million complete
-variants. Dollar amounts are illustrative estimates at AWS on-demand prices.}
+variants. Dollar amounts are illustrative estimates at AWS on-demand prices.
+Dashes indicate unavailable cost measurements.}
 \label{fig:performance}
-\end{figure*}
+\end{figure}
 
 
 Despite the difference in model size, Marin DNA 1B
@@ -281,72 +283,58 @@ These low computational requirements make large-scale
 variant-effect prediction with genomic language models
 practical for researchers with modest computational resources.
 
-A further practical consideration is the reproducibility
-of model predictions across hardware platforms. We scored
-the same 100 Mendelian test variants using different
-accelerators (Supplementary Table~\ref{tab:hardware-portability}).
-Marin DNA, using conventional BF16 inference, produced
-highly concordant scores across NVIDIA Hopper (H100),
-Blackwell (GB200) and Google TPU v6e hardware, with
-Spearman's rank correlations exceeding 0.998.
-In contrast, the originally published Evo~2 40B
-checkpoint produced
-substantially different scores on Hopper and Blackwell
-hardware, with a rank correlation of $-0.044$.
-This observation is consistent with previously documented
-sensitivity of these Evo~2 checkpoints to Hopper
-FP8 arithmetic~\cite{ding2026accuracy,nvidia2026bionemo},
+For genomic language models to be widely usable, their
+predictions should be reproducible across different hardware
+platforms. We assessed this by scoring 100 Mendelian test
+variants on different accelerators
+(Supplementary Table~\ref{tab:hardware-portability}).
+Using standard BF16 inference, Marin DNA produced highly
+concordant variant scores across NVIDIA H100, GB200 and
+Google TPU v6e hardware, with Spearman's rank correlations
+exceeding 0.998. In contrast, variant scores obtained using
+the originally published Evo~2 40B checkpoint on H100 and
+GB200 hardware showed almost no rank correlation
+($\rho=-0.044$). This discrepancy is consistent with the
+documented sensitivity of the original Evo~2 checkpoints
+to Hopper FP8 arithmetic
+\cite{ding2026accuracy,nvidia2026bionemo},
 although adapted checkpoints are now available.
 These results illustrate a practical advantage of using
 widely adopted model architectures: the ability to build
-on mature, reliable and highly optimized software and
-hardware infrastructure.
+on mature, reliable and highly optimized infrastructure.
 
-Similar aggregate predictive performance, however, masks
-substantial differences in performance across functional
-regions (Supplementary Figure~\ref{fig:benchmarks}).
-For example, Evo~2 40B achieved substantially higher
-zero-shot AUPRC than Marin DNA for splicing variants
-(59.7\% versus 43.4\%), whereas Marin DNA achieved
-higher zero-shot AUPRC for 3$^\prime$ UTR variants
-(38.6\% versus 22.7\%). Differences were also apparent
-in the predictive performance of linear probes, with
-Marin DNA achieving substantially higher AUPRC for ncRNA
-variants (56.2\% versus 23.4\%).
-We also examined models that exploit additional sources
-of biological information. The alignment-based
+The aggregate measures of predictive performance shown in
+Figure~\ref{fig:performance} mask substantial variation in
+performance across functional regions. All models examined
+exhibited distinct strengths and weaknesses across variant
+classes (Supplementary Figure~\ref{fig:benchmarks}).
+For example, Evo~2 40B achieved higher zero-shot AUPRC for
+splicing variants (59.7\% versus 43.4\%), whereas Marin DNA
+performed better on 3$^\prime$ UTR variants (38.6\% versus
+22.7\%). Differences were also apparent in the performance
+of linear probes, with Marin DNA achieving substantially
+higher AUPRC for ncRNA variants (56.2\% versus 23.4\%).
+These differences in regional performance were even more
+apparent when we considered models that exploit other
+sources of biological information. The alignment-based
 GPN-Star~\cite{ye2025gpnstar} achieved the highest zero-shot
 macro-AUPRC (45.4\%), with particularly strong performance
 on missense variants. AlphaGenome~\cite{avsec2026alphagenome},
 which is trained on experimental functional-genomics
-measurements, achieved a macro-AUPRC of 37.8\%, similar
-to Marin DNA and Evo~2 40B, but exhibited a markedly
-different performance profile, achieving the highest AUPRC
+measurements, achieved a similar macro-AUPRC to Marin DNA
+and Evo~2 40B (37.8\%), yet achieved the highest AUPRC
 for promoter variants (51.6\%) and the lowest for missense
-variants (11.6\%) under the scoring procedure used here.
-These complementary strengths raise the question of
-whether the predictive capabilities of genomic language
-models across functional regions can be deliberately
-shaped through the selection and relative representation
-of sequences during pretraining.
+variants (11.6\%).
 
 \subsection{Balancing and broadening training data improves variant prediction}
 
-
-The substantial variation in predictive performance across
-functional regions motivated us to investigate the composition
-of pretraining data. Beyond enriching training datasets for
-functional sequences, two important considerations are which
-functional regions to include and how to balance their
-representation. The amount of sequence available for training
-varies considerably between functional regions
-(Figure~\ref{fig:datasets}), but these differences need not
-reflect their relative importance for learning biologically
-useful sequence constraints. Using the standard Marin DNA 1B
-architecture, we first investigated how to balance training on
-two functional regions, before extending our analysis to a
-broader collection of regions. All experiments in this section
-were evaluated on the Mendelian development partition.
+When training genomic language models on functional sequences,
+two important considerations are which regions to
+include and how to balance their representation. The amount
+of sequence available for training varies considerably between
+functional regions (Figure~\ref{fig:datasets}), but these
+differences need not reflect their relative importance for
+learning biologically useful sequence constraints.
 
 \begin{figure}
 \centering
@@ -370,7 +358,8 @@ Error bars denote $\pm$ one standard error
 To investigate the effect of balancing training data, we trained
 four Marin DNA 1B models on upstream sequences, coding sequences
 (CDS), or mixtures of the two, using the same architecture,
-initialization seed and training-token budget. We compared a
+initialization seed and training-token budget (Methods).
+We compared a
 balanced mixture with sampling proportional to the available
 dataset sizes (Figure~\ref{fig:mixtures}A).
 After approximately 23B training tokens, the upstream specialist
