@@ -29,12 +29,13 @@ composition and model scale shape their predictive capabilities.
 \textbf{Results:}
 We developed Marin DNA, a family of genomic language models
 trained on functional sequences from diverse species.
-A one-billion-parameter model achieved comparable zero-shot
-variant prediction to Evo~2 40B and superior performance
-with linear probes, while requiring approximately 2,000-fold
-less training compute and 2,500-fold less inference compute.
-Our training-data experiments highlight the importance of
-balancing functional and evolutionary diversity.
+On a human Mendelian variant benchmark, a one-billion-parameter model achieved
+comparable zero-shot performance to Evo 2 40B and higher macro-AUPRC with
+linear probes, while requiring approximately 2,000-fold fewer estimated
+training FLOPs and 2,500-fold less GPU time in our variant-scoring
+configurations.
+Our training-data experiments demonstrate the importance of functional-region sampling
+and suggest benefits from combining broad evolutionary coverage with targeted functional enrichment.
 Model scaling improved the predictive capabilities of
 learned representations even when likelihood-based variant
 prediction deteriorated.
@@ -245,6 +246,9 @@ The variant benchmark was divided by chromosome into development and reserved
 test partitions (Methods). Linear probes were fitted using the development
 partition, and both scoring approaches were evaluated on 9,480 variants in the
 reserved test partition.
+This partitioning withheld variant-effect labels but did not exclude the corresponding genomic
+sequences from pretraining. All eight variant classes had a positive prevalence
+of 10\% by construction.
 We summarize aggregate predictive performance using the
 unweighted mean of the areas under the precision--recall
 curve (AUPRC) across the eight variant classes (macro-AUPRC).
@@ -286,7 +290,7 @@ can achieve competitive zero-shot variant prediction
 and learn representations that support effective supervised
 prediction of variant effects.
 
-Marin DNA achieves this competetive predictive performance at
+Marin DNA achieves this competitive predictive performance at
 substantially lower computational cost. At the measured
 throughput on NVIDIA H100 GPUs, scoring one million variants
 requires an estimated 1.26 GPU-hours for Marin DNA, compared
@@ -338,6 +342,9 @@ performed better on 3$^\prime$ UTR variants (38.6\% versus
 22.7\%). Differences were also apparent in the performance
 of linear probes, with Marin DNA achieving substantially
 higher AUPRC for ncRNA variants (56.2\% versus 23.4\%).
+The ncRNA class accounted for approximately three-quarters
+of the overall macro-AUPRC advantage of Marin DNA over Evo 2
+40B under linear probing.
 These differences in regional performance were even more
 apparent when we considered models that exploit other
 sources of biological information. The alignment-based
