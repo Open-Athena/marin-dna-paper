@@ -697,7 +697,7 @@ def _composed_checkpoints(
         )
         for step in BY_MIX[mix].steps:
             # Preserve the probe trajectory's omission of the point 0.9B tokens before the first
-            # post-transition checkpoint, as requested for Figure 3.
+            # post-transition checkpoint in every five-region lineage figure.
             if (leaf == "exp135-zoonomia-m5.1"
                     and mix == "uniform_to_uniform_1" and step == 29579):
                 continue
@@ -721,42 +721,75 @@ def _lineage_keep(tokens: np.ndarray, leaf: str, token_cutoff: float) -> np.ndar
     return keep
 
 
-def prepare_endpoints() -> pl.DataFrame:
-    """Select the matched 23.07B-token endpoints from the verified experiment export."""
-    frame = local_data.load_two_region_trajectories().filter(pl.col("step") == 11000)
-    return frame.select("arm", "subset", "value", "se", "step", "score_type",
-                        "aggregation", "source_uri").sort("arm", "subset")
-
-
-def prepare_trajectories(kind: str = "llr") -> pl.DataFrame:
-    """Exactly the checkpoints drawn in Panel B, with stored uncertainty."""
+def _lineage_checkpoints() -> tuple[float, list[tuple[str, float, str, int]]]:
+    """The Staged transition and the plotted ``(lineage, tokens, mix, step)`` checkpoints."""
     results = local_data.load_mixture().set_index("mix")
     own_tokens = {mix: float(results.loc[mix, "tokens"]) for mix in results.index}
     staged = "exp135-zoonomia-m5.1"
     token_cutoff = max(row[0] for row in _composed_checkpoints(staged, results, own_tokens))
     transition_tokens = sum(local_data.inherited_components(staged, own_tokens).values())
-    rows = []
+    selected = []
     for leaf, _label, _color, _marker in plot.LINEAGES:
         checkpoints = _composed_checkpoints(leaf, results, own_tokens)
         keep = _lineage_keep(np.array([row[0] for row in checkpoints]), leaf, token_cutoff)
-        for (tokens, mix, step), selected in zip(checkpoints, keep, strict=True):
-            if not selected:
-                continue
-            model_id = _model_id(mix, step)
-            metrics = _read_checkpoint(kind, mix, step)
-            for subset in plot.ALL_METRIC_SUBSETS:
-                value, se = metrics[subset]
-                rows.append({
-                    "lineage": leaf, "subset": subset,
-                    "model_id": model_id, "step": step, "tokens": tokens,
-                    "value": value, "se": se,
-                    "transition_tokens": transition_tokens,
-                    "score_type": plot.WORLD_CONFIG[kind][1], "split": "train",
-                    "source_uri": f"{RESULTS_ROOT}/{plot.WORLD_CONFIG[kind][0]}/{model_id}/mendelian_traits.parquet",
-                })
+        selected.extend((leaf, tokens, mix, step)
+                        for (tokens, mix, step), kept in zip(checkpoints, keep, strict=True) if kept)
+    assert len(selected) == 24
+    return transition_tokens, selected
+
+
+def prepare_trajectories(kind: str = "llr") -> pl.DataFrame:
+    """Every class and the macro-average at the plotted checkpoints, with stored uncertainty."""
+    transition_tokens, checkpoints = _lineage_checkpoints()
+    rows = []
+    for leaf, tokens, mix, step in checkpoints:
+        model_id = _model_id(mix, step)
+        metrics = _read_checkpoint(kind, mix, step)
+        for subset in plot.ALL_METRIC_SUBSETS:
+            value, se = metrics[subset]
+            rows.append({
+                "lineage": leaf, "subset": subset,
+                "model_id": model_id, "step": step, "tokens": tokens,
+                "value": value, "se": se,
+                "transition_tokens": transition_tokens,
+                "score_type": plot.WORLD_CONFIG[kind][1], "split": "train",
+                "source_uri": f"{RESULTS_ROOT}/{plot.WORLD_CONFIG[kind][0]}/{model_id}/mendelian_traits.parquet",
+            })
     frame = pl.DataFrame(rows).sort("lineage", "subset", "tokens")
     assert frame.height == 216
     assert frame.select("lineage", "subset", "tokens").unique().height == frame.height
+    return frame
+
+
+def prepare_ncrna_readouts() -> pl.DataFrame:
+    """Chromosome-weighted ncRNA AUPRC for both readouts of each plotted checkpoint.
+
+    The probe-metric archive scores the out-of-fold probabilities and the negative
+    strand-averaged LLR in the same prediction table. Both rows of a checkpoint
+    therefore describe the same variants under the same aggregation and bootstrap.
+    """
+    transition_tokens, checkpoints = _lineage_checkpoints()
+    readouts = [plot.WORLD_CONFIG[kind][1] for kind in ("llr", "probe")]
+    rows = []
+    for leaf, tokens, mix, step in checkpoints:
+        model_id = _model_id(mix, step)
+        path = f"{RESULTS_ROOT}/probe_metrics/{model_id}/mendelian_traits.parquet"
+        data = _read_parquet(path).filter(
+            (pl.col("subset") == plot.NCRNA_SUBSET) & (pl.col("split") == "train")
+            & pl.col("score_type").is_in(readouts))
+        assert sorted(data["score_type"]) == sorted(readouts), model_id
+        assert data["n"].n_unique() == 1
+        assert data["value"].is_between(0, 1).all() and data["se"].is_between(0, 1).all()
+        for row in data.iter_rows(named=True):
+            rows.append({
+                "lineage": leaf, "subset": row["subset"],
+                "model_id": model_id, "step": step, "tokens": tokens,
+                "value": row["value"], "se": row["se"], "n": row["n"],
+                "transition_tokens": transition_tokens,
+                "score_type": row["score_type"], "split": "train", "source_uri": path,
+            })
+    frame = pl.DataFrame(rows).sort("lineage", "score_type", "tokens")
+    assert frame.height == 48 and frame["n"].n_unique() == 1
     return frame
 
 
@@ -847,9 +880,9 @@ def prepare_missense() -> pd.DataFrame:
 # Keys match plot commands and output basenames. Shared frozen source snapshots
 # remain inputs; each exported table is named for the figure that consumes it.
 RECIPES = {
-    "upstream_coding_mixture_balance": lambda: {
-        "upstream_coding_mixture_balance_endpoints": prepare_endpoints(),
-        "upstream_coding_mixture_balance_trajectories": prepare_trajectories(),
+    "mixture_training_histories": lambda: {
+        "mixture_zero_shot_trajectories": prepare_trajectories("llr"),
+        "mixture_training_histories_ncrna": prepare_ncrna_readouts(),
     },
     "vep_by_model_size": lambda: {"vep_by_model_size": prepare_scaling()},
     "vep_by_sequence_likelihood": lambda: {

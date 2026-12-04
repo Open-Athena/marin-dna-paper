@@ -117,6 +117,11 @@ def rebuild(model, probe):
         rows = local_data.read_pandas(refitted_predictions.get(uri, uri), columns=cols)
         validate_variants(rows, DATASET)
         rows[score] = rows.minus_llr if evo else -(rows.llr_fwd + rows.llr_rc) / 2
+        if probe:
+            # A class is fitted whole or not at all, so both readouts rank the same rows.
+            fitted = np.isfinite(rows.probe_score).groupby(rows.subset).mean()
+            if not fitted.isin([0, 1]).all() or not np.isfinite(rows[score]).all():
+                raise ValueError(f"Readouts of {model} cover different variants")
     data = per_chrom_ap_table(rows, ["probe_score", score]) if probe else pooled_table(rows, score)
     return pl.from_pandas(data.assign(model=model, dataset=DATASET, split="train"))
 

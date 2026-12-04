@@ -4,14 +4,14 @@ PLOT := $(FIGURE_PYTHON) src/plot.py
 PROCESS_DATA := $(FIGURE_PYTHON) src/process_data.py
 FIGURE_CODE := src/plot.py src/local_data.py src/metrics.py pyproject.toml uv.lock
 
-DATA_FIGURES := upstream_coding_mixture_balance vep_by_model_size vep_by_sequence_likelihood missense_readout_scaling mixture_zero_shot_trajectories mixture_probe_trajectories mendelian_comparison hyperparameter_transfer regional_hyperparameter_transfer sequence_loss_scaling vep_performance_vs_throughput dataset_timetree
+DATA_FIGURES := mixture_training_histories vep_by_model_size vep_by_sequence_likelihood missense_readout_scaling mixture_zero_shot_trajectories mixture_probe_trajectories mendelian_comparison hyperparameter_transfer regional_hyperparameter_transfer sequence_loss_scaling vep_performance_vs_throughput dataset_timetree
 SUMMARY_FIGURES := two_region_trajectories
 SCHEMATIC_FIGURES := multispecies_training_sequences next_base_prediction training_dataset_provenance
 ARTWORK_FIGURES := variant_scoring_workflow
 ALL_FIGURES := $(DATA_FIGURES) $(SUMMARY_FIGURES) $(SCHEMATIC_FIGURES) $(ARTWORK_FIGURES)
 GENERATED_SVGS := $(addprefix figures/,$(addsuffix .svg,$(DATA_FIGURES) $(SUMMARY_FIGURES) $(SCHEMATIC_FIGURES)))
 
-CSV_upstream_coding_mixture_balance := plot_data/upstream_coding_mixture_balance_endpoints.csv plot_data/upstream_coding_mixture_balance_trajectories.csv
+CSV_mixture_training_histories := plot_data/mixture_zero_shot_trajectories.csv plot_data/mixture_training_histories_ncrna.csv
 CSV_vep_by_model_size := plot_data/vep_by_model_size.csv
 CSV_vep_by_sequence_likelihood := plot_data/vep_by_sequence_likelihood.csv
 CSV_missense_readout_scaling := plot_data/missense_readout_scaling.csv plot_data/sequence_loss_scaling_results.csv plot_data/vep_by_model_size.csv

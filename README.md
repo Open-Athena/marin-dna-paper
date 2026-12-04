@@ -31,10 +31,9 @@ Plot commands, CSV basenames, and figure filenames share descriptive labels,
 not manuscript figure numbers. Figures 2 and S2 read `mendelian_test_summary.csv`, including
 the compiled BF16 H100 Marin zero-shot estimates. Figure 2 uses
 `h100_scoring_rates.csv` for the time and cost estimates. A figure with multiple tables adds a descriptive
-suffix, such as `upstream_coding_mixture_balance_endpoints.csv` and
-`upstream_coding_mixture_balance_trajectories.csv`. The standalone zero-shot
-mixture trajectory figure remains available even though its content is now in
-the combined upstream/CDS figure.
+suffix, such as `mixture_training_histories_ncrna.csv`. Figure 3
+(`mixture_training_histories`) also reads `mixture_zero_shot_trajectories.csv`,
+the table behind the complete zero-shot display in Supplementary Figure S4.
 
 Paper builds do not rebuild figures or invoke `uv`. Build figures explicitly
 with the targets above. Figure targets track CSV dependencies, so `make figures`
@@ -55,7 +54,7 @@ AWS_PROFILE=marin-dna uv run --locked python src/reproduce_figures.py fetch all
 uv run --offline --locked python src/reproduce_figures.py build all --output "$(mktemp -d)"
 ```
 
-You can replace `all` with manuscript figure numbers, for example `4 S5 S6`.
+You can replace `all` with manuscript figure numbers, for example `4 S6 S7`.
 The [figure reproduction guide](data/figure_reproduction/README.md) identifies each panel’s
 starting point, the archived checkpoint inventories, the separate probe-refitting command
 and the results of the offline checks. Figures 2 and S2 share the held-out experiment below.
@@ -81,12 +80,14 @@ same finite-probe variants and chromosome-weighted AUPRC with 1,000 bootstrap
 replicates and seed 0; leaderboard and lineage exports retain stored metrics
 and standard errors. Mixture trajectories preserve the former supplementary
 checkpoint selection and horizon, including its deliberate pre-transition
-omission. The upstream/CDS endpoints use the four standard Marin DNA
-1B checkpoints at 11,000 updates. The two-class mean gives promoter and
+omission. The upstream/CDS comparison uses the four standard Marin DNA
+1B runs at six checkpoints up to 11,000 updates. The two-class mean gives promoter and
 missense equal weight. Within each class the same matched-group bootstrap
 draws are used across all arms and checkpoints. The full trajectories and
 paired endpoint intervals are in the [two-region experiment](experiments/two_region/README.md).
-The five-region histories use the stored eight-class result.
+The five-region histories use the stored eight-class result. The two ncRNA
+readouts in Figure 3F,G are the chromosome-weighted zero-shot and probe rows
+of the same stored probe-metric table for each checkpoint.
 Undefined benchmark cells remain missing rather than being imputed.
 
 The CSVs retain the values consumed by the plots, with source URIs and model or
