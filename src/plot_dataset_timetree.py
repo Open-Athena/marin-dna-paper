@@ -315,7 +315,11 @@ def render(output_dir: Path, source: Path = ROOT / 'plot_data/dataset_timetree.c
     (broad, ac), (mammal, mc) = load_plot_data(source)
     with matplotlib.rc_context():
         matplotlib.rcdefaults()
-        plt.rcParams.update({'font.family':'DejaVu Sans','pdf.fonttype':42})
+        for font in Path('/usr/share/fonts/truetype/lato').glob('*.ttf'):
+            matplotlib.font_manager.fontManager.addfont(font)
+        # Fail rather than fall back to DejaVu Sans.
+        matplotlib.font_manager.fontManager.findfont('Lato', fallback_to_default=False)
+        plt.rcParams.update({'font.family':'Lato','pdf.fonttype':42})
         fig, axes = plt.subplots(1,2,figsize=(20,11.5))
         fig.subplots_adjust(left=.025,right=.985,top=.88,bottom=.04,wspace=.045)
         draw(axes[0],broad,ac,'A   Across animals',800,200)

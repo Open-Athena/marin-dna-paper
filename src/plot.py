@@ -1244,7 +1244,7 @@ def _monitoring_loss_plot_panel(
         ax.text(
             0.04,
             0.96 - index * 0.16,
-            f"$r$ =\u2009{correlation:.2f}",
+            f"$r$ =\u2009{correlation:.2f}".replace("-", "\N{MINUS SIGN}"),
             transform=ax.transAxes,
             ha="left",
             va="top",
@@ -1773,7 +1773,7 @@ def _mixture_schematic(canvas):
                 ax.add_patch(Rectangle((left, y - .32), width, .64,
                                        facecolor=fill, edgecolor="white", linewidth=.45))
                 if region == "upstream":
-                    label = "⅓" if weight == 1 / 3 else f"{weight:.0%}"
+                    label = "1/3" if weight == 1 / 3 else f"{weight:.0%}"
                     ax.text(left + width / 2, y, label, ha="center", va="center",
                             color=_annotation_color(mpl.colors.to_rgb(fill)),
                             fontsize=6, weight="bold")
@@ -2069,7 +2069,6 @@ def apply_style() -> None:
     """Apply the compact Open Athena blog style used by the draft."""
     mpl.rcParams.update(
         {
-            "font.family": "sans-serif",
             **matplotlib_typography_rcparams(),
             "axes.edgecolor": TEXT_COLOR,
             "axes.labelcolor": TEXT_COLOR,
@@ -2157,7 +2156,7 @@ def _mixture_note(weights: dict[str, float]) -> str:
     shares = set(weights.values())
     if len(shares) == 1:
         share = shares.pop()
-        return f"{len(weights)} regions · {'⅓' if len(weights) == 3 else f'{share:.0%}'} each"
+        return f"{len(weights)} regions · {'1/3' if len(weights) == 3 else f'{share:.0%}'} each"
     assert set(weights) == {region for region, _, _ in MIXTURE_REGIONS}
     (other,) = {share for region, share in weights.items() if region != "upstream"}
     return f"Upstream {weights['upstream']:.0%} · other regions {other * 100:g}% each"
@@ -2509,10 +2508,17 @@ def plot_next_base_prediction():
 
 # Command-line interface and publication output
 
+# Every figure is set in Lato and embeds it as TrueType. Matplotlib's default
+# Type 3 embedding is unhinted, and looks rough on screen.
 PAPER_STYLE = {
-    "font.family": "sans-serif",
-    "font.sans-serif": ["DejaVu Sans"],
-    "mathtext.fontset": "dejavusans",
+    "font.family": "Lato",
+    "pdf.fonttype": 42,
+    "mathtext.fontset": "custom",
+    "mathtext.rm": "Lato",
+    "mathtext.it": "Lato:italic",
+    "mathtext.bf": "Lato:bold",
+    # Unused, but its default names a generic family that Matplotlib warns about.
+    "mathtext.cal": "Lato:italic",
     **matplotlib_typography_rcparams(),
     "axes.spines.top": False,
     "axes.spines.right": False,
@@ -2529,13 +2535,7 @@ PAPER_STYLE = {
     },
 }
 
-OVERVIEW_STYLE = {
-    **PAPER_STYLE,
-    "font.family": "Lato",
-    "font.size": 14,
-    "pdf.fonttype": 42,
-    "text.color": TEXT_COLOR,
-}
+OVERVIEW_STYLE = {**PAPER_STYLE, "font.size": 14}
 
 
 def _publish(staging: Path, output_dir: Path, filenames: list[str]) -> None:
@@ -2548,12 +2548,11 @@ def _publish(staging: Path, output_dir: Path, filenames: list[str]) -> None:
 
 
 def render(
-    output_dir: Path, name: str, draw, *, overview=False, reports=(), fixed_size=False, lato=False
+    output_dir: Path, name: str, draw, *, overview=False, reports=(), fixed_size=False
 ) -> None:
     """Render into a temporary directory and publish only after saving succeeds.
 
     ``draw(staging)`` returns a Figure and may write the named reports there.
-    ``lato`` sets a paper-style plot in Lato, embedded as TrueType.
     Every command has its own style context, including repeated CLI invocations.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -2565,11 +2564,13 @@ def render(
             with mpl.rc_context():
                 mpl.rcdefaults()
                 mpl.rcParams.update(OVERVIEW_STYLE if overview else PAPER_STYLE)
-                if overview or lato:
-                    for font in Path("/usr/share/fonts/truetype/lato").glob("*.ttf"):
-                        fontManager.addfont(font)
-                if lato:
-                    mpl.rcParams.update({"font.family": "Lato", "pdf.fonttype": 42})
+                for font in Path("/usr/share/fonts/truetype/lato").glob("*.ttf"):
+                    fontManager.addfont(font)
+                # Matplotlib would otherwise substitute DejaVu Sans with only a warning.
+                try:
+                    fontManager.findfont("Lato", fallback_to_default=False)
+                except ValueError as exc:
+                    raise click.ClickException("The figures need the Lato font") from exc
                 try:
                     figure = draw(staging)
                     options = (
@@ -2690,7 +2691,6 @@ def vep_performance_vs_throughput(output_dir: Path) -> None:
             local_data.load_plot_csv("h100_scoring_rates"),
         ),
         fixed_size=True,
-        lato=True,
     )
 
 

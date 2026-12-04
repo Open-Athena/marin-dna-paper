@@ -10,7 +10,7 @@ Sources: [Marin DNA blog](https://openathena.ai/blog/marin-dna/),
 
 Building the paper from existing figures needs GNU Make 4.3 or later,
 `pdflatex`, and BibTeX. To rebuild figures, install the plotting environment
-with `uv sync --locked`.
+with `uv sync --locked` and the Lato font (`fonts-lato` on Debian and Ubuntu).
 
 Empirical plots render from CSVs checked into `plot_data/` and the [two-region trajectory table](experiments/two_region/trajectory.csv) for Supplementary Figure S3. Figure 1A draws its bars from the pinned training-dataset inventory in `data/dataset_provenance/`, and its genome counts from the two cohort manifests there. No AWS
 credentials, raw Parquets, network access, or untracked caches are needed to
