@@ -227,20 +227,21 @@ Our principal comparator was Evo~2 40B~\cite{brixi2026evo2},
 a substantially larger genomic language model that also
 operates on individual DNA sequences.
 
-\begin{figure*}
+\begin{figure}
 \centering
-\includegraphics[width=\textwidth]{figures/vep_performance_vs_throughput.pdf}
+\includegraphics[width=\linewidth]{figures/vep_performance_vs_throughput.pdf}
 \caption{Mendelian variant prediction and estimated cost per million variants.
 On the reserved test partition (9,480 variants, 948 positives), bars show the
 unweighted mean of eight class AUPRCs, each pooled across chromosomes.
 Whiskers extend one matched-group bootstrap standard error on each side.
-Zero-shot scores use model outputs directly. Linear probes were fitted on
-development labels and applied to frozen test embeddings. Dashes indicate
-unavailable measurements.
+Zero-shot scores (blue) use model outputs directly. Linear probes (orange),
+shown for the two models with probe results, were fitted on
+development labels and applied to frozen test embeddings.
 H100-hours extrapolate measured scoring rates to one million complete
-variants. Dollar amounts are illustrative estimates at AWS on-demand prices.}
+variants. Dollar amounts are illustrative estimates at AWS on-demand prices.
+Dashes indicate unavailable cost measurements.}
 \label{fig:performance}
-\end{figure*}
+\end{figure}
 
 
 Despite the difference in model size, Marin DNA 1B

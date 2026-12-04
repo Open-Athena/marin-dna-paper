@@ -1665,56 +1665,67 @@ AWS_USD_PER_H100_HOUR = 55.04 / 8
 
 def plot_throughput(summary, rates, *, usd_per_h100_hour=AWS_USD_PER_H100_HOUR) -> Figure:
     """Reserved-test predictive performance and estimated cost per million variants."""
-    fig, axes = plt.subplots(1, 5, figsize=(6.75, 2.10), sharey=True,
-                             gridspec_kw={"width_ratios": [1.16, 1.63, 1.63, .95, 1.05]})
-    fig.subplots_adjust(left=.008, right=.992, top=.72, bottom=.12, wspace=.22)
-    names, zero, probe, hours, dollars = axes
     models = list(TEST_MODEL_FAMILY)
-    names.set_ylim(len(models) - .5, -.5)
+    readouts = (("minus_llr_avg", "llr", "Zero-shot"), ("probe_score", "probe", "Linear probe"))
+    macro = {
+        protocol: reserved_readout_rows(summary, readout).xs(MACRO_SUBSET, level="subset")
+        for readout, protocol, _ in readouts
+    }
 
-    for ax in (names, hours, dollars):
-        ax.set_axis_off()
-    for ax, title in zip(axes, ["Model", "Zero-shot", "Linear probe", "H100-hours", "AWS cost (USD)"], strict=True):
-        align = "left" if ax is names else "right" if ax in (hours, dollars) else "center"
-        ax.set_title(title, loc=align, fontsize=8.5, weight="normal", pad=4)
-    for left_ax, right_ax, heading in [(zero, probe, "Macro-AUPRC (%)"),
-                                        (hours, dollars, "Cost per million variants")]:
-        left, right = left_ax.get_position().x0, right_ax.get_position().x1
-        fig.text((left + right) / 2, .855, heading, ha="center", va="bottom", fontsize=9, weight="bold")
-        fig.add_artist(Line2D([left, right], [.831, .831], transform=fig.transFigure,
-                              color="#b8b8b8", linewidth=.5))
+    # One text column wide. The layout is in inches: model names, the bars,
+    # then the two cost columns, under two rows of headings.
+    width, left, bars_width = 3.28, .78, 1.26
+    hours_right, cost_right = 2.68, 3.26
+    heading, rule, subheading, top, bottom = .095, .17, .285, .38, .22
+    bar_height, pair_gap, model_gap = .125, .015, .075
 
-    for ax, readout, protocol in [(zero, "minus_llr_avg", "llr"), (probe, "probe_score", "probe")]:
-        macro = reserved_readout_rows(summary, readout).xs(MACRO_SUBSET, level="subset")
-        ax.set_xlim(0, 50)
-        ax.set_xticks([0, 25, 50])
-        ax.get_xticklabels()[0].set_ha("left")
-        ax.get_xticklabels()[-1].set_ha("right")
-        ax.tick_params(axis="x", labelsize=7.5, length=2, pad=2)
-        ax.tick_params(axis="y", left=False, labelleft=False)
-        ax.grid(False)
-        ax.spines[["left", "top", "right"]].set_visible(False)
-        ax.spines["bottom"].set_linewidth(.5)
-        for y, model in enumerate(models):
-            if model not in macro.index:
-                ax.text(25, y, "—", ha="center", va="center", fontsize=9)
-                continue
-            row = macro.loc[model]
-            value, error = 100 * row.value, 100 * row.se
-            strength = 1.0 if TEST_MODEL_FAMILY[model] == "marin_dna" else COMPARATOR_TINT
-            fill = tint(SCORING_PROTOCOL_COLORS[protocol], strength)
-            ax.barh(y, value, height=.68, color=fill,
-                    xerr=error, error_kw={"ecolor": TEXT_COLOR, "elinewidth": .9,
-                                          "capsize": 1.8, "capthick": .8})
-            ax.text(2, y, f"{value:.1f}", ha="left", va="center",
-                    color=_annotation_color(fill), fontsize=8.5, weight="bold")
+    # Bars stack downwards from the top of the axes, a model with a probe
+    # result taking two. Each model's text sits at the middle of its bars.
+    bars, centre = [], {}
+    y = model_gap / 2
+    for model in models:
+        start = y
+        for protocol in macro:
+            if model in macro[protocol].index:
+                bars.append((y + bar_height / 2, model, protocol))
+                y += bar_height + pair_gap
+        centre[model] = (start + y - pair_gap) / 2
+        y += model_gap - pair_gap
+    axes_height = y - model_gap / 2
+    height = top + axes_height + bottom
+
+    fig = plt.figure(figsize=(width, height))
+    ax = fig.add_axes((left / width, bottom / height, bars_width / width, axes_height / height))
+    x_max = 58
+    ax.set(xlim=(0, x_max), ylim=(axes_height, 0), xticks=[0, 25, 50], yticks=[])
+    ax.tick_params(axis="x", labelsize=6.5, length=2, pad=2)
+    ax.spines[["left", "top", "right"]].set_visible(False)
+    ax.spines["bottom"].set_linewidth(.5)
+    ax.spines["bottom"].set_bounds(0, 50)
+
+    for y, model, protocol in bars:
+        row = macro[protocol].loc[model]
+        value, error = 100 * row.value, 100 * row.se
+        marin = TEST_MODEL_FAMILY[model] == "marin_dna"
+        ax.barh(y, value, height=bar_height,
+                color=tint(SCORING_PROTOCOL_COLORS[protocol], 1.0 if marin else COMPARATOR_TINT),
+                xerr=error, error_kw={"ecolor": TEXT_COLOR, "elinewidth": .7,
+                                      "capsize": 1.5, "capthick": .7})
+        ax.text(value + error + 1.5, y, f"{value:.1f}", ha="left", va="center_baseline",
+                fontsize=6.5, weight="bold" if marin else "normal")
+
+    def axes_x(inches: float) -> float:
+        return (inches - left) / bars_width
+
+    def figure_y(inches: float) -> float:
+        return 1 - inches / height
 
     rate = rates.set_index("configuration").variants_per_h100_hour
     if not rate.index.is_unique:
         raise ValueError("Expected one H100 timing per configuration")
-    for y, model in enumerate(models):
+    rows = ax.get_yaxis_transform()
+    for model in models:
         weight = "bold" if model == "Marin DNA 1B" else "normal"
-        names.text(0, y, TEST_DISPLAY.get(model, model), va="center", weight=weight, fontsize=9)
         hours_text = cost_text = "—"
         if TEST_MODEL_FAMILY[model] in ("marin_dna", "evo2"):
             config = "Compiled BF16" if model == "Marin DNA 1B" else model
@@ -1724,9 +1735,32 @@ def plot_throughput(summary, rates, *, usd_per_h100_hour=AWS_USD_PER_H100_HOUR) 
             # Round estimated bills to dollars, tens or hundreds at this workload scale.
             quantum = 100 if cost >= 10_000 else 10 if cost >= 100 else 1
             cost_text = f"${round(cost / quantum) * quantum:,.0f}"
-        for ax, label in [(hours, hours_text), (dollars, cost_text)]:
-            ax.text(1, y, label, transform=ax.get_yaxis_transform(), ha="right", va="center",
-                    fontsize=9, weight=weight)
+        for x, align, label in [(.02, "left", TEST_DISPLAY.get(model, model)),
+                                (hours_right, "right", hours_text),
+                                (cost_right, "right", cost_text)]:
+            ax.text(axes_x(x), centre[model], label, transform=rows, ha=align,
+                    va="center_baseline", fontsize=7, weight=weight, clip_on=False)
+
+    cost_left = hours_right - .50
+    for x_left, x_right, title in [(left, left + bars_width * 50 / x_max, "Macro-AUPRC (%)"),
+                                   (cost_left, cost_right, "Per million variants")]:
+        fig.text((x_left + x_right) / 2 / width, figure_y(heading), title,
+                 ha="center", va="center", fontsize=7.5, weight="bold")
+        fig.add_artist(Line2D([x_left / width, x_right / width], [figure_y(rule)] * 2,
+                              transform=fig.transFigure, color="#b8b8b8", linewidth=.5))
+    for x, align, title in [(.02, "left", "Model"), (hours_right, "right", "H100-hours"),
+                            (cost_right, "right", "AWS cost")]:
+        fig.text(x / width, figure_y(subheading), title, ha=align, va="center", fontsize=7)
+
+    # The bars' subheading doubles as the colour key.
+    swatch, x = .075, left
+    for _, protocol, title in readouts:
+        fig.add_artist(Rectangle((x / width, figure_y(subheading + swatch / 2)),
+                                 swatch / width, swatch / height, transform=fig.transFigure,
+                                 color=SCORING_PROTOCOL_COLORS[protocol], linewidth=0))
+        fig.text((x + swatch + .035) / width, figure_y(subheading), title,
+                 ha="left", va="center", fontsize=7)
+        x += .59
     return fig
 
 
@@ -2437,10 +2471,13 @@ def _publish(staging: Path, output_dir: Path, filenames: list[str]) -> None:
         (staging / filename).replace(output_dir / filename)
 
 
-def render(output_dir: Path, name: str, draw, *, overview=False, reports=(), fixed_size=False) -> None:
+def render(
+    output_dir: Path, name: str, draw, *, overview=False, reports=(), fixed_size=False, lato=False
+) -> None:
     """Render into a temporary directory and publish only after saving succeeds.
 
     ``draw(staging)`` returns a Figure and may write the named reports there.
+    ``lato`` sets a paper-style plot in Lato, embedded as TrueType.
     Every command has its own style context, including repeated CLI invocations.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -2452,10 +2489,12 @@ def render(output_dir: Path, name: str, draw, *, overview=False, reports=(), fix
             with mpl.rc_context():
                 mpl.rcdefaults()
                 mpl.rcParams.update(OVERVIEW_STYLE if overview else PAPER_STYLE)
-                if overview:
+                if overview or lato:
                     for font in Path("/usr/share/fonts/truetype/lato").glob("*.ttf"):
                         fontManager.addfont(font)
-                else:
+                if lato:
+                    mpl.rcParams.update({"font.family": "Lato", "pdf.fonttype": 42})
+                if not overview:
                     mpl.rcParams["svg.hashsalt"] = name
                 try:
                     figure = draw(staging)
@@ -2588,6 +2627,7 @@ def vep_performance_vs_throughput(output_dir: Path) -> None:
             local_data.load_plot_csv("h100_scoring_rates"),
         ),
         fixed_size=True,
+        lato=True,
     )
 
 
