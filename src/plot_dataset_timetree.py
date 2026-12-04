@@ -15,8 +15,12 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import pandas as pd
 
-# Matplotlib's default tab:blue and tab:orange.
-BLUE, ORANGE = '#1f77b4', '#ff7f0e'
+# Purple for annotation-derived and green for alignment-projected genomes: the
+# darkest tab20c shade of each family in plot.REGION_COLORS.
+_TAB20C = [matplotlib.colors.to_hex(color) for color in matplotlib.color_sequences['tab20c']]
+ANNOTATION, PROJECTION = _TAB20C[12], _TAB20C[8]
+# The mammal row of the animal panel, where the projected genomes sit.
+PROJECTION_TINT = '#e6f4ea'
 
 # Display names only; topology and dates come from the TimeTree exports.
 ANIMAL_LABELS = {'Porifera': 'Sponges',
@@ -254,13 +258,13 @@ def draw(ax, tree: DatedNode, data: dict, title: str, maximum: int, step: int) -
         if i % 2 == 0:
             ax.axhspan(n.y-.47, n.y+.47, color='#f2f5f6', zorder=-2)
         if n.key == 'Mammalia':
-            ax.axhspan(n.y-.47, n.y+.47, color='#fff0e2', zorder=-1)
+            ax.axhspan(n.y-.47, n.y+.47, color=PROJECTION_TINT, zorder=-1)
         ax.text(6.45, n.y, n.name, fontsize=8.7, va='center', color='#24323b',
                 weight='bold' if n.key == 'Mammalia' else 'normal')
-        ax.barh(n.y+.13, a/125*1.3, left=11.7, height=.19, color=BLUE, zorder=3)
-        ax.barh(n.y-.13, b/125*1.3, left=11.7, height=.19, color=ORANGE, zorder=3)
-        ax.text(13.75, n.y, str(a) if a else '–', color=BLUE, ha='right', va='center', fontsize=9.5, weight='bold')
-        ax.text(14.55, n.y, str(b) if b else '–', color=ORANGE, ha='right', va='center', fontsize=9.5, weight='bold')
+        ax.barh(n.y+.13, a/125*1.3, left=11.7, height=.19, color=ANNOTATION, zorder=3)
+        ax.barh(n.y-.13, b/125*1.3, left=11.7, height=.19, color=PROJECTION, zorder=3)
+        ax.text(13.75, n.y, str(a) if a else '–', color=ANNOTATION, ha='right', va='center', fontsize=9.5, weight='bold')
+        ax.text(14.55, n.y, str(b) if b else '–', color=PROJECTION, ha='right', va='center', fontsize=9.5, weight='bold')
     def branch(n: DatedNode) -> None:
         if not n.children:
             return
@@ -275,8 +279,8 @@ def draw(ax, tree: DatedNode, data: dict, title: str, maximum: int, step: int) -
                 bbox=dict(facecolor='white',edgecolor='none',pad=1))
     ax.text(0,len(ts)+1.35,title,fontsize=13,weight='bold',color='#24323b')
     ax.text(0,len(ts)+.55,f'Time axis: {maximum}–0 Ma',fontsize=10,color='#53636e')
-    ax.text(13.75,len(ts)+.4,'Ann.',ha='right',fontsize=9,color=BLUE,weight='bold')
-    ax.text(14.55,len(ts)+.4,'Proj.',ha='right',fontsize=9,color=ORANGE,weight='bold')
+    ax.text(13.75,len(ts)+.4,'Ann.',ha='right',fontsize=9,color=ANNOTATION,weight='bold')
+    ax.text(14.55,len(ts)+.4,'Proj.',ha='right',fontsize=9,color=PROJECTION,weight='bold')
 
 
 def load_plot_data(path=ROOT / 'plot_data/dataset_timetree.csv'):
@@ -311,13 +315,17 @@ def render(output_dir: Path, source: Path = ROOT / 'plot_data/dataset_timetree.c
     (broad, ac), (mammal, mc) = load_plot_data(source)
     with matplotlib.rc_context():
         matplotlib.rcdefaults()
-        plt.rcParams.update({'font.family':'DejaVu Sans','pdf.fonttype':42})
+        for font in Path('/usr/share/fonts/truetype/lato').glob('*.ttf'):
+            matplotlib.font_manager.fontManager.addfont(font)
+        # Fail rather than fall back to DejaVu Sans.
+        matplotlib.font_manager.fontManager.findfont('Lato', fallback_to_default=False)
+        plt.rcParams.update({'font.family':'Lato','pdf.fonttype':42})
         fig, axes = plt.subplots(1,2,figsize=(20,11.5))
         fig.subplots_adjust(left=.025,right=.985,top=.88,bottom=.04,wspace=.045)
         draw(axes[0],broad,ac,'A   Across animals',800,200)
         draw(axes[1],mammal,mc,'B   Mammals — 4× time-axis zoom',200,50)
-        fig.text(.025,.965,'499 annotation-derived genomes · 18 animal phyla',color=BLUE,fontsize=14,weight='bold')
-        fig.text(.525,.965,'108 alignment-projected genomes · placental mammals',color=ORANGE,fontsize=14,weight='bold')
+        fig.text(.025,.965,'499 annotation-derived genomes · 18 animal phyla',color=ANNOTATION,fontsize=14,weight='bold')
+        fig.text(.525,.965,'108 alignment-projected genomes · placental mammals',color=PROJECTION,fontsize=14,weight='bold')
         fig.text(.025,.925,'CDS · upstream · downstream',fontsize=11,color='#52616b')
         fig.text(.525,.925,'ncRNA · enhancer regions',fontsize=11,color='#52616b')
         fig.savefig(output_dir / 'dataset_timetree.pdf',dpi=180,facecolor='white',

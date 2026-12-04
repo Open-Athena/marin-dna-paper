@@ -363,22 +363,23 @@ variant prediction.
 (\textbf{A}) Training histories of three Marin DNA 1B models differing
 in functional-region sampling. Each bar is divided in proportion to the
 sampling weights. Staged was initially trained on an equally weighted
-mixture of CDS, upstream and downstream sequences, before switching to
-an equally weighted five-region mixture after approximately 104B input
-tokens. Uniform and Upstream-weighted included all five regions from
-initialization. The Staged lineage was used for the final Marin DNA 1B
-model.
+mixture of CDS, upstream and downstream sequences. Its sampling recipe
+changed to an equally weighted five-region mixture after approximately
+104B input tokens. Uniform and Upstream-weighted included all five
+regions from initialization. The Staged lineage was used for the final
+Marin DNA 1B model.
 (\textbf{B}--\textbf{F}) Zero-shot Mendelian variant prediction on the
 development partition, showing the eight-class macro-average (B) and
 selected variant classes (C--F).
 (\textbf{G}) ncRNA variant prediction using linear probes fitted to
 frozen model representations.
+Line colours and markers in B--G identify the models as in A.
 Panels B--E show pooled AUPRC. Panels F and G show chromosome-weighted
 AUPRC for the same 1,150 ncRNA variants at each checkpoint, on a common
 scale; pooled zero-shot ncRNA results are shown in Supplementary
 Figure~\ref{fig:mixture-zero-shot}.
-Dashed vertical lines mark the introduction of ncRNA and
-enhancer-region sequences into Staged. Error bars denote $\pm$ one
+Dashed vertical lines mark the change of recipe for Staged. Error
+bars denote $\pm$ one
 bootstrap standard error (Methods). The lineages also differ in
 cumulative regional exposure, data ordering and optimization history,
 and are not controlled ablations of dataset-introduction timing.
@@ -2105,7 +2106,7 @@ checkpoints adapted for Blackwell~\citep{nvidia2026bionemo}.
 \includegraphics[width=\linewidth]{figures/dataset_timetree.pdf}
 \caption{Taxonomic coverage of the training datasets. \textbf{(A)} Overall
 dataset. \textbf{(B)} Zoom in on mammalian orders. Counts show annotation-derived
-(blue) and alignment-projected (orange) genomes.}
+(purple) and alignment-projected (green) genomes.}
 \label{fig:dataset-timetree}
 \end{figure*}
 

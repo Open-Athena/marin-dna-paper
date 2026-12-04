@@ -235,11 +235,17 @@ def center_axes_block(fig, axes, reference_axes) -> None:
 
 # Colour roles
 #
-# General categories use Matplotlib's default tab10 colours. Functional regions
-# use lighter tab20c shades, so that they read as a separate family. Each set was
-# chosen for separation under simulated protanopia and deuteranopia: tab10 in
-# its default order is not safe (orange/green and blue/purple collapse), so
-# green is never used and no role relies on the blue/purple pair.
+# Each hue family has one meaning in every figure:
+#
+# - blue and orange: the scoring method (zero-shot and linear probe);
+# - purples and greens: the data source of a functional region
+#   (annotation-derived and alignment-projected), in tab20c shades;
+# - brown, olive and cyan: the training recipe (LINEAGES);
+# - greys: ordinal or neutral scales, such as model size.
+#
+# The scoring and recipe colours are Matplotlib's tab10. tab10 in its default
+# order is not safe under simulated protanopia and deuteranopia, so the
+# colours that share a figure were chosen to stay apart there.
 
 TEXT_COLOR = "#1f1e1b"
 
@@ -247,7 +253,7 @@ NEUTRAL = "0.45"
 
 NEUTRAL_FILL = "0.8"
 
-# Blue and orange mean the scoring method in every figure that shows both.
+# Blue and orange mean the scoring method, and nothing else.
 SCORING_PROTOCOL_COLORS = {
     "llr": "tab:blue",
     "probe": "tab:orange",
@@ -1238,7 +1244,7 @@ def _monitoring_loss_plot_panel(
         ax.text(
             0.04,
             0.96 - index * 0.16,
-            f"$r$ =\u2009{correlation:.2f}",
+            f"$r$ =\u2009{correlation:.2f}".replace("-", "\N{MINUS SIGN}"),
             transform=ax.transAxes,
             ha="left",
             va="top",
@@ -1509,9 +1515,6 @@ def plot_missense(report_path: Path) -> Figure:
 
 # Throughput
 
-COMPARATOR_TINT = 0.5
-
-
 TEST_MODEL_FAMILY = {
     "Marin DNA 1B": "marin_dna",
     "Evo 2 40B": "evo2",
@@ -1587,7 +1590,7 @@ def plot_throughput(summary, rates, *, usd_per_h100_hour=AWS_USD_PER_H100_HOUR) 
         value, error = 100 * row.value, 100 * row.se
         marin = TEST_MODEL_FAMILY[model] == "marin_dna"
         ax.barh(y, value, height=bar_height,
-                color=tint(SCORING_PROTOCOL_COLORS[protocol], 1.0 if marin else COMPARATOR_TINT),
+                color=SCORING_PROTOCOL_COLORS[protocol],
                 xerr=error, error_kw={"ecolor": TEXT_COLOR, "elinewidth": .7,
                                       "capsize": 1.5, "capthick": .7})
         ax.text(value + error + 1.5, y, f"{value:.1f}", ha="left", va="center_baseline",
@@ -1678,8 +1681,8 @@ SHORT_NAMES = {
 }
 
 LINEAGES: tuple[tuple[str, str, str, str], ...] = (
-    ("exp135-zoonomia-m5.1", "Staged", "tab:blue", "o"),
-    ("exp135-zoonomia-m1.3", "Uniform", "tab:orange", "s"),
+    ("exp135-zoonomia-m5.1", "Staged", "tab:brown", "o"),
+    ("exp135-zoonomia-m1.3", "Uniform", "tab:olive", "s"),
     ("exp135-zoonomia-m3.3", "Upstream-weighted", "tab:cyan", "^"),
 )
 
@@ -1770,7 +1773,7 @@ def _mixture_schematic(canvas):
                 ax.add_patch(Rectangle((left, y - .32), width, .64,
                                        facecolor=fill, edgecolor="white", linewidth=.45))
                 if region == "upstream":
-                    label = "⅓" if weight == 1 / 3 else f"{weight:.0%}"
+                    label = "1/3" if weight == 1 / 3 else f"{weight:.0%}"
                     ax.text(left + width / 2, y, label, ha="center", va="center",
                             color=_annotation_color(mpl.colors.to_rgb(fill)),
                             fontsize=6, weight="bold")
@@ -2066,7 +2069,6 @@ def apply_style() -> None:
     """Apply the compact Open Athena blog style used by the draft."""
     mpl.rcParams.update(
         {
-            "font.family": "sans-serif",
             **matplotlib_typography_rcparams(),
             "axes.edgecolor": TEXT_COLOR,
             "axes.labelcolor": TEXT_COLOR,
@@ -2154,7 +2156,7 @@ def _mixture_note(weights: dict[str, float]) -> str:
     shares = set(weights.values())
     if len(shares) == 1:
         share = shares.pop()
-        return f"{len(weights)} regions · {'⅓' if len(weights) == 3 else f'{share:.0%}'} each"
+        return f"{len(weights)} regions · {'1/3' if len(weights) == 3 else f'{share:.0%}'} each"
     assert set(weights) == {region for region, _, _ in MIXTURE_REGIONS}
     (other,) = {share for region, share in weights.items() if region != "upstream"}
     return f"Upstream {weights['upstream']:.0%} · other regions {other * 100:g}% each"
@@ -2204,7 +2206,7 @@ def _draw_training_histories(fig: Figure, data: pl.DataFrame, box: tuple[float, 
             names.text(.33, middle - .14, "final Marin DNA 1B", va="center", **HISTORIES_NOTE)
             ax.plot([transition] * 2, [top - bar - .08, top + .02], clip_on=False,
                     zorder=4, **TRANSITION_STYLE)
-            ax.text(transition, top - bar - .1, "ncRNA and enhancer-region sequences introduced",
+            ax.text(transition, top - bar - .1, f"Recipe changed at {transition:.0f}B tokens",
                     ha="center", va="top", **HISTORIES_NOTE)
     fig.legend([Patch(facecolor=color) for _, _, color in MIXTURE_REGIONS],
                [name for _, name, _ in MIXTURE_REGIONS], loc="lower left", ncol=5,
@@ -2250,8 +2252,12 @@ def plot_training_histories(zero_shot: pl.DataFrame, ncrna: pl.DataFrame) -> Fig
     trajectory(macro, zero_shot, MACRO_SUBSET)
     macro.yaxis.set_major_locator(MaxNLocator(4, integer=True))
     macro.set(xlabel="Training input tokens (B)", ylabel="Pooled AUPRC (%)")
-    macro.legend(loc="lower right", fontsize=6.9, handlelength=1.5, handletextpad=.4,
-                 labelspacing=.25, borderpad=.2, borderaxespad=.3)
+    # Panel A is the key to the lineages, so this space labels the dashed line.
+    macro.annotate("Staged recipe\nchanged", xy=(transition, .12), xycoords=("data", "axes fraction"),
+                   xytext=(16, 0), textcoords="offset points", ha="left", va="center",
+                   arrowprops=dict(arrowstyle="-|>", mutation_scale=5, shrinkA=1.5, shrinkB=0,
+                                   color=TRANSITION_STYLE["color"], linewidth=.6),
+                   **HISTORIES_NOTE)
 
     # Lower row: three pooled zero-shot classes, then both ncRNA readouts side by side.
     width, height, bottom = .97, .93, .43
@@ -2502,10 +2508,17 @@ def plot_next_base_prediction():
 
 # Command-line interface and publication output
 
+# Every figure is set in Lato and embeds it as TrueType. Matplotlib's default
+# Type 3 embedding is unhinted, and looks rough on screen.
 PAPER_STYLE = {
-    "font.family": "sans-serif",
-    "font.sans-serif": ["DejaVu Sans"],
-    "mathtext.fontset": "dejavusans",
+    "font.family": "Lato",
+    "pdf.fonttype": 42,
+    "mathtext.fontset": "custom",
+    "mathtext.rm": "Lato",
+    "mathtext.it": "Lato:italic",
+    "mathtext.bf": "Lato:bold",
+    # Unused, but its default names a generic family that Matplotlib warns about.
+    "mathtext.cal": "Lato:italic",
     **matplotlib_typography_rcparams(),
     "axes.spines.top": False,
     "axes.spines.right": False,
@@ -2522,13 +2535,7 @@ PAPER_STYLE = {
     },
 }
 
-OVERVIEW_STYLE = {
-    **PAPER_STYLE,
-    "font.family": "Lato",
-    "font.size": 14,
-    "pdf.fonttype": 42,
-    "text.color": TEXT_COLOR,
-}
+OVERVIEW_STYLE = {**PAPER_STYLE, "font.size": 14}
 
 
 def _publish(staging: Path, output_dir: Path, filenames: list[str]) -> None:
@@ -2541,12 +2548,11 @@ def _publish(staging: Path, output_dir: Path, filenames: list[str]) -> None:
 
 
 def render(
-    output_dir: Path, name: str, draw, *, overview=False, reports=(), fixed_size=False, lato=False
+    output_dir: Path, name: str, draw, *, overview=False, reports=(), fixed_size=False
 ) -> None:
     """Render into a temporary directory and publish only after saving succeeds.
 
     ``draw(staging)`` returns a Figure and may write the named reports there.
-    ``lato`` sets a paper-style plot in Lato, embedded as TrueType.
     Every command has its own style context, including repeated CLI invocations.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -2558,11 +2564,13 @@ def render(
             with mpl.rc_context():
                 mpl.rcdefaults()
                 mpl.rcParams.update(OVERVIEW_STYLE if overview else PAPER_STYLE)
-                if overview or lato:
-                    for font in Path("/usr/share/fonts/truetype/lato").glob("*.ttf"):
-                        fontManager.addfont(font)
-                if lato:
-                    mpl.rcParams.update({"font.family": "Lato", "pdf.fonttype": 42})
+                for font in Path("/usr/share/fonts/truetype/lato").glob("*.ttf"):
+                    fontManager.addfont(font)
+                # Matplotlib would otherwise substitute DejaVu Sans with only a warning.
+                try:
+                    fontManager.findfont("Lato", fallback_to_default=False)
+                except ValueError as exc:
+                    raise click.ClickException("The figures need the Lato font") from exc
                 try:
                     figure = draw(staging)
                     options = (
@@ -2683,7 +2691,6 @@ def vep_performance_vs_throughput(output_dir: Path) -> None:
             local_data.load_plot_csv("h100_scoring_rates"),
         ),
         fixed_size=True,
-        lato=True,
     )
 
 
