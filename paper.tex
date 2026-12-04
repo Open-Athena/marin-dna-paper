@@ -2,9 +2,9 @@
 \usepackage{amsmath}
 \journal{gigascience}
 % Publication metadata remains provisional; no submission venue selected.
-\jname{TODO: journal}
+% \jname{TODO: journal}
 \jlogo{}
-\title{Marin DNA: TODO title}
+\title{TODO title}
 \author[1]{TODO: authors}
 \affil[1]{TODO: affiliations}
 \runningauthor{TODO: authors}
@@ -18,10 +18,39 @@
 \begin{frontmatter}
 \maketitle
 \begin{abstract}
-\todo
+\textbf{Background:}
+Genomic language models offer a means of learning functional
+constraints directly from DNA sequences, but the computational
+demands of large models can limit their practical use.
+We investigated whether compact, conventional Transformers
+can achieve competitive variant prediction and how training-data
+composition and model scale shape their predictive capabilities.
+
+\textbf{Results:}
+We developed Marin DNA, a family of genomic language models
+trained on functional sequences from diverse species.
+A one-billion-parameter model achieved comparable zero-shot
+variant prediction to Evo~2 40B and superior performance
+with linear probes, while requiring approximately 2,000-fold
+less training compute and 2,500-fold less inference compute.
+Our training-data experiments highlight the importance of
+balancing functional and evolutionary diversity.
+Model scaling improved the predictive capabilities of
+learned representations even when likelihood-based variant
+prediction deteriorated.
+
+\textbf{Conclusions:}
+Compact, conventional Transformers can make large-scale
+genomic variant prediction substantially more accessible.
+Our findings motivate training strategies that account for
+both functional and evolutionary diversity, and demonstrate
+the importance of evaluating learned representations
+alongside likelihood-based predictions.
+
+
 \end{abstract}
 \begin{keywords}
-TODO
+Genomic language models; Variant effect prediction
 \end{keywords}
 \end{frontmatter}
 
