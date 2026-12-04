@@ -2,9 +2,9 @@
 \usepackage{amsmath}
 \journal{gigascience}
 % Publication metadata remains provisional; no submission venue selected.
-\jname{TODO: journal}
+% \jname{TODO: journal}
 \jlogo{}
-\title{Marin DNA: TODO title}
+\title{TODO title}
 \author[1]{TODO: authors}
 \affil[1]{TODO: affiliations}
 \runningauthor{TODO: authors}
@@ -18,134 +18,153 @@
 \begin{frontmatter}
 \maketitle
 \begin{abstract}
-\todo
+\textbf{Background:}
+Genomic language models offer a means of learning functional
+constraints directly from DNA sequences, but the computational
+demands of large models can limit their practical use.
+We investigated whether compact, conventional Transformers
+can achieve competitive variant prediction and how training-data
+composition and model scale shape their predictive capabilities.
+
+\textbf{Results:}
+We developed Marin DNA, a family of genomic language models
+trained on functional sequences from diverse species.
+On a human Mendelian variant benchmark, a one-billion-parameter model achieved
+comparable zero-shot performance to Evo 2 40B and higher macro-AUPRC with
+linear probes, while requiring approximately 2,000-fold fewer estimated
+training FLOPs and 2,500-fold less GPU time in our variant-scoring
+configurations.
+Our training-data experiments demonstrate the importance of functional-region sampling
+and suggest benefits from combining broad evolutionary coverage with targeted functional enrichment.
+Model scaling improved the predictive capabilities of
+learned representations even when likelihood-based variant
+prediction deteriorated.
+
+\textbf{Conclusions:}
+Compact, conventional Transformers can make large-scale
+genomic variant prediction substantially more accessible.
+Our findings motivate training strategies that account for
+both functional and evolutionary diversity, and demonstrate
+the importance of evaluating learned representations
+alongside likelihood-based predictions.
+
+
 \end{abstract}
 \begin{keywords}
-TODO
+Genomic language models; Variant effect prediction
 \end{keywords}
 \end{frontmatter}
 
 \section{Background}
 
-Genomic language models (gLMs) apply methods developed for natural language
-processing to DNA sequences, aiming to learn patterns of genomic structure and
-function directly from sequence data~\citep{benegas2025review}.
-Many of the strongest genomic sequence models, however, rely on
-whole-genome alignments~\citep{ye2025gpnstar} or functional-genomics
-measurements~\citep{avsec2026alphagenome}, which are only available
-for a handful of model organisms.
-Single-sequence gLMs, which operate on individual DNA
-sequences, offer an alternative that can be applied to evolutionary constraint
-prediction, sequence design, and transfer learning. Although such models are
-still far from replacing alignment-based or experimentally supervised approaches
-in well-studied species, they have particular potential for species that lack
-these resources.
-The growing availability of genome sequences across diverse species
-~\citep{darwin2022sequence,lewin2022earth} provides an opportunity to learn
-biologically useful representations without requiring extensive experimental
-measurements.
+Genome sequences contain signatures of the functional constraints
+that have shaped them over evolutionary time. The growing
+availability of genome sequences across diverse species
+~\citep{darwin2022sequence,lewin2022earth} provides an opportunity
+to learn these constraints at scale. Genomic language models
+(gLMs) apply methods developed for natural language processing
+to DNA sequences, aiming to learn biologically useful information
+directly from sequence data~\citep{benegas2025review}.
+Many of the strongest genomic sequence models rely on whole-genome
+alignments~\citep{ye2025gpnstar} or functional-genomics
+measurements~\citep{avsec2026alphagenome}, resources whose
+availability and coverage vary considerably between species.
+Single-sequence gLMs, which operate on individual DNA sequences,
+offer an alternative for applications including evolutionary
+constraint prediction, sequence design and transfer learning.
+Although these models are still far from replacing alignment-based
+or experimentally supervised approaches in well-studied species,
+they have particular potential for studying the genomes of
+species for which such resources are limited.
 
-Variant effect prediction (VEP) is one of the most important applications of
-gLMs.
-A useful VEP model can help prioritize variants for clinical interpretation
-in rare disease, hereditary cancer, and variants of uncertain
-significance~\citep{brixi2026evo2,ye2025gpnstar,allal2026carbon,%
-lin2025entaogpm}.
-Regulatory-variant prediction can also help connect genetic association signals
-to disease mechanisms, target selection, and causal-variant prioritization in
-GWAS
-fine-mapping~\citep{ye2025gpnstar,avsec2026alphagenome,pampari2024chrombpnet}.
-Decades of clinical genetics curation
-and experimental studies provide a depth of human variant evidence that is not
-generally available for other species. Human VEP therefore provides a
-well-supported test of whether a gLM has learned biologically meaningful
-sequence constraints, although it does not by itself establish transfer to
-other organisms.
-In practical applications,
-VEP may require scoring millions of candidate variants, potentially across
-many individuals or species. Computational efficiency is therefore an important
-consideration alongside predictive accuracy: models must be affordable to run,
-not just accurate on evaluation benchmarks.
+Variant effect prediction (VEP) is both an important application
+of gLMs and a means of assessing whether they have learned
+biologically meaningful sequence constraints. Predicting the
+effects of genetic variants can aid the prioritization of variants
+for clinical interpretation~\citep{brixi2026evo2,ye2025gpnstar,%
+allal2026carbon,lin2025entaogpm} and help connect genetic
+association signals to their underlying biological
+mechanisms~\citep{ye2025gpnstar,avsec2026alphagenome,%
+pampari2024chrombpnet}.
+Decades of clinical genetics curation and experimental studies
+provide a depth of human variant evidence that is not generally
+available for other species. Human VEP therefore provides a
+particularly well-supported means of evaluating genomic language
+models, although performance on human variants does not by itself
+establish transfer to other organisms.
 
-Optimization of gLMs has involved substantial focus on specialized
-architectures~\citep{benegas2025review}, including long-convolution and hybrid
-long-context models~\citep{nguyen2023hyenadna,brixi2026evo2}, U-Net-like
-models~\citep{boshar2026ntv3}, bidirectional
-models~\citep{zhou2024dnabert2,fishman2025genalm,zhai2026plantcad2,%
-yang2025trinitydna},
-and state-space or hybrid
-architectures~\citep{ma2025hybridna,schiff2024caduceus,zhai2026plantcad2}.
-Other directions include reverse-complement
-equivariance~\citep{schiff2024caduceus}, adaptive
-tokenization~\citep{shah2026dnahnet,kim2026dnachunker,qiao2024mxdna},
-hierarchical Transformers~\citep{shao2024megadna}, and emerging hybrid and
-sparse-expert models~\citep{duan2025janusdna,lin2025plantbimoe}. Standard
-causal, autoregressive architectures have also been applied to viral and
-metagenomic modeling~\citep{zvyagin2022genslm,liu2025metagene1}, human-genome
-and promoter-focused prediction~\citep{zhang2023dnagpt,shearer2024loleve},
-and long-context genomic generation and variant
-prediction~\citep{wu2025generator,li2026generatorv2,vishniakov2025gene42,%
-allal2026carbon}.
+The development of genomic language models has involved
+substantial effort towards architectures tailored to the
+properties of genomic sequences, including long-convolution
+models~\citep{nguyen2023hyenadna,brixi2026evo2}, bidirectional
+models~\citep{zhou2024dnabert2,fishman2025genalm,%
+zhai2026plantcad2,yang2025trinitydna}, state-space and hybrid
+architectures~\citep{ma2025hybridna,schiff2024caduceus,%
+boshar2026ntv3,duan2025janusdna,lin2025plantbimoe}, and specialized
+tokenization strategies~\citep{shah2026dnahnet,kim2026dnachunker,%
+qiao2024mxdna}.
+Standard causal, autoregressive architectures have also been
+applied successfully to genomic sequence
+modeling~\citep{zvyagin2022genslm,liu2025metagene1,zhang2023dnagpt,%
+shearer2024loleve,wu2025generator,li2026generatorv2,%
+vishniakov2025gene42,allal2026carbon}.
+However, the computational requirements of large genomic language
+models, such as Evo~2 40B~\citep{brixi2026evo2}, can limit their
+practical use, particularly when millions of variants need to
+be scored across individuals or species. There is therefore
+considerable value in establishing what can be achieved with
+smaller models based on conventional architectures, which can
+benefit from mature, highly optimized software and hardware
+infrastructure.
 
-Beyond model architecture, training-data composition is an important
-determinant of performance. Many early gLMs were trained on the human genome
-alone, with little to no filtering. Subsequent work identified two important
-drivers of model performance: including multiple species, and enriching for
-functional regions rather than sampling uniformly from the majority-neutral
-background of mammalian genomes~\citep{benegas2025review}. Multispecies
-sequence models provide evidence for this emphasis on training-data
-composition~\citep{benegas2023dna,zhai2025plantcaduceus,zhai2026plantcad2,%
-chao2025shorkie}.
-Alignment-based and species-aware modeling, analyses of learned nucleotide
-dependencies, and targeted regulatory pretraining offer complementary
-support~\citep{benegas2025gpnmsa,karollus2024species,%
-tomazdasilva2025nucleotide,brixi2026evo2,patel2026arsenal}.
-These findings suggest that which sequences a model encounters during training
-may be as important as the architecture used to learn from them.
+Beyond model architecture and scale, previous work has
+demonstrated the benefits of multispecies training and
+enrichment for functional genomic sequences
+~\citep{benegas2023dna,benegas2025review,zhai2025plantcaduceus,%
+zhai2026plantcad2,chao2025shorkie,patel2026arsenal}.
+The evolutionary timescales represented in training data
+also matter: comparisons of GPN-Star models using vertebrate,
+mammalian and primate alignments showed that deeper evolutionary
+history is particularly informative for coding variants,
+whereas more recent evolutionary constraints can be more
+informative for regulatory variants~\citep{ye2025gpnstar}.
+Furthermore, benchmarking studies have shown that the relative
+performance of genomic sequence models varies with variant
+class and scoring approach, including whether predictions
+are derived directly from sequence likelihoods or from
+learned representations~\citep{benegas2025traitgym,brixi2026evo2}.
+These findings suggest that developing broadly useful genomic
+language models requires consideration of both the biological
+composition of their training data and how the information
+they acquire is evaluated.
 
-Despite these advances, achieving strong variant-effect prediction across
-diverse genomic regions remains challenging. Evo 2 40B provides a demanding,
-broadly evaluated baseline among single-sequence DNA
-models~\citep{brixi2026evo2}, but represents a substantial computational
-investment, comparable in training scale to major open-weight language-model
-runs~\citep{olmo2card,llama31card}. Crucially, the computational expense of
-large models continues after training. In our inference benchmarks, scoring
-one million variants with Evo 2 40B would require approximately 3,174
-H100-hours at its deployed 8,192-token context. Such costs can
-make routine, large-scale VEP impractical for researchers without substantial
-computational resources. Moreover, performance varies substantially across
-functional regions and model sizes~\citep{benegas2025traitgym}. This raises
-the question of whether useful variant-effect prediction requires increasingly
-large or specialized architectures, or whether simpler models can achieve
-competitive accuracy at a fraction of the computational cost.
+Here, we develop Marin DNA, a family of genomic language models
+built using Marin, an open-source framework for the training
+and development of foundation models~\citep{marin}.
+We use a standard causal, autoregressive Transformer
+architecture, focusing on training-data composition,
+optimization and model scale. We train models on short DNA
+sequences sampled from functional regions across diverse
+species and evaluate their ability to predict variant effects
+both directly from sequence likelihoods and using linear
+probes fitted to their learned representations.
 
-Here, we investigate whether careful data curation and optimization can make
-much smaller, standard architectures competitive with large genomic language
-models, while substantially reducing the cost of practical applications.
-With Marin DNA, we keep the architecture within the standard GPT family and
-focus on data curation and mixtures, training hyperparameters, and model scale.
-By GPT-style, we mean treating DNA as text and training a stock causal,
-autoregressive, decoder-only language model on it. We investigate which
-functional regions to sample, how to balance their representation, and how
-performance changes with model scale, using the shared infrastructure of
-Marin~\citep{marin}. Standard architectures also offer practical advantages:
-they run through familiar training and inference stacks and benefit from
-existing hardware support, reducing dependence on model-specific kernels or
-bespoke architecture code. Our aim is to develop models that combine useful
-predictive performance with the computational efficiency needed for
-large-scale genomic applications.
-
-We evaluate a one-billion-parameter Marin DNA model against Evo 2 40B across
-diverse classes of human genetic variants, alongside experiments
-on training-data composition and model scaling. We find that a standard
-Transformer can achieve competitive variant-effect prediction at substantially
-lower computational cost. We show that the composition and history of
-the training data shape performance across genomic regions, and that scaling can
-improve the information accessible through learned representations even when
-likelihood-based variant scores do not improve. Together, these results
-demonstrate the potential of simpler, more computationally efficient genomic
-language models, and highlight the importance of data composition and
-evaluation methodology in their development.
+We show that a one-billion-parameter Marin DNA model
+achieves competitive human
+variant-effect prediction relative to much larger genomic
+language models, at substantially lower computational cost.
+We find that different training-data mixtures and histories
+produce distinct predictive strengths across functional regions,
+suggesting a potential benefit of combining broad evolutionary
+pretraining with more targeted functional enrichment.
+Furthermore, we show that increasing model size can improve
+the predictive capabilities of learned representations even
+when likelihood-based variant prediction deteriorates.
+Together, these results demonstrate the potential of
+computationally efficient genomic language models based on
+conventional architectures, and highlight the importance of
+both the biological composition of training data and the
+approaches used to evaluate what models learn.
 
 \section{Results}
 % Each item is one paragraph brief. Lead with a finding, then give the minimum
@@ -227,6 +246,9 @@ The variant benchmark was divided by chromosome into development and reserved
 test partitions (Methods). Linear probes were fitted using the development
 partition, and both scoring approaches were evaluated on 9,480 variants in the
 reserved test partition.
+This partitioning withheld variant-effect labels but did not exclude the corresponding genomic
+sequences from pretraining. All eight variant classes had a positive prevalence
+of 10\% by construction.
 We summarize aggregate predictive performance using the
 unweighted mean of the areas under the precision--recall
 curve (AUPRC) across the eight variant classes (macro-AUPRC).
@@ -268,7 +290,7 @@ can achieve competitive zero-shot variant prediction
 and learn representations that support effective supervised
 prediction of variant effects.
 
-Marin DNA achieves this competetive predictive performance at
+Marin DNA achieves this competitive predictive performance at
 substantially lower computational cost. At the measured
 throughput on NVIDIA H100 GPUs, scoring one million variants
 requires an estimated 1.26 GPU-hours for Marin DNA, compared
@@ -320,6 +342,9 @@ performed better on 3$^\prime$ UTR variants (38.6\% versus
 22.7\%). Differences were also apparent in the performance
 of linear probes, with Marin DNA achieving substantially
 higher AUPRC for ncRNA variants (56.2\% versus 23.4\%).
+The ncRNA class accounted for approximately three-quarters
+of the overall macro-AUPRC advantage of Marin DNA over Evo 2
+40B under linear probing.
 These differences in regional performance were even more
 apparent when we considered models that exploit other
 sources of biological information. The alignment-based
