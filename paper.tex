@@ -206,16 +206,11 @@ enhancer-region sequences were obtained by identifying conserved,
 functionally annotated regions in the human genome and projecting
 them into 108 mammalian genomes
 (Methods, Supplementary Figure~\ref{fig:dataset-timetree}).
-Although whole-genome alignments were used in the construction of
-the latter two datasets, the model is trained on individual DNA
-sequences rather than multispecies alignments.
-During pretraining, it learns to predict successive nucleotides
-in 255-base sequences, without variant-effect labels
+Although whole-genome alignments were used in dataset construction,
+Marin DNA operates on individual DNA sequences.
+During pretraining, it learns to predict successive nucleotides in
+255-base sequences without variant-effect labels
 (Figure~\ref{fig:model-overview}B, Methods).
-We first investigated
-the extent to which a 1B-parameter model trained in this way
-could learn biologically useful sequence constraints across
-diverse genomic regions.
 
 To assess what the model had learned, we evaluated its ability
 to distinguish pathogenic Mendelian variants from matched
@@ -228,9 +223,10 @@ model representations using labeled variants
 Linear probing allows us to assess whether the model has
 learned information useful for variant prediction beyond
 that captured by likelihood-based scoring.
-We evaluated
-both approaches on 9,480 variants from a chromosome-disjoint
-test partition reserved from model development (Methods).
+The variant benchmark was divided by chromosome into development and reserved
+test partitions (Methods). Linear probes were fitted using the development
+partition, and both scoring approaches were evaluated on 9,480 variants in the
+reserved test partition.
 We summarize aggregate predictive performance using the
 unweighted mean of the areas under the precision--recall
 curve (AUPRC) across the eight variant classes (macro-AUPRC).
@@ -253,7 +249,6 @@ variants. Dollar amounts are illustrative estimates at AWS on-demand prices.
 Dashes indicate unavailable cost measurements.}
 \label{fig:performance}
 \end{figure}
-
 
 Despite the difference in model size, Marin DNA 1B
 and Evo~2 40B achieved similar zero-shot variant prediction
@@ -336,24 +331,32 @@ measurements, achieved a similar macro-AUPRC to Marin DNA
 and Evo~2 40B (37.8\%), yet achieved the highest AUPRC
 for promoter variants (51.6\%) and the lowest for missense
 variants (11.6\%).
+Thus, similar aggregate predictive performance can
+arise from markedly different patterns of performance
+across functional regions.
 
 \subsection{Functional-region composition shapes variant prediction}
 
-When training genomic language models on functional sequences,
-two important considerations are which functional regions to
-include and how to balance their representation. The amount
-of sequence available for training varies considerably between
-functional regions (Figure~\ref{fig:model-overview}A), but these
-differences need not reflect their relative importance for
-learning biologically useful sequence constraints.
+The composition of the training data for a genomic language
+model determines not only which functional regions are
+represented, but also the evolutionary timescales from which
+the model can learn. These two dimensions of training-data
+diversity need not coincide, since some functional regions
+are more readily identified across distantly related species
+than others. Even among datasets with broad taxonomic
+coverage, the amount of sequence available from each
+functional region varies considerably
+(Figure~\ref{fig:model-overview}A, Supplementary Figure~\ref{fig:dataset-timetree}).
 In a controlled comparison of coding and upstream sequence
-mixtures, sampling the two regions equally achieved higher
-late-training mean promoter and missense AUPRC than sampling
-in proportion to dataset size
-(Supplementary Figure~\ref{fig:two-region-trajectories}).
-We also investigated training mixtures in which the
-representation of functional regions was not determined by
-the amount of sequence available.
+mixtures, sampling the two regions equally achieved a higher
+mean promoter and missense AUPRC than sampling in proportion
+to dataset size (30.3\% versus 27.8\% after approximately 23B
+training tokens; Supplementary
+Figure~\ref{fig:two-region-trajectories}).
+Thus, the relative availability of sequences need not be
+a good guide to their relative representation during training.
+All experiments in this section were evaluated on the
+Mendelian development partition.
 
 \begin{figure*}[t]
 \centering
@@ -389,72 +392,81 @@ and~\ref{fig:mixture-probe} (linear probes).}
 \label{fig:mixtures}
 \end{figure*}
 
-To investigate how the composition of training data shapes
-variant prediction across a broader range of genomic regions,
-we compared three Marin DNA 1B models with different training
-histories (Figure~\ref{fig:mixtures}A). Two models were trained
-from initialization on mixtures of coding, upstream, downstream,
-noncoding RNA (ncRNA) and enhancer-region sequences, either
-with equal sampling weights (Uniform) or with a greater weight
-assigned to upstream sequences (Upstream-weighted). A third
-model was initially trained on an equally weighted mixture of
-coding, upstream and downstream sequences, before switching
-to the uniform five-region mixture after approximately 104B
-training tokens (Staged).
 
-The models trained on all five regions from initialization
-achieved substantially better early zero-shot prediction of
-ncRNA and distal variants, and the performance of the Staged
-model on these classes increased markedly following the
-introduction of the ncRNA and enhancer-region datasets.
-However, the Staged model achieved substantially higher
-predictive performance in several other variant classes,
-including missense, splicing and 3$^\prime$ UTR variants,
-with advantages already apparent before the introduction
-of the additional datasets. Towards the end of training,
-the Staged model achieved the highest zero-shot macro-AUPRC
-(Figure~\ref{fig:mixtures}B--F; Supplementary
+The distinction between functional and evolutionary diversity
+becomes particularly important when constructing training
+mixtures from all five datasets. Whereas the coding, upstream
+and downstream datasets span 499 animal genomes, the ncRNA
+and enhancer-region datasets are restricted to 108 mammalian
+genomes (Figure~\ref{fig:model-overview}A, Supplementary Figure~\ref{fig:dataset-timetree}).
+At a fixed training-token budget, including these additional
+functional regions therefore reduces exposure to the datasets
+spanning deeper evolutionary timescales.
+We compared three Marin DNA 1B models that differed in how
+training was distributed across these datasets
+(Figure~\ref{fig:mixtures}A).
+Two models were trained from initialization on all five
+datasets, either with equal sampling weights (Uniform)
+or with a greater weight assigned to upstream sequences
+(Upstream-weighted).
+A third model concentrated its early training on the three
+datasets with broader taxonomic coverage, sampling them
+equally, before switching to the uniform five-region
+mixture after approximately 104B training tokens (Staged).
+The Staged training lineage was used for the final Marin DNA
+1B model evaluated in Figure~\ref{fig:performance}.
+
+
+The Staged model achieved the highest zero-shot macro-AUPRC
+towards the end of training, whereas Uniform and
+Upstream-weighted exhibited broadly similar performance
+trajectories (Figure~\ref{fig:mixtures}B).
+Staged achieved substantially better prediction of several
+variant classes, including missense, splicing and
+3$^\prime$ UTR variants, with advantages already apparent
+during training on the taxonomically broader three-region
+mixture (Figure~\ref{fig:mixtures}C,D; Supplementary
 Figure~\ref{fig:mixture-zero-shot}).
-This training lineage was used for the final Marin DNA 1B
-model evaluated in Figure~\ref{fig:performance}. These results
-illustrate how differences in training-data composition and
-cumulative exposure to functional regions can shape the
-relative strengths of genomic language models. The three
-training histories also differed in their optimization
-schedules and data ordering, and these experiments therefore
-motivate further investigation of training-data scheduling
-rather than establishing an optimal schedule.
+Conversely, Staged initially performed poorly on distal and
+ncRNA variants, but prediction of both classes improved
+markedly following the introduction of the additional
+mammalian datasets (Figure~\ref{fig:mixtures}E,F).
+These observations suggest that training on sequences
+spanning deep evolutionary timescales may provide a useful
+foundation for subsequent enrichment with more taxonomically
+restricted functional sequences. However, the training
+histories differed not only in their evolutionary coverage
+but also in their cumulative exposure to each functional
+region, optimization schedules and data ordering. Further
+experiments are therefore needed to distinguish the
+contributions of these factors.
 
-Interestingly, the effects of changing the training mixture
-on likelihood-based variant prediction were not always
-mirrored by changes in the predictive performance of linear
-probes fitted to the learned representations
-(Supplementary Figure~\ref{fig:mixture-probe}).
-Following the introduction of the additional datasets into
-the Staged model, zero-shot ncRNA variant prediction rapidly
-approached the performance of the models trained on all five
-regions from initialization. Linear-probe performance improved
-more gradually and remained below that of the other two
-models (Figure~\ref{fig:mixtures}F,G). Thus, changes in
-likelihood-based variant prediction need not fully reflect
-changes in the information accessible through learned
-representations.
-
+The effects of training-data composition were not always
+apparent from zero-shot variant prediction alone.
+During the initial three-region training phase of the
+Staged model, zero-shot ncRNA variant prediction remained
+consistently poor, whereas linear-probe performance was
+initially considerably higher but declined as training
+progressed (Figure~\ref{fig:mixtures}F,G).
+Following the introduction of the ncRNA and enhancer-region
+datasets, both measures of predictive performance improved
+substantially, although zero-shot performance came closer
+to that of the models trained on all five regions from
+initialization. These results suggest that changes in the
+information accessible through learned representations
+during pretraining need not be apparent from
+likelihood-based variant prediction.
 
 \subsection{Scaling improves representations beyond what likelihood scores
 reveal}
 
-Increasing model scale generally improves language-modeling
-performance. However, the preceding experiments suggest that
-likelihood-based variant prediction and the information
-accessible through learned representations can respond
-differently to changes in pretraining. We therefore
-investigated whether improvements in sequence prediction
-with increasing model size were accompanied by improvements
-in variant prediction, comparing zero-shot likelihood-based
-scoring and linear probes fitted to learned representations
-on the same variants.
-
+Increasing model size generally improves language-modeling
+performance, but better sequence prediction need not translate
+into better variant-effect prediction. As the preceding
+experiments illustrate, this relationship may depend on how
+variant effects are scored. We examined how sequence prediction,
+zero-shot variant prediction and linear-probe performance
+change with increasing model size.
 
 \begin{figure}
 \centering
@@ -473,72 +485,62 @@ representing $\pm$ one bootstrap standard error.}
 \label{fig:missense-scaling}
 \end{figure}
 
+
 We trained eight Marin DNA models ranging from 46M to 4B
-parameters, each using the same dataset-proportional mixture
-of coding, upstream and downstream sequences and approximately
-85B input tokens. We calibrated optimizer hyperparameters
-on a 25M-parameter reference model and transferred them to
-larger models using fixed rules accounting for batch size
-and training duration (Methods
-Sections~\nameref{methods:transfer}
-and~\nameref{methods:scaling}).
-Both training and sequence monitoring losses generally decreased with
-increasing model size throughout training
-(Supplementary Figure~\ref{fig:scaling}).
-Across the
-eight model sizes, terminal sequence monitoring loss was well described by a
+parameters, using the same dataset-proportional mixture of
+coding, upstream and downstream sequences and approximately
+85B input tokens per model. Optimizer hyperparameters were
+calibrated on a 25M-parameter reference model and transferred
+to larger models (Methods).
+Both training loss and loss on a fixed collection of
+conservation-weighted human sequences generally decreased
+with increasing model size throughout training
+(Supplementary Figure~S9).
+Terminal sequence monitoring loss was well described by a
 power-law relationship with parameter count
-(Figure~\ref{fig:missense-scaling}A).
-Although the genomic
-loci used to monitor sequence loss were not excluded from pretraining, these
-results establish that the common training recipe produced progressively better
-sequence prediction on the monitored sequences as model size increased.
+(Figure~\ref{fig:missense-scaling}A; $R^2=0.999$).
+The genomic loci used to monitor sequence loss were not
+excluded from pretraining (Methods).
+Variant prediction experiments were conducted on the
+development partitions of the respective benchmarks.
 
 Despite the consistent improvement in sequence modeling,
 zero-shot prediction of Mendelian missense variants initially
 improved with increasing model size but deteriorated beyond
 an intermediate size (Figure~\ref{fig:missense-scaling}B).
-In contrast, linear probes fitted to the frozen representations
-of the same models achieved progressively higher predictive
-performance. Thus, although the larger models became less
-effective at distinguishing pathogenic variants from
-population controls using likelihood ratios, their learned
-representations supported increasingly accurate prediction
-of variant effects. A similar divergence between zero-shot
-and linear-probe performance was observed across the
-available Evo 2 model sizes, suggesting that this phenomenon
-is not specific to Marin DNA. These results demonstrate
-that a deterioration in likelihood-based variant prediction
-with increasing model size need not indicate a deterioration
-in the information accessible through learned representations.
+Between approximately 128M and 4B parameters, zero-shot
+AUPRC decreased from around 49\% to 39\%, whereas linear-probe
+AUPRC increased from around 48\% to 59\%.
+A similar divergence between zero-shot and linear-probe
+performance was observed across the available Evo~2 model
+sizes (Figure~\ref{fig:missense-scaling}B), suggesting that
+this phenomenon is not specific to Marin DNA.
+Thus, increasing model size can improve the information
+accessible through learned representations even when
+likelihood-based variant prediction deteriorates.
 
-To investigate whether this divergence extended to other
-variant prediction tasks, we evaluated missense variants
-from saturation genome editing (SGE) datasets~\cite{sgebenchcard}
-which provide experimental measurements of variant effects
-rather than classifications based on clinical and population
-evidence (Methods).
-In contrast to Mendelian missense prediction, both zero-shot
-and linear-probe performance on SGE missense variants
-generally improved with increasing model size, although
-the gains in zero-shot performance became less pronounced
-for larger models (Figure~\ref{fig:missense-scaling}C).
-The relationship between model scale and predictive
-performance also varied across other variant classes
+The relationship between model size and variant prediction
+was not the same for all prediction tasks. For missense
+variants whose effects were measured experimentally using
+saturation genome editing (SGE), both zero-shot and
+linear-probe performance generally improved with increasing
+model size, although the gains in zero-shot performance
+became less pronounced for larger models
+(Figure~\ref{fig:missense-scaling}C).
+The scaling behavior of the two readouts also varied across
+other variant classes
 (Supplementary Figure~\ref{fig:downstream}).
-Across the variant classes examined, improvements in regional
-sequence monitoring loss were consistently associated with
-improvements in linear-probe performance, whereas the
-relationship with zero-shot performance was more variable
+Across all variant classes examined in the regional loss
+analysis, lower sequence monitoring loss was associated
+with better linear-probe performance, whereas its relationship
+with zero-shot performance was more variable
 (Supplementary Figure~\ref{fig:loss-vep}).
-Together, these results suggest that the benefits of scaling
-genomic language models depend on both the prediction task
-and the scoring procedure. Although the 1B-parameter Marin
-DNA model provides a practical balance between predictive
-performance and computational cost, further increases in
-model scale may yield improvements that are not apparent
-from likelihood-based variant prediction alone.
-
+Together, these results suggest that improvements in genomic
+language modeling are more consistently reflected in
+representation-based variant prediction than in
+likelihood-based variant prediction. Evaluating models
+solely through zero-shot scoring may therefore underestimate
+the benefits of increasing model scale.
 
 \section{Discussion}
 \begin{itemize}
