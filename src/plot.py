@@ -235,11 +235,17 @@ def center_axes_block(fig, axes, reference_axes) -> None:
 
 # Colour roles
 #
-# General categories use Matplotlib's default tab10 colours. Functional regions
-# use lighter tab20c shades, so that they read as a separate family. Each set was
-# chosen for separation under simulated protanopia and deuteranopia: tab10 in
-# its default order is not safe (orange/green and blue/purple collapse), so
-# green is never used and no role relies on the blue/purple pair.
+# Each hue family has one meaning in every figure:
+#
+# - blue and orange: the scoring method (zero-shot and linear probe);
+# - purples and greens: the data source of a functional region
+#   (annotation-derived and alignment-projected), in tab20c shades;
+# - brown, pink and olive: the training recipe (LINEAGES);
+# - greys: ordinal or neutral scales, such as model size.
+#
+# The scoring and recipe colours are Matplotlib's tab10. tab10 in its default
+# order is not safe under simulated protanopia and deuteranopia, so the
+# colours that share a figure were chosen to stay apart there.
 
 TEXT_COLOR = "#1f1e1b"
 
@@ -247,7 +253,7 @@ NEUTRAL = "0.45"
 
 NEUTRAL_FILL = "0.8"
 
-# Blue and orange mean the scoring method in every figure that shows both.
+# Blue and orange mean the scoring method, and nothing else.
 SCORING_PROTOCOL_COLORS = {
     "llr": "tab:blue",
     "probe": "tab:orange",
@@ -1509,9 +1515,6 @@ def plot_missense(report_path: Path) -> Figure:
 
 # Throughput
 
-COMPARATOR_TINT = 0.5
-
-
 TEST_MODEL_FAMILY = {
     "Marin DNA 1B": "marin_dna",
     "Evo 2 40B": "evo2",
@@ -1587,7 +1590,7 @@ def plot_throughput(summary, rates, *, usd_per_h100_hour=AWS_USD_PER_H100_HOUR) 
         value, error = 100 * row.value, 100 * row.se
         marin = TEST_MODEL_FAMILY[model] == "marin_dna"
         ax.barh(y, value, height=bar_height,
-                color=tint(SCORING_PROTOCOL_COLORS[protocol], 1.0 if marin else COMPARATOR_TINT),
+                color=SCORING_PROTOCOL_COLORS[protocol],
                 xerr=error, error_kw={"ecolor": TEXT_COLOR, "elinewidth": .7,
                                       "capsize": 1.5, "capthick": .7})
         ax.text(value + error + 1.5, y, f"{value:.1f}", ha="left", va="center_baseline",
@@ -1678,9 +1681,9 @@ SHORT_NAMES = {
 }
 
 LINEAGES: tuple[tuple[str, str, str, str], ...] = (
-    ("exp135-zoonomia-m5.1", "Staged", "tab:blue", "o"),
-    ("exp135-zoonomia-m1.3", "Uniform", "tab:orange", "s"),
-    ("exp135-zoonomia-m3.3", "Upstream-weighted", "tab:cyan", "^"),
+    ("exp135-zoonomia-m5.1", "Staged", "tab:brown", "o"),
+    ("exp135-zoonomia-m1.3", "Uniform", "tab:pink", "s"),
+    ("exp135-zoonomia-m3.3", "Upstream-weighted", "tab:olive", "^"),
 )
 
 PANELS: tuple[tuple[str, str], ...] = (
