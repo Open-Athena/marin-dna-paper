@@ -2253,8 +2253,12 @@ def plot_training_histories(zero_shot: pl.DataFrame, ncrna: pl.DataFrame) -> Fig
     trajectory(macro, zero_shot, MACRO_SUBSET)
     macro.yaxis.set_major_locator(MaxNLocator(4, integer=True))
     macro.set(xlabel="Training input tokens (B)", ylabel="Pooled AUPRC (%)")
-    macro.legend(loc="lower right", fontsize=6.9, handlelength=1.5, handletextpad=.4,
-                 labelspacing=.25, borderpad=.2, borderaxespad=.3)
+    # Panel A is the key to the lineages, so this space labels the dashed line.
+    macro.annotate("Staged recipe\nchanged", xy=(transition, .12), xycoords=("data", "axes fraction"),
+                   xytext=(16, 0), textcoords="offset points", ha="left", va="center",
+                   arrowprops=dict(arrowstyle="-|>", mutation_scale=5, shrinkA=1.5, shrinkB=0,
+                                   color=TRANSITION_STYLE["color"], linewidth=.6),
+                   **HISTORIES_NOTE)
 
     # Lower row: three pooled zero-shot classes, then both ncRNA readouts side by side.
     width, height, bottom = .97, .93, .43
