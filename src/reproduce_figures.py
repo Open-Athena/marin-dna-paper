@@ -18,18 +18,19 @@ SOURCES = PAPER / "data/figure_reproduction"
 FIGURES = {
     "1": ["multispecies_training_sequences", "next_base_prediction", "variant_scoring_workflow"],
     "2": ["vep_performance_vs_throughput"],
-    "3": ["upstream_coding_mixture_balance"],
+    "3": ["mixture_training_histories"],
     "4": ["missense_readout_scaling"],
     "5": ["training_dataset_provenance"],
     "6": ["hyperparameter_transfer"],
     "S1": ["dataset_timetree"],
     "S2": ["mendelian_comparison"],
     "S3": ["two_region_trajectories"],
-    "S4": ["mixture_probe_trajectories"],
-    "S5": ["vep_by_model_size"],
-    "S6": ["vep_by_sequence_likelihood"],
-    "S7": ["regional_hyperparameter_transfer"],
-    "S8": ["sequence_loss_scaling"],
+    "S4": ["mixture_zero_shot_trajectories"],
+    "S5": ["mixture_probe_trajectories"],
+    "S6": ["vep_by_model_size"],
+    "S7": ["vep_by_sequence_likelihood"],
+    "S8": ["regional_hyperparameter_transfer"],
+    "S9": ["sequence_loss_scaling"],
 }
 
 
@@ -134,7 +135,7 @@ def reproduce(figures, output, refit=False):
     tables, artwork = output / "plot_data", output / "figures"
     tables.mkdir()
     artwork.mkdir()
-    if figures.intersection({"4", "6", "S5", "S6", "S7", "S8"}):
+    if figures.intersection({"4", "6", "S6", "S7", "S8", "S9"}):
         restore_sweeps(output / "sweeps")
     if refit:
         refit_probes(figures, output / "refitted")
@@ -169,7 +170,7 @@ def main():
     p.add_argument("action", choices=["fetch", "build"])
     p.add_argument("figures", nargs="+", choices=[*FIGURES, "all"])
     p.add_argument("--refit-probes", action="store_true",
-                   help="Use the original nested chromosome CV on embeddings for S4")
+                   help="Use the original nested chromosome CV on embeddings for S5")
     p.add_argument("--output", type=Path, help="Empty output directory for build")
     args = p.parse_args()
     figures = set(args.figures)
@@ -178,8 +179,8 @@ def main():
         figures.update(FIGURES)
     local_data.FETCH = args.action == "fetch"
     os.environ.pop("FIGURE_FETCH", None)
-    if args.refit_probes and "S4" not in figures:
-        p.error("--refit-probes requires S4")
+    if args.refit_probes and "S5" not in figures:
+        p.error("--refit-probes requires S5")
     verify_inputs(figures, args.refit_probes)
     if args.action == "fetch":
         if figures.intersection({"2", "S2"}):

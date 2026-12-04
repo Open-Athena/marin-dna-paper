@@ -1831,9 +1831,8 @@ WORLD_CONFIG = {
     ),
 }
 
-# Physical column geometry (inches), identical in a SubFigure and a standalone PDF.
+# Physical geometry (inches). The supplementary histories fill one column.
 MIXTURE_WIDTH = 3.28
-ENDPOINT_HEIGHT = 1.65
 HISTORY_HEIGHT = 4.78
 MACRO_FILL = "#f1f1ef"
 TRANSITION_STYLE = dict(color="#62666b", linestyle=(0, (3, 2)), linewidth=.7)
@@ -1904,7 +1903,7 @@ def _mixture_schematic(canvas):
                   handletextpad=.28, columnspacing=.55, borderpad=0)
 
 
-def _mixture_canvas(include_endpoints=False):
+def _mixture_canvas(width=MIXTURE_WIDTH, height=HISTORY_HEIGHT):
     apply_style()
     mpl.rcParams.update({
         "font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.5,
@@ -1912,8 +1911,24 @@ def _mixture_canvas(include_endpoints=False):
         "legend.fontsize": 7.2, "lines.linewidth": .8,
         "lines.markersize": 2.5, "axes.linewidth": .6,
     })
-    height = HISTORY_HEIGHT + (ENDPOINT_HEIGHT if include_endpoints else 0)
-    return plt.figure(figsize=(MIXTURE_WIDTH, height))
+    return plt.figure(figsize=(width, height))
+
+
+def _lineage_token_axis(data: pl.DataFrame) -> tuple[float, float]:
+    """Shared horizontal limit and Staged transition (billions of input tokens)."""
+    first = data["tokens"].min() / 1e9
+    last = data["tokens"].max() / 1e9
+    return last + .05 * (last - first), data["transition_tokens"].unique().item() / 1e9
+
+
+def _plot_lineage_curves(ax: Axes, data: pl.DataFrame, subset: str, **style) -> None:
+    """Observed checkpoints joined without smoothing, with one SE on either side."""
+    for leaf, name, color, marker in LINEAGES:
+        curve = data.filter((pl.col("lineage") == leaf) & (pl.col("subset") == subset)).sort("tokens")
+        assert curve.height > 0, (leaf, subset)
+        ax.errorbar(curve["tokens"].to_numpy() / 1e9, curve["value"].to_numpy() * 100,
+                    yerr=curve["se"].to_numpy() * 100, color=color, marker=marker,
+                    ecolor=color, capsize=0, zorder=3, label=name, **style)
 
 
 def _draw_five_region_history(canvas, data, kind, *, panel_letter=""):
@@ -1930,22 +1945,15 @@ def _draw_five_region_history(canvas, data, kind, *, panel_letter=""):
 
     grid = canvas.add_gridspec(3, 3, left=.18, right=.95, bottom=.39 / HISTORY_HEIGHT,
                                top=3.45 / HISTORY_HEIGHT, wspace=.47, hspace=.45)
-    # Keep the original Figure 3B horizontal margin and ticks, including zero.
-    first = data["tokens"].min() / 1e9
-    last = data["tokens"].max() / 1e9
-    xmax = last + .05 * (last - first)
+    # Every lineage figure uses this horizontal margin and these ticks, including zero.
+    xmax, _ = _lineage_token_axis(data)
     axes = []
     for index, (subset, title) in enumerate(((MACRO_SUBSET, "Macro-average"), *PANELS)):
         ax = canvas.add_subplot(grid[index // 3, index % 3])
         axes.append(ax)
         if subset == MACRO_SUBSET:
             _highlight_macro(ax)
-        for leaf, _, color, marker in LINEAGES:
-            curve = data.filter((pl.col("lineage") == leaf) & (pl.col("subset") == subset)).sort("tokens")
-            assert curve.height > 0, (leaf, subset)
-            ax.errorbar(curve["tokens"].to_numpy() / 1e9, curve["value"].to_numpy() * 100,
-                        yerr=curve["se"].to_numpy() * 100, color=color, marker=marker,
-                        ecolor=color, capsize=0, zorder=3)
+        _plot_lineage_curves(ax, data, subset)
         ax.axvline(transition, zorder=1, **TRANSITION_STYLE)
         ax.set_title(title.replace("'", "′"), pad=4)
         ax.set(xlim=(0, xmax), xticks=[0, 80, 160])
@@ -2243,36 +2251,162 @@ def plot_two_region_trajectories(data: pl.DataFrame) -> Figure:
     return fig
 
 
-def plot_mixture_figure(endpoint: pl.DataFrame, trajectories: pl.DataFrame) -> Figure:
-    """Matched two-region endpoints above the five-region training histories."""
-    fig = _mixture_canvas(include_endpoints=True)
-    upper, lower = fig.subfigures(2, 1, height_ratios=[ENDPOINT_HEIGHT, HISTORY_HEIGHT], hspace=0)
-    # Preserve the original 3A axes, legend and heading at their physical sizes.
-    grid = upper.add_gridspec(1, 3, left=.18, right=.95, wspace=.47,
-                              top=1 - .78 / ENDPOINT_HEIGHT, bottom=1 - 1.46359133 / ENDPOINT_HEIGHT)
-    axes_a = [upper.add_subplot(grid[0, i]) for i in range(3)]
-    for ax, (subset, title) in zip(axes_a, TWO_REGION_PANELS, strict=True):
-        for x, (arm, _, color) in enumerate(TWO_REGION_CONDITIONS):
-            row = endpoint.filter(
-                (pl.col("arm") == arm) & (pl.col("subset") == subset)
-            )
-            value, se = row["value"].item(), row["se"].item()
-            ax.bar(x, value * 100, width=.75, color=color,
-                   edgecolor=TEXT_COLOR, linewidth=.5,
-                   yerr=se * 100, error_kw={"ecolor": TEXT_COLOR,
-                                          "elinewidth": .8, "capsize": 0})
-        ax.set_title(title, pad=4)
-        ax.set_xlim(-.5, 3.5)
-        ax.set_xticks([])
-        ax.set_ylim(0, 55)
-        ax.set_yticks([0, 25, 50])
-    axes_a[0].set_ylabel("AUPRC (%)")
-    upper.text(.02, 1 - .15 / ENDPOINT_HEIGHT, "A  Balanced upstream/CDS sampling", fontsize=8, weight="bold")
-    upper.legend([Patch(facecolor=color, edgecolor=TEXT_COLOR, linewidth=.5)
-                for _, _, color in TWO_REGION_CONDITIONS],
-               [label for _, label, _ in TWO_REGION_CONDITIONS], loc="upper center", bbox_to_anchor=(.53, 1 - .228 / ENDPOINT_HEIGHT), ncol=2,
-               frameon=False, columnspacing=.7, handletextpad=.3, handlelength=.8)
-    _draw_five_region_history(lower, trajectories, "llr", panel_letter="B  ")
+NCRNA_SUBSET = "non_coding_transcript_exon_variant"
+# Text width of the two-column page, so that fonts print at their nominal size.
+HISTORIES_WIDTH = 6.78
+HISTORIES_HEIGHT = 4.3
+HISTORIES_NOTE = dict(fontsize=6.5, color="#4f4f4f")
+
+
+def _lineage_phases(leaf: str, transition: float, end: float) -> list[tuple[float, float, dict]]:
+    """Sampling weights over cumulative tokens, merging stages with one mixture."""
+    chain = []
+    mix: str | None = leaf
+    while mix is not None:
+        chain.append(local_data.BY_MIX[mix].weights)
+        mix = local_data.BY_MIX[mix].parent
+    final, *ancestors = chain
+    if all(weights == final for weights in ancestors):
+        return [(0, end, final)]
+    # Only Staged changes mixture, once, at the exported transition coordinate.
+    assert leaf == LINEAGES[0][0] and all(weights == ancestors[0] for weights in ancestors)
+    return [(0, transition, ancestors[0]), (transition, end, final)]
+
+
+def _mixture_note(weights: dict[str, float]) -> str:
+    shares = set(weights.values())
+    if len(shares) == 1:
+        share = shares.pop()
+        return f"{len(weights)} regions · {'⅓' if len(weights) == 3 else f'{share:.0%}'} each"
+    assert set(weights) == {region for region, _, _ in MIXTURE_REGIONS}
+    (other,) = {share for region, share in weights.items() if region != "upstream"}
+    return f"Upstream {weights['upstream']:.0%} · other regions {other * 100:g}% each"
+
+
+def _draw_training_histories(fig: Figure, data: pl.DataFrame, box: tuple[float, ...]) -> None:
+    """Panel A: the sampled mixture of each lineage on the shared token axis.
+
+    Bands divide each bar in proportion to the sampling weights. The horizontal
+    extent is the cumulative exposure at the lineage's last plotted checkpoint.
+    """
+    left, bottom, width, height = box
+    xmax, transition = _lineage_token_axis(data)
+    label_width = 1.42
+    # Vertical data units are inches, so bars keep their size if the panel moves.
+    ax = fig.add_axes([(left + label_width) / HISTORIES_WIDTH, bottom / HISTORIES_HEIGHT,
+                       (width - label_width) / HISTORIES_WIDTH, height / HISTORIES_HEIGHT],
+                      xlim=(0, xmax), ylim=(0, height))
+    names = fig.add_axes([left / HISTORIES_WIDTH, bottom / HISTORIES_HEIGHT,
+                          label_width / HISTORIES_WIDTH, height / HISTORIES_HEIGHT],
+                         xlim=(0, label_width), ylim=(0, height))
+    names.set_axis_off()
+    ax.spines["left"].set_visible(False)
+    ax.set(yticks=[], xticks=range(0, 161, 40), xlabel="Training input tokens (B)")
+    bar = .3
+    # Each bar has its mixture above it. Staged also has the transition label below.
+    for (leaf, name, color, marker), top in zip(LINEAGES, (height - .13, height - .83, height - 1.31),
+                                                strict=True):
+        end = data.filter(pl.col("lineage") == leaf)["tokens"].max() / 1e9
+        middle = top - bar / 2
+        names.plot([.04, .15, .26], [middle] * 3, color=color, linewidth=.9,
+                   marker=marker, markersize=3, markevery=[1])
+        names.text(.33, middle, name, va="center", fontsize=7.5)
+        phases = _lineage_phases(leaf, transition, end)
+        for start, stop, weights in phases:
+            level = top
+            for region, _, fill in MIXTURE_REGIONS:
+                share = weights.get(region, 0) * bar
+                if share:
+                    ax.add_patch(Rectangle((start, level - share), stop - start, share,
+                                           facecolor=fill, edgecolor="white", linewidth=.45))
+                level -= share
+            ax.text((start + stop) / 2 if len(phases) > 1 else start, top + .035,
+                    _mixture_note(weights), va="bottom",
+                    ha="center" if len(phases) > 1 else "left", **HISTORIES_NOTE)
+        if len(phases) > 1:
+            names.text(.33, middle - .14, "final Marin DNA 1B", va="center", **HISTORIES_NOTE)
+            ax.plot([transition] * 2, [top - bar - .08, top + .02], clip_on=False,
+                    zorder=4, **TRANSITION_STYLE)
+            ax.text(transition, top - bar - .1, "ncRNA and enhancer-region sequences introduced",
+                    ha="center", va="top", **HISTORIES_NOTE)
+    fig.legend([Patch(facecolor=color) for _, _, color in MIXTURE_REGIONS],
+               [name for _, name, _ in MIXTURE_REGIONS], loc="lower left", ncol=5,
+               bbox_to_anchor=((left + .02) / HISTORIES_WIDTH, (bottom + height + .13) / HISTORIES_HEIGHT),
+               frameon=False, fontsize=6.9, handlelength=.85, handleheight=.7,
+               handletextpad=.3, columnspacing=.75, borderpad=0, borderaxespad=0)
+
+
+def plot_training_histories(zero_shot: pl.DataFrame, ncrna: pl.DataFrame) -> Figure:
+    """Mixture timelines, pooled zero-shot trajectories and both ncRNA readouts."""
+    for data, score_types in ((zero_shot, {WORLD_CONFIG["llr"][1]}),
+                              (ncrna, {WORLD_CONFIG["llr"][1], WORLD_CONFIG["probe"][1]})):
+        assert set(data["score_type"]) == score_types and set(data["split"]) == {"train"}
+    assert set(ncrna["subset"]) == {NCRNA_SUBSET} and ncrna["n"].n_unique() == 1
+    checkpoints = ["lineage", "model_id", "tokens", "transition_tokens"]
+    assert (ncrna.select(checkpoints).unique().sort(checkpoints)
+            .equals(zero_shot.select(checkpoints).unique().sort(checkpoints)))
+    fig = _mixture_canvas(HISTORIES_WIDTH, HISTORIES_HEIGHT)
+    mpl.rcParams.update({"lines.linewidth": .9, "lines.markersize": 3})
+    xmax, transition = _lineage_token_axis(zero_shot)
+
+    def axes(left, bottom, width, height):
+        return fig.add_axes([left / HISTORIES_WIDTH, bottom / HISTORIES_HEIGHT,
+                             width / HISTORIES_WIDTH, height / HISTORIES_HEIGHT])
+
+    def heading(x, y, label, **kwargs):
+        fig.text(x / HISTORIES_WIDTH, y / HISTORIES_HEIGHT, label, fontsize=8, weight="bold",
+                 va="baseline", **kwargs)
+
+    def trajectory(ax, data, subset):
+        _plot_lineage_curves(ax, data, subset)
+        ax.axvline(transition, zorder=1, **TRANSITION_STYLE)
+        ax.set(xlim=(0, xmax), xticks=[0, 80, 160])
+        ax.yaxis.set_major_formatter(StrMethodFormatter("{x:.0f}"))
+
+    top = HISTORIES_HEIGHT - .13
+    heading(.04, top, "A  Training-data composition")
+    _draw_training_histories(fig, zero_shot, (.04, 2.17, 3.9, 1.68))
+
+    heading(4.07, top, "B  Zero-shot macro-average")
+    macro = axes(4.52, 2.17, 2.18, 1.82)
+    _highlight_macro(macro)
+    trajectory(macro, zero_shot, MACRO_SUBSET)
+    macro.yaxis.set_major_locator(MaxNLocator(4, integer=True))
+    macro.set(xlabel="Training input tokens (B)", ylabel="Pooled AUPRC (%)")
+    macro.legend(loc="lower right", fontsize=6.9, handlelength=1.5, handletextpad=.4,
+                 labelspacing=.25, borderpad=.2, borderaxespad=.3)
+
+    # Lower row: three pooled zero-shot classes, then both ncRNA readouts side by side.
+    width, height, bottom = .97, .93, .43
+    lefts = [.45, 1.81, 3.17, 4.66, 5.73]
+    labels = dict(PANELS)
+    lower = []
+    for letter, left, subset in zip("CDE", lefts, ("missense_variant", "3_prime_UTR_variant", "distal")):
+        ax = axes(left, bottom, width, height)
+        trajectory(ax, zero_shot, subset)
+        ax.yaxis.set_major_locator(MaxNLocator(3, integer=True))
+        ax.set_title(f"{letter}  {labels[subset]}".replace("'", "′"), loc="left", weight="bold", pad=4)
+        lower.append(ax)
+    for letter, left, kind, title in zip("FG", lefts[3:], ("llr", "probe"), ("Zero-shot", "Linear probe")):
+        ax = axes(left, bottom, width, height)
+        trajectory(ax, ncrna.filter(pl.col("score_type") == WORLD_CONFIG[kind][1]), NCRNA_SUBSET)
+        # One scale for both readouts of the same variants.
+        ax.set(ylim=(0, 75), yticks=[0, 25, 50, 75])
+        ax.set_title(f"{letter}  {title}", loc="left", weight="bold", pad=4)
+        lower.append(ax)
+    lower[4].tick_params(labelleft=False)
+    lower[0].set_ylabel("AUPRC (%)")
+    lower[3].set_ylabel("AUPRC (%)")
+    for first, last, label in ((0, 2, "Zero-shot · pooled AUPRC"),
+                               (3, 4, "ncRNA · chromosome-weighted AUPRC")):
+        start, stop = lefts[first] - .33, lefts[last] + width
+        rule = bottom + height + .27
+        fig.add_artist(Line2D([start / HISTORIES_WIDTH, stop / HISTORIES_WIDTH],
+                              [rule / HISTORIES_HEIGHT] * 2, color="#c5c5c2", linewidth=.6))
+        fig.text(start / HISTORIES_WIDTH, (rule + .05) / HISTORIES_HEIGHT, label,
+                 va="bottom", fontsize=7.2, color="#4f4f4f")
+        fig.text((lefts[first] + lefts[last] + width) / 2 / HISTORIES_WIDTH, .04 / HISTORIES_HEIGHT,
+                 "Training input tokens (B)", ha="center", va="bottom")
     return fig
 
 
@@ -2687,14 +2821,14 @@ def two_region_trajectories(output_dir: Path) -> None:
            fixed_size=True)
 
 
-@cli.command("upstream_coding_mixture_balance")
+@cli.command("mixture_training_histories")
 @click.pass_obj
-def upstream_coding_mixture_balance(output_dir: Path) -> None:
-    """Controlled two-region endpoints and five-region histories from bundled CSVs."""
+def mixture_training_histories(output_dir: Path) -> None:
+    """Five-region mixture timelines and selected trajectories from bundled CSVs."""
     render(
         output_dir,
-        "upstream_coding_mixture_balance",
-        lambda _: plot_mixture_figure(*local_data.load_upstream_coding_mixture_balance()),
+        "mixture_training_histories",
+        lambda _: plot_training_histories(*local_data.load_mixture_training_histories()),
         fixed_size=True,
     )
 

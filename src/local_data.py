@@ -139,7 +139,7 @@ def load_plot_polars(name: str) -> pl.DataFrame:
 
 
 def load_two_region_trajectories() -> pl.DataFrame:
-    """Verified development summary shared by Figure 3A and Supplementary Figure S3."""
+    """Verified development summary of the controlled upstream/CDS experiment."""
     frame = pl.read_csv(ROOT.parent / "experiments/two_region/trajectory.csv")
     expected = {(arm, step, subset)
                 for arm in ("upstream_only", "cds_only", "proportional", "balanced")
@@ -154,9 +154,10 @@ def load_two_region_trajectories() -> pl.DataFrame:
     return frame
 
 
-def load_upstream_coding_mixture_balance() -> tuple[pl.DataFrame, pl.DataFrame]:
-    return tuple(load_plot_polars(f"upstream_coding_mixture_balance_{part}")
-                 for part in ("endpoints", "trajectories"))
+def load_mixture_training_histories() -> tuple[pl.DataFrame, pl.DataFrame]:
+    """Pooled zero-shot trajectories and the two matched ncRNA readouts."""
+    return (load_plot_polars("mixture_zero_shot_trajectories"),
+            load_plot_polars("mixture_training_histories_ncrna"))
 
 
 def load_mixture() -> pd.DataFrame:
