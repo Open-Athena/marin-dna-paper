@@ -260,12 +260,14 @@ operates on individual DNA sequences.
 \centering
 \includegraphics[width=\linewidth]{figures/vep_performance_vs_throughput.pdf}
 \caption{Mendelian variant prediction and estimated cost per million variants.
-On the reserved test partition (9,480 variants, 948 positives), bars show the
-unweighted mean of eight class AUPRCs, each pooled across chromosomes.
-Whiskers extend one matched-group bootstrap standard error on each side.
-Zero-shot scores (blue) use model outputs directly. Linear probes (orange),
-shown for the two models with probe results, were fitted on
-development labels and applied to frozen test embeddings.
+For the 9,480 reserved Mendelian variants in the eight eligible classes
+(948 pathogenic), bars show the unweighted mean of class AUPRCs, each
+pooled across test chromosomes. Whiskers show $\pm$ one matched-group
+bootstrap standard error. Zero-shot predictions (blue) use sequence
+likelihood ratios for Marin DNA and Evo~2, calibrated likelihood ratios
+for GPN-Star and predicted changes in genomic tracks for AlphaGenome.
+Linear-probe predictions (orange) are probabilities from classifiers
+fitted on development labels and applied to frozen test representations.
 H100-hours extrapolate measured scoring rates to one million complete
 variants. Dollar amounts are illustrative estimates at AWS on-demand prices.
 Dashes indicate unavailable cost measurements.}
@@ -275,12 +277,15 @@ Dashes indicate unavailable cost measurements.}
 Despite the difference in model size, Marin DNA 1B
 and Evo~2 40B achieved similar zero-shot variant prediction
 performance, with macro-AUPRCs of 38.0\% and 38.2\%, respectively
-(Figure~\ref{fig:performance}). Marin DNA also outperformed
+(Figure~\ref{fig:performance}). The Marin DNA minus Evo~2 difference was
+$-0.2$ percentage points (paired 95\% confidence interval, $-4.4$ to
+$4.2$). Marin DNA also outperformed
 the smaller Evo~2 7B and 1B models, which achieved
 macro-AUPRCs of 33.5\% and 30.5\%, respectively.
 When linear probes were fitted to the frozen model
 representations, Marin DNA achieved a macro-AUPRC of
-41.3\%, compared with 35.8\% for Evo~2 40B.
+41.3\%, compared with 35.8\% for Evo~2 40B, a difference of 5.5
+percentage points (paired 95\% confidence interval, 1.4 to 10.4).
 Interestingly, linear probing
 improved aggregate predictive performance relative to
 zero-shot scoring for Marin DNA, whereas the opposite
@@ -399,13 +404,14 @@ Marin DNA 1B model.
 (\textbf{B}--\textbf{F}) Zero-shot Mendelian variant prediction on the
 development partition, showing the eight-class macro-average (B) and
 selected variant classes (C--F).
-(\textbf{G}) ncRNA variant prediction using linear probes fitted to
-frozen model representations.
+(\textbf{G}) Out-of-fold ncRNA predictions from linear probes fitted to
+frozen model representations on the other development chromosomes.
 Line colours and markers in B--G identify the models as in A.
-Panels B--E show pooled AUPRC. Panels F and G show chromosome-weighted
-AUPRC for the same 1,150 ncRNA variants at each checkpoint, on a common
-scale; pooled zero-shot ncRNA results are shown in Supplementary
-Figure~\ref{fig:mixture-zero-shot}.
+Panel B averages the eight pooled class AUPRCs with equal weight.
+Panels C--E show pooled AUPRC within each class. Panels F and G show
+chromosome-weighted AUPRC for the same 1,150 ncRNA variants at each
+checkpoint, on a common scale. Supplementary Figure~\ref{fig:mixture-zero-shot}
+shows pooled zero-shot ncRNA results.
 Dashed vertical lines mark the change of recipe for Staged. Error
 bars denote $\pm$ one
 bootstrap standard error (Methods). The last three-region checkpoint
@@ -504,9 +510,10 @@ relationship.
 and Evo~2 model sizes.
 (\textbf{C}) Prediction of missense variant effects measured by
 saturation genome editing (SGE) across Marin DNA model sizes.
-Panels B and C compare zero-shot likelihood-ratio scoring and
-linear probes, showing chromosome-weighted AUPRC with error bars
-representing $\pm$ one bootstrap standard error.}
+Panels B and C compare zero-shot likelihood-ratio scores and out-of-fold
+linear-probe predictions on the development partitions. Points show
+chromosome-weighted AUPRC. Error bars show $\pm$ one chromosome-bootstrap
+standard error.}
 \label{fig:missense-scaling}
 \end{figure}
 
@@ -968,65 +975,57 @@ effect of regional loss on variant prediction.
 
 \subsection{Evaluation benchmarks}\label{methods:benchmarks}
 
-We evaluated variant-effect prediction using two complementary sources
-of evidence for single-nucleotide variants (SNVs) on GRCh38.
-The Mendelian benchmark distinguishes variants implicated in inherited
-disease from population controls, whereas the saturation genome editing
-(SGE) benchmark distinguishes variants with abnormal and normal
-functional effects measured experimentally.
-Both benchmarks used Ensembl variant consequences and excluded
-high-impact annotations, including stop gains and canonical splice
-donor and acceptor variants. The splicing category therefore includes
-splice-region and near-exon variants rather than canonical
-splice-disrupting variants.
-The Mendelian benchmark was derived from TraitGym, with additional
-missense and splicing variants~\citep{benegas2025traitgym,mendeliancard}.
-Pathogenic SNVs included OMIM submissions to
-ClinVar~\citep{amberger2015omim,landrum2020clinvar} and noncoding
-variants curated from the Mendelian disease literature~\citep{smedley2016regulatory}.
-We also included disease-associated
-regulatory variants from HGMD~\citep{stenson2017hgmd},
-using the variant list released with Sei~\citep{chen2022sei}.
-OMIM curation used the 19 October 2025 ClinVar GRCh38 release and
-corresponding submission summary, retaining literature-based
-pathogenic assertions with consistent clinical significance and
-excluding reclassified entries.
-After deduplication, we retained pathogenic candidates with allele
-frequencies below 0.1\% in gnomAD v4.1~\citep{chao2024gnomad}.
-Putatively benign controls were drawn from gnomAD SNVs with allele
-number at least 25,000 and frequency above 0.1\%.
+We evaluated single-nucleotide variants (SNVs) on GRCh38 using two
+complementary sources of evidence. The Mendelian benchmark tests
+discrimination between pathogenic variants and matched population controls.
+The saturation genome editing (SGE) benchmark tests discrimination between
+experimentally measured abnormal and normal functional effects.
+Both benchmarks used Ensembl consequence annotations and excluded high-impact
+consequences, including stop gains and canonical splice donor and acceptor
+variants. The splicing class therefore comprises splice-region and
+near-exon variants.
 
-Each pathogenic SNV was matched to nine controls without replacement,
-requiring the same chromosome and annotated consequence.
-Promoter variants were additionally matched within distance bins
-for the nearest protein-coding transcription start site and exon,
-while splicing and distal variants were matched within class-specific
-bins for distance to the nearest coding exon.
-Within these strata, controls were selected using Euclidean distance
-on robustly scaled distances to the nearest coding and noncoding
-transcription start sites and exons.
-Pathogenic variants without sufficient matched controls were excluded,
-and missense positives were capped at 1,000.
-The final benchmark contained 2,563 matched groups, each comprising
-one pathogenic variant and nine population controls.
+\paragraph{Mendelian disease benchmark}
+We extended TraitGym with additional missense and splicing
+SNVs~\citep{benegas2025traitgym,mendeliancard}. Pathogenic candidates
+included OMIM submissions to ClinVar~\citep{amberger2015omim,landrum2020clinvar},
+noncoding variants curated from the Mendelian disease
+literature~\citep{smedley2016regulatory}, and disease-associated
+regulatory variants from HGMD in the list released with
+Sei~\citep{stenson2017hgmd,chen2022sei}. For OMIM submissions, we used
+the 19 October 2025 ClinVar GRCh38 release and its submission summary.
+We retained literature-based pathogenic assertions with consistent clinical
+significance and excluded reclassified entries. After deduplication, we
+retained pathogenic candidates with allele frequency below 0.1\% in
+gnomAD v4.1~\citep{chao2024gnomad}. Putatively benign controls were
+gnomAD v4.1 SNVs with allele frequency above 0.1\% and allele number
+of at least 25,000.
 
-The SGE benchmark comprised MaveDB score sets measuring the effects
-of genomic edits at endogenous loci on cell fitness or proliferation
-\citep{findlay2018sge,esposito2019mavedb,sgebenchcard}.
-We retained missense and splicing SNVs with experimentally calibrated
-binary functional classifications, assigning abnormal effects as
-positives and normal effects as negatives.
-Classification preferentially used ClinGen/ExCALIBR thresholds for
-eight genes (BAP1, BARD1, BRCA1, PALB2, RAD51C, RAD51D, VHL, and
-XRCC2). Two genes (CTCF and SFPQ) used investigator-provided
-thresholds, while DDX3X used harmonized author classifications.
-Intermediate and unclassified variants were excluded, including
-BRCA2 variants for which no calibration was available.
-Unlike the Mendelian benchmark, SGE variants were not matched or
-subsampled to balance classes.
-The pinned release identifies the MaveDB accessions and
-assay-specific calibration thresholds~\citep{sgebenchcard}.
+We matched each pathogenic variant to nine controls without replacement
+to limit the extent to which genomic location or annotated consequence
+alone could explain discrimination. Each pathogenic variant and its
+controls shared a chromosome and annotated consequence. For promoters,
+we also matched within bins for distance to the nearest protein-coding
+transcription start site and exon. For splicing and distal variants, we
+used class-specific bins for distance to the nearest coding exon. Within
+these strata, we selected the nearest controls by Euclidean distance
+after robustly scaling distances to the nearest coding and noncoding
+transcription start sites and exons. We excluded pathogenic variants
+with fewer than nine eligible controls and capped the number of missense
+positives at 1,000.
 
+\paragraph{Saturation genome editing benchmark}
+We used MaveDB score sets from experiments that introduced edits at
+endogenous genomic loci and measured their effects on cell fitness or
+proliferation~\citep{findlay2018sge,esposito2019mavedb,sgebenchcard}.
+We retained missense and splicing SNVs with assay-calibrated functional
+classifications of abnormal (positive) or normal (negative). We used
+ClinGen/ExCALIBR thresholds where available and investigator-provided
+thresholds or functional classifications otherwise. We excluded
+intermediate and unclassified variants, including
+BRCA2 variants for which no calibration was available. We retained all
+eligible variants without matching or subsampling to balance the classes.
+An abnormal effect in these assays need not imply clinical pathogenicity.
 
 \begin{table}[htbp]
 \centering\small
@@ -1068,195 +1067,166 @@ Total & 23,853 & 3,526 & 14,888 & 1,459 \\
 \end{tabular}
 \end{table}
 
-Both benchmarks assigned odd autosomes and chromosome X to the
-development partition (named \texttt{train} in the released datasets)
-and even autosomes and chromosome Y to a reserved test partition
-(Table~\ref{tab:benchmarks}).
-Each Mendelian matched group and each SGE gene was assigned entirely
-to one partition.
-We used development labels for model and checkpoint selection, mixture and
-scaling experiments, and probe fitting. The reserved Mendelian partition
-supplied the final model comparison, timing workload and 100-variant
-hardware panel. Holding out variant labels did not exclude their genomic
-sequences from pretraining.
-
-The Mendelian macro-average included classes with at least 30 development
-positives. Eight qualified, covering 16,100 development variants and 9,480
-reserved variants (948 positives). The release totals in
-Table~\ref{tab:benchmarks} also include mature miRNA, which had four
-development positives and was ineligible for the macro-average.
+\paragraph{Benchmark partitioning}
+For both benchmarks, odd autosomes and chromosome X formed the development
+partition, and even autosomes and chromosome Y formed the reserved test
+partition (Table~\ref{tab:benchmarks}). This split allowed us to evaluate
+prediction on different chromosomes from those used for model selection
+while keeping nearby variants together. Each Mendelian matched group and
+each SGE gene belonged to a single partition. We used development labels
+for model and checkpoint selection, mixture and scaling experiments, and
+linear-probe fitting. The reserved Mendelian partition supplied the final model
+comparison. Test variant-effect labels were withheld during development,
+while sequences from test chromosomes remained eligible for pretraining.
+The principal macro-average included Mendelian classes with at least 30
+development positives. Eight of the nine classes qualified. The full
+benchmark in Table~\ref{tab:benchmarks} also includes mature miRNA.
 
 \subsection{Zero-shot scoring}
 \label{methods:scoring}
 
-Zero-shot scoring and linear probing used the same reference and
-alternate sequences as inputs to the frozen model
-(Figure~\ref{fig:model-overview}C).
-For each single-nucleotide variant (SNV), we extracted a genomic
-window from GRCh38, verified the reference allele, and substituted
-the alternate base to construct a second sequence with identical
-flanking context.
-Marin DNA models used 255-base windows centred on
-the variant, with 127 bases on either side and a preceding
-beginning-of-sequence (BOS) token.
-Evo~2 used 8,192-base windows without BOS. For these even-length
-windows, the forward sequence contained one additional base to the
-left of the variant.
-Each reference and alternate sequence was evaluated in both
-forward and reverse-complement orientations.
-Supplementary Section~\nameref{supp:scoring-details} describes coordinate
-handling and checks on the evaluated windows.
+Zero-shot scoring and linear probing used the same allele sequences for
+each model (Figure~\ref{fig:model-overview}C). We verified each reference
+allele against the GRCh38 primary assembly and substituted the alternate
+base, keeping the flanking sequence identical. Marin DNA used 255-base
+windows centred on the variant, preceded by a beginning-of-sequence (BOS)
+token. Evo~2 used 8,192-base windows without BOS, with one additional base
+on the left in the forward orientation. We evaluated both alleles in the
+forward and reverse-complement orientations of the same window.
 
-For zero-shot scoring, we calculated the log-likelihood ratio
-between alternate and reference sequences on each strand $s$,
-then negated their mean to obtain the damage score
+For an oriented allele sequence $a$ on strand $s$, let $v_s$ denote the
+variant position and $L$ the window length in bases. We summed natural log
+probabilities from the variant through the last nucleotide,
 \[
-\mathrm{LLR}_s =
-    \ell_s(\mathrm{alt})-\ell_s(\mathrm{ref}),
-\qquad
-S_{\mathrm{LLR}} =
-    -\frac{\mathrm{LLR}_{\mathrm{fwd}}
-           +\mathrm{LLR}_{\mathrm{rc}}}{2}.
+\ell_s(a) = \sum_{i=v_s}^{L} \ln p(a_i \mid a_{<i}),
 \]
-Here, $\ell_s$ is the sum of the natural logarithms of the
-predicted probabilities of observed nucleotides from the variant
-position to the end of the oriented window.
-Probabilities were conditioned on the preceding tokens, including BOS
-where present, and normalized over A, C, G, and T.
-The shared prefix of the reference and alternate sequences
-cancels in the likelihood ratio, while positions following the
-variant contribute because their predicted probabilities may
-depend on the substituted base.
-We used $S_{\mathrm{LLR}}$ to rank variants in both benchmarks,
-with larger values indicating lower relative likelihood of the
-alternate sequence.
+where the conditioning prefix includes BOS for Marin DNA and probabilities
+are normalized over A, C, G and T. The shared prefix cancels in the
+sequence log-likelihood ratio. Nucleotides following the variant in each
+orientation contribute because the substitution changes the context on
+which their probabilities depend. The strand-specific log-likelihood ratio
+and strand-averaged damage score were
+\[
+\mathrm{LLR}_s = \ell_s(\mathrm{alt}) - \ell_s(\mathrm{ref}),
+\qquad
+S = -\tfrac{1}{2}(\mathrm{LLR}_{\mathrm{fwd}} + \mathrm{LLR}_{\mathrm{rc}}).
+\]
+Larger $S$ indicates lower likelihood of the alternate sequence relative
+to the reference.
+
+Evo~2 used the probability of A for an unrecognised target nucleotide,
+while retaining the original base in the input. One reserved Mendelian
+missense control had 1,000 ambiguous bases in its 8,192-base window.
+These were scored targets on the forward strand and part of the
+conditioning context on the reverse strand. We retained this control.
 
 \subsection{Linear probes}
 \label{methods:probes}
 
-We extracted representations from the frozen model's final hidden
-layer after the decoder's final normalization.
-For each allele, hidden states were averaged across all DNA
-positions, excluding BOS where present, and the resulting vectors
-were averaged across forward and reverse-complement orientations.
-The probe features comprised the reference representation
-concatenated with the signed difference between alternate and
-reference representations:
+For each allele, we extracted hidden states from the frozen model's final
+layer after final normalization. We averaged these states over nucleotide
+positions, excluding BOS where present, then averaged the vectors from the
+two orientations to obtain $\mathbf{h}_{\mathrm{ref}}$ and
+$\mathbf{h}_{\mathrm{alt}}$. Each probe received the reference representation
+and the signed change caused by the substitution, concatenated as
 \[
 \mathbf{x} =
-\left[
-\mathbf{h}_{\mathrm{ref}},
-\mathbf{h}_{\mathrm{alt}}-\mathbf{h}_{\mathrm{ref}}
-\right].
+\left[\mathbf{h}_{\mathrm{ref}},\,
+      \mathbf{h}_{\mathrm{alt}}-\mathbf{h}_{\mathrm{ref}}\right].
 \]
-Both workflows pooled in single precision. The Marin development workflow
-stored allele vectors in half precision and converted them to single
-precision before subtraction. Evo~2 used its final normalization module
-and single-precision embeddings.
+Only the downstream classifier was fitted using variant-effect labels.
 
-We fitted a separate $L_2$-regularized logistic regression for each
-checkpoint, benchmark and class with both labels and at least 300
-development variants on at least three chromosomes. Missing embedding
-columns or nonfinite vectors stopped fitting before class selection.
-Ineligible classes and failed class fits had missing predictions.
+We fitted a separate $L_2$-regularized logistic regression in
+scikit-learn~\citep{pedregosa2011scikit} for each benchmark, variant class
+and model checkpoint. Eligible classes had at least 300 development
+variants spanning at least three chromosomes and included both labels.
+For each fit, we standardized features using means and standard deviations
+estimated solely from its fitting examples. We chose the inverse
+regularization strength $C$ that maximized mean validation average precision
+over 17 logarithmically spaced values from $10^{-12}$ to $10^4$.
+Inner cross-validation grouped variants by chromosome without label
+stratification. We used five folds, or one fold per fitting chromosome
+when fewer than five were available.
 
-We selected the inverse regularization strength $C$ from 17 logarithmically
-spaced values from $10^{-12}$ to $10^4$, maximizing mean validation average
-precision. Inner cross-validation grouped variants by chromosome without
-label stratification, using the smaller of five and the number of fitting
-chromosomes. Within each fit, the pipeline estimated feature means and
-standard deviations on its training rows and used them to standardize
-validation or test features.
+For the reserved Mendelian test, we selected $C$ by cross-validation
+within the development partition and refitted each classifier on all
+eligible development examples of its class. We then applied it without
+further fitting to obtain positive-class probabilities. Marin DNA 1B and
+Evo~2 40B both yielded predictions for all 9,480 reserved variants in the
+eight eligible classes.
 
-For the final test comparison, each class had its own $C$ search across
-the full development partition. The selected pipeline was fitted on all
-development examples of that class and saved. We applied the saved
-pipelines unchanged to reserved-test embeddings from the original Marin DNA
-A10G run and the Evo~2 40B H100 run. Both sets of eight classifiers returned
-positive-class probabilities for the same 9,480 variants.
-
-For development mixture and scaling experiments, we instead held out each
-development chromosome in turn, repeating the inner search and fitting the
-selected pipeline using only the remaining chromosomes. Each out-of-fold
-probability came from the fit that held out that variant's chromosome
-\citep{benegas2025traitgym}. Both labels occurred in every
-inner training and validation fold for the reported Marin DNA scaling probes.
+For development mixture and scaling experiments, we used nested
+chromosome-based cross-validation following TraitGym~\citep{benegas2025traitgym}.
+We held out each development chromosome in turn, selected $C$ by inner
+cross-validation on the remaining chromosomes, and refitted the selected
+classifier on those chromosomes. It then predicted positive-class
+probabilities for the held-out chromosome. Each out-of-fold prediction
+thus came from a classifier whose standardization, choice of $C$ and fitting
+used only data from other chromosomes. For the reported Marin DNA scaling
+probes, every inner training and validation fold contained both labels.
 
 \subsection{Performance metrics and uncertainty}
 \label{methods:statistics}
 
-We measured variant-ranking performance using average precision, the
-stepwise area under the precision--recall curve (AUPRC). At each distinct
-score threshold, precision is the proportion of predicted positives
-that are truly positive, and recall is the proportion of all positives
-recovered. Average precision sums precision weighted by the increase
-in recall at successive thresholds, treating tied scores together.
-Positive labels denote pathogenic Mendelian variants or abnormal SGE
-effects.
+\paragraph{Performance metrics}
+We report average precision, the stepwise area under the precision--recall
+curve (AUPRC). It sums precision at each distinct score threshold weighted
+by the corresponding increase in recall. Pooled AUPRC ranks all variants
+of a class together across chromosomes. For chromosome-weighted AUPRC,
+we first calculated AUPRC within each chromosome that had both labels
+among variants with finite predictions. We then averaged these AUPRCs,
+weighting each chromosome by its number of finite predictions in that
+class. Out-of-fold probabilities from probes fitted on different sets of
+chromosomes need not share a common scale. Ranking within chromosomes
+avoids comparing probabilities across fits. Macro-AUPRC is the unweighted
+mean of the eligible class AUPRCs.
 
-Pooled AUPRC ranks variants across chromosomes within a class.
-Chromosome-weighted AUPRC averages the within-chromosome AUPRCs for that
-class, weighting chromosomes with both labels by their numbers of finite
-predictions. This avoids comparing out-of-fold probabilities from different
-fits. Macro-AUPRC is the unweighted mean across eligible classes.
+The reserved Mendelian comparison used pooled AUPRC for both readouts.
+Development mixture experiments used pooled AUPRC for zero-shot scores
+and chromosome-weighted AUPRC for probes, except that the direct ncRNA
+comparison used chromosome-weighted AUPRC for both readouts on the same
+1,150 variants at each checkpoint (Figure~\ref{fig:mixtures}F,G).
+Scaling comparisons on Mendelian and SGE development variants used
+chromosome-weighted AUPRC for both readouts. For Marin DNA, each scaling
+comparison used the same variants across model sizes, with both a finite
+likelihood-ratio score and a finite out-of-fold probe prediction. The
+Evo~2 development summaries report 5,800 missense variants for each
+readout and model size. Allele-level correspondence with the Marin DNA
+scaling population remains unverified
+(Supplementary Section~\nameref{supp:comparators}).
 
-The final test comparison used pooled AUPRC for both readouts
-(Figure~\ref{fig:performance} and Supplementary Figure~\ref{fig:benchmarks}). Development mixture experiments used pooled zero-shot AUPRC
-(Figure~\ref{fig:mixtures}B--E and Supplementary
-Figures~\ref{fig:two-region-trajectories}
-and~\ref{fig:mixture-zero-shot})
-and chromosome-weighted AUPRC for the five-region probes
-(Figure~\ref{fig:mixtures}G and Supplementary
-Figure~\ref{fig:mixture-probe}).
-Supplementary Figure~\ref{fig:two-region-trajectories} averages
-promoter and missense AUPRC; the five-region macro-averages include
-all eight eligible classes.
-To compare the two ncRNA readouts directly
-(Figure~\ref{fig:mixtures}F,G), we also calculated chromosome-weighted
-AUPRC for the zero-shot scores in the prediction tables used for the
-probes. At each checkpoint, both readouts therefore describe the same
-1,150 ncRNA development variants, with the same chromosome weights.
-Development scaling used chromosome-weighted AUPRC for both readouts,
-including SGE. For the Marin DNA comparisons, we restricted both readouts to
-variants with finite out-of-fold probe predictions and finite strand-averaged
-likelihood ratios. Both individual strand scores were finite for all retained
-variants. We verified that chromosome, position, and reference and alternate
-alleles matched across all eight terminal models within each class.
-The missense comparisons used 5,800 Mendelian and 19,059 SGE variants
-(Figure~\ref{fig:missense-scaling}B,C).
-Supplementary Figures~\ref{fig:downstream} and~\ref{fig:loss-vep}
-use the same selection and aggregation procedures for their
-respective variant classes.
+\paragraph{Uncertainty estimation}
+We used 1,000 bootstrap draws. For pooled Mendelian AUPRC, we sampled
+matched groups with replacement within each class. Resampling each
+pathogenic variant with its nine controls preserves the dependence
+introduced by matching. For the reserved test, draws were independent
+across classes and identical across models and readouts. In each draw we
+calculated pooled AUPRC for each class and averaged the eight values for
+each model and readout. For each readout, we then took the difference
+between the Marin DNA and Evo~2 40B means.
 
-Error bars show one bootstrap standard error (SE) on either side of the
-point estimate. For both reserved-test readouts, we sampled matched groups
-with replacement independently within each class, keeping each pathogenic
-variant with its nine controls. We used the same draws across models and
-readouts. In each draw we recalculated pooled class AUPRCs, their unweighted
-eight-class mean and the difference between the Marin DNA and Evo~2 40B
-means. We report the sample standard deviation of the 1,000 replicates
-(seed 0) as the SE and the 2.5th and 97.5th percentiles of the paired
-differences as the 95\% confidence interval.
+For the two-region development experiment, we likewise
+used the same draws across mixtures and checkpoints, averaged promoter and
+missense AUPRC within each draw, and took the balanced-minus-proportional
+difference at the common endpoint. For the five-region development
+zero-shot macro-average, we combined the eight class standard errors (SEs) as
+$\sqrt{\sum_{k=1}^{8}\mathrm{SE}_k^2}/8$.
 
-For pooled development AUPRC, we also resampled matched groups within
-class. For the controlled two-region experiment we used identical draws
-for all models and checkpoints, averaged the two class AUPRCs within
-each draw, and computed the balanced-minus-proportional difference at
-the common endpoint. The 2.5th and 97.5th percentiles of the
-1,000 paired differences (seed 0) give the 95\% confidence interval
-reported in the Results. For the eight-class zero-shot mean,
-we combined the class SEs as $\sqrt{\sum_{k=1}^{8}\mathrm{SE}_k^2}/8$.
-For chromosome-weighted development AUPRC, including both ncRNA
-readouts in Figure~\ref{fig:mixtures}F,G, we resampled contributing
-chromosomes with replacement and recalculated the weighted mean. Class
-SEs required at least two contributing chromosomes. For the development
-probe macro-average, each draw sampled the union of contributing
-chromosomes and used their multiplicities across all eight classes.
-We discarded draws in which a class lacked a contributing chromosome.
-Development SEs used the sample standard deviation of the defined
-replicates from 1,000 draws.
-All SEs and paired intervals describe variation in the evaluation sample
-conditional on fixed predictions.
+For chromosome-weighted development AUPRC, we sampled contributing
+chromosomes with replacement and recalculated the size-weighted mean.
+Class standard errors required at least two contributing chromosomes.
+For the development probe macro-average, we sampled from the union of
+contributing chromosomes (at least two) once per draw and applied their
+multiplicities to all eight class estimates before averaging them.
+We retained only draws in which every class had a contributing chromosome.
+
+For each resampled statistic, we used the sample standard deviation of the
+defined replicates as its SE. Plotted error bars extend one SE on either
+side of the estimate. Paired 95\% confidence intervals use the 2.5th and
+97.5th percentiles of the within-draw
+differences. These estimates quantify evaluation-sample variation
+conditional on the trained models and their predictions. Variation across
+independent language-model training runs was not estimated.
 
 \subsection{Comparator model evaluation}
 \label{methods:comparators}
@@ -1413,43 +1383,6 @@ the Registry of candidate cis-regulatory elements.
 \renewcommand{\thetable}{S\arabic{table}}
 \renewcommand{\theHtable}{supp.\arabic{table}}
 
-\subsection{Variant-scoring implementation details}
-\label{supp:scoring-details}
-
-Both workflows read uppercase sequence from the Ensembl GRCh38 primary
-assembly. For a window of $W$ bases, the zero-based SNV index within
-the DNA sequence was $i=\lfloor W/2\rfloor$ on the forward strand and
-$W-1-i$ on its reverse complement. The reverse strand thus scores the
-complemented alleles in the same genomic interval. For Marin DNA, BOS
-adds one to the token index. It supplies context and is
-excluded from the scored targets and the embedding pool.
-
-At a chromosome end, both readers clip the interval and pad the
-missing flank with N before orienting the sequence. An unavailable
-reference or chromosome, a mismatch with the supplied reference allele,
-or an alternate allele outside A/C/G/T stops scoring. Marin DNA also
-rejects a non-ACGT token at a scored target. The Evo~2 likelihood code
-instead selects the A probability for an unrecognized target, while
-the original token remains in the model input. We checked the released
-development coordinates against the Ensembl release~115 sequence.
-All 16,140 Mendelian reference alleles matched, and all 255- and
-8,192-base windows lay within the chromosome and contained only A/C/G/T.
-The same checks passed for all 23,853 SGE variants at the evaluated
-255-base width.
-
-For all 9,490 reserved Mendelian SNVs, the 1-based GRCh38 position
-identified the stated reference base and a distinct A/C/G/T alternate.
-Every 255- and 8,192-base window lay within its chromosome. We recovered
-both allele sequences on both strands of all 255-base windows exactly
-from the released harness; all contained only A/C/G/T. The forward and
-reverse SNV indices were 127/127 for Marin DNA and 4,096/4,095 for Evo~2
-(zero-based, before BOS). One 8,192-base window, for the missense control
-at chr12:7,081,005 C$>$A, contained 1,000 Ns downstream of the forward
-SNV. These were scored targets on the forward strand and context on the
-reverse strand. The archived Evo~2 scores therefore include the
-A-probability fallback for this control. All other test windows were
-unambiguous. We retained the full evaluation population.
-
 \subsection{Comparator evaluation details}\label{supp:comparators}
 
 The Marin DNA zero-shot scores came from the first compiled BF16 H100
@@ -1543,16 +1476,17 @@ dataset. \textbf{(B)} Zoom in on mammalian orders. Counts show annotation-derive
 \centering
 \includegraphics[width=\linewidth]{figures/mendelian_comparison.pdf}
 \caption{Variant prediction on the reserved Mendelian test partition.
-Both panels show pooled class AUPRC (\%) for the eight eligible classes
-on the same 10--75\% colour scale. The macro-average is their unweighted
-mean, as in Figure~\ref{fig:performance}.
-\textbf{A}, Zero-shot scores. Marin DNA uses the compiled BF16 H100 scores.
-Marin DNA and Evo~2 use the negative strand-averaged LLR, GPN-Star (M)
-uses the negative calibrated LLR and AlphaGenome~1 uses the maximum
-track score.
-\textbf{B}, Linear-probe scores on the same variants. Development-fitted
-probes were applied unchanged to test embeddings for Marin DNA 1B and
-Evo~2 40B.}\label{fig:benchmarks}
+Both panels cover the same 9,480 variants (948 pathogenic) in eight
+classes. Cells show AUPRC (\%) pooled across test chromosomes within
+each class on a common 10--75\% colour scale. The macro-average gives
+all eight classes equal weight, as in Figure~\ref{fig:performance}.
+(\textbf{A}) Zero-shot predictions use the negative strand-averaged
+sequence log-likelihood ratio for Marin DNA and Evo~2, the negative
+calibrated log-likelihood ratio for GPN-Star (M) and the maximum track
+score for AlphaGenome~1.
+(\textbf{B}) Linear-probe predictions are positive-class probabilities
+from classifiers fitted on development labels and applied to frozen
+representations from Marin DNA 1B or Evo~2 40B.}\label{fig:benchmarks}
 \end{figure}
 
 \begin{figure}
@@ -1567,9 +1501,9 @@ The balanced mixture achieved the highest missense AUPRC (46.1\%) despite
 receiving fewer coding sequences than the CDS specialist or the proportional
 mixture. The proportional mixture had the higher two-class mean at the
 first three checkpoints and the balanced mixture at the last three.
-Error bars show $\pm$ one matched-group bootstrap standard error. These
-errors and the paired interval in the Results quantify evaluation-sample
-uncertainty conditional on the single trained model for each condition.}\label{fig:two-region-trajectories}
+Error bars show $\pm$ one matched-group bootstrap standard error. The
+Results give the paired 95\% confidence interval for the difference in
+the two-class mean at the final checkpoint.}\label{fig:two-region-trajectories}
 \end{figure}
 
 \begin{figure}
