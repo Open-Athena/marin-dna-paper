@@ -645,161 +645,103 @@ particularly for tasks involving long-range regulatory interactions.
 % from versioned experiment artifacts; do not infer reproducibility settings.
 \subsection{Dataset construction}\label{methods:data}
 
-We constructed pretraining datasets using two complementary approaches
-(Figure~\ref{fig:model-overview}A, Supplementary Figure~\ref{fig:dataset-timetree}).
-First, we extracted coding sequence (CDS), upstream, and downstream regions
-from species-specific gene annotations across diverse animals.
-Second, we constructed noncoding RNA (ncRNA) and enhancer-region datasets
-by identifying conserved, functionally annotated sequences in the human
-genome and projecting them into other mammalian genomes using whole-genome
-alignments.
-The projected functional labels describe the human source annotations,
-rather than experimentally established functions in the target species.
-The resulting datasets comprise individual DNA sequences; alignments were
-used during dataset construction but were not supplied to the model during
-training.
-Dataset composition and sampling during training are described in
-Section~\nameref{methods:mixtures}.
-The taxonomic coverage of the two cohorts
-is summarised in Supplementary Figure~\ref{fig:dataset-timetree}
-as a time-resolved phylogeny~\citep{kumar2022timetree}.
+We constructed five pretraining datasets using two complementary
+approaches (Figure~\ref{fig:model-overview}A).
+Coding sequence (CDS), upstream and downstream regions were extracted
+from species-specific gene annotations across 499 animal genomes,
+while noncoding RNA (ncRNA) and enhancer-region datasets were
+constructed by identifying conserved, functionally annotated regions
+in the human genome and projecting them into 108 mammalian genomes.
+Alignments were used in dataset construction but were not supplied
+to the model during training.
+The taxonomic coverage of the two cohorts is shown as a time-resolved
+phylogeny~\citep{kumar2022timetree} in
+Supplementary Figure~\ref{fig:dataset-timetree}.
 
-For the annotation-derived datasets, we selected 499
-RefSeq~\cite{goldfarb2025ncbi} animal
-assemblies, with one assembly per taxonomic family.
-Taxonomic assignments were obtained from NCBI
-Taxonomy~\citep{schoch2020taxonomy,cox2025taxonomy}.
-We considered Metazoa assemblies with total sequence lengths below 4~Gb
-and assembly quality ranging from complete genome to contig level.
-Within each family, we prioritized designated reference assemblies,
-followed by assembly completeness and increasing total sequence length,
-breaking any remaining ties alphabetically by organism name.
-Genome sequences and corresponding GTF annotations were downloaded from
-NCBI RefSeq by assembly accession using the NCBI Datasets command-line
-tool~\citep{oleary2024datasets},
-including both curated and predicted transcripts.
-The human reference was GRCh38.p14 (GCF\_000001405.40).
+\paragraph{Annotation-derived datasets}
+We selected one RefSeq~\cite{goldfarb2025ncbi} assembly per animal
+taxonomic family, based on NCBI
+Taxonomy~\citep{schoch2020taxonomy,cox2025taxonomy}, restricting
+assemblies to those below 4~Gb and prioritising reference status,
+assembly completeness and smaller assembly size.
+Genome sequences and annotations, including curated and predicted
+transcripts, were obtained using NCBI
+Datasets~\citep{oleary2024datasets}.
 
-We extracted three classes of genomic intervals from protein-coding
-transcript annotations.
-CDS intervals of 20--10,000~bp were extended by 20~bp on each side to
-include splice-region context, and intervals shorter than 256~bp after
-extension were expanded symmetrically to that minimum length.
-The upstream dataset comprised regions extending 256~bp on either side
-of transcription start sites (TSSs), and thus includes sequence both
-upstream and downstream of the TSS.
-The downstream dataset comprised the 256~bp immediately following the
-terminal CDS boundary in transcript orientation, independently of
-annotated 3$'$ UTRs.
-CDS intervals were retained separately rather than concatenated into
-spliced coding sequences.
-
-Annotation-derived intervals were intersected with defined genomic
-sequence to exclude stretches of undefined bases.
-For human, extraction was restricted to reference sequences with the
-\texttt{NC} accession prefix, excluding alternative haplotypes and
-unplaced scaffolds.
-The resulting intervals were tiled into 255-bp windows with a 128-bp
-stride, discarding incomplete terminal windows.
-Sequences were extracted using \texttt{twoBitToFa}~\cite{kuhn2013ucsc},
-preserving the
-source assembly's soft masking. Lowercase bases therefore retain
-repeat-mask information, which is
-handled during training as described in
-Section~\nameref{methods:architecture}.
-
-For the alignment-derived datasets, we used the Ensembl
-release~115~\cite{yates2026ensembl}
-GRCh38 soft-masked primary assembly and corresponding annotations,
-restricting human source regions to chromosomes 1--22, X, and Y.
-We generated 255-bp windows at a 128-bp stride across the genome and
-retained those containing at least 20\% conserved bases, defined by
-447-mammal phyloP~\citep{pollard2010phylop} scores of at least
-2.2162~\citep{phylop447resource,kuderna2024identification}.
-We calibrated this threshold on human chromosome~1 to match the fraction
-of scored bases classified as constrained by the Zoonomia 241-mammal
-phyloP track \citep{sullivan2023leveraging}, using its published cutoff of $\geq 2.27$
-(5\% false discovery rate).
-Conserved-base fractions were calculated over the full window length,
-with missing scores treated as non-conserved.
-This filtering yielded 1,136,854 human source windows (anchors) before
-functional classification.
-
-We classified these anchors into functional categories using genomic
+We extracted three classes of intervals from protein-coding transcript
 annotations.
-Windows were assigned a functional category if at least 20\% of their
-bases overlapped the union of annotated functional regions.
-Qualifying windows were assigned to the first overlapping category
-in the priority order CDS, 3$'$ UTR, ncRNA exon, TSS region/5$'$ UTR,
-and non-promoter candidate cis-regulatory element (cCRE);
-remaining windows were classified as background.
-The ncRNA interval set comprised the union of Ensembl-annotated exons
-after subtracting protein-coding transcript exons, without additional
-biotype or quality filtering.
-It therefore included other non-protein-coding annotations, such as
-pseudogene and retained-intron exons.
-TSS regions extended 256~bp on either side of annotated transcript starts.
-Human cCRE annotations were obtained from the
-ENCODE\cite{encode2012integrated,luo2020encode,hitz2023encode,kagda2025encode}
-Registry V4 for GRCh38, distributed through SCREEN~\citep{moore2026registry}.
-The enhancer interval set comprised non-promoter
-cCREs, extended by 500~bp on each side, including dELS, pELS, CA,
-CA-CTCF, CA-TF, CA-H3K4me3, and TF classes, but excluding PLS.
-Thus, the enhancer dataset represents a broader collection of
-non-promoter regulatory annotations rather than enhancers alone.
-The resulting ncRNA and enhancer partitions contained 93,064 and
-468,131 human anchors, respectively.
+Individual CDS intervals of 20--10,000~bp were extended by 20~bp
+on each side to include splice-region context and, where necessary,
+expanded symmetrically to a minimum length of 256~bp.
+Upstream intervals extended 256~bp on either side of transcription
+start sites (TSSs), while downstream intervals comprised the 256~bp
+immediately following the terminal CDS boundary in transcript
+orientation, independently of annotated 3$'$ UTRs.
+Intervals were intersected with defined genomic sequence and tiled
+into complete 255-bp windows at a stride of 128~bp.
+Sequences were extracted using \texttt{twoBitToFa}~\cite{kuhn2013ucsc},
+preserving repeat soft masking for use during training
+(Section~\nameref{methods:architecture}).
 
-We projected these anchors into a family-deduplicated cohort of
-108 mammals using the Zoonomia
-\texttt{447-mammalian-2022v1.hal} alignment~\citep{cgl2023},
-constructed using Progressive Cactus~\citep{armstrong2020cactus},
-and \texttt{halLiftover --noDupes}~\citep{hickey2013hal}.
-For each anchor and target species, alignment fragments mapping to
-the same chromosome and strand were collapsed to their spanning
-interval; mappings spanning multiple chromosomes or strands were
-discarded.
-Target intervals were retained if their lengths were 128--512~bp
-and the target chromosome could accommodate a 255-bp window.
-Retained intervals were resized to 255~bp around their midpoints,
-shifting windows at chromosome boundaries as necessary.
-Target-species genome sequences were exported from the HAL file using
-\texttt{hal2fasta}. Sequences for the resized intervals were extracted
-using \texttt{bedtools getfasta -s}~\citep{quinlan2010bedtools},
-reverse-complementing negative-strand mappings.
-This yielded at most one sequence per human anchor and target
-species before augmentation, with functional labels inherited from
-the human source regions. Individual anchors need not map to all 108 species.
+\paragraph{Alignment-derived datasets}
+We tiled chromosomes 1--22, X, and Y of the Ensembl
+release~115~\cite{yates2026ensembl} GRCh38 primary assembly into
+255-bp windows at a stride of 128~bp.
+We retained windows in which at least 20\% of bases had 447-mammal
+phyloP~\citep{pollard2010phylop} scores of at least
+2.2162~\citep{phylop447resource,kuderna2024identification},
+treating missing scores as non-conserved.
+This threshold was calibrated on chromosome~1 to match the fraction
+of scored bases classified as constrained by the Zoonomia 241-mammal
+phyloP cutoff of 2.27 (5\% false discovery
+rate)~\citep{sullivan2023leveraging}.
 
-Both annotation-derived and alignment-derived datasets were augmented
-with reverse-complement sequences.
-For annotation-derived sequences, the orientation label distinguishes
-the original genomic sequence from its reverse complement, rather
-than the transcript strand.
-Records contain sequence identifiers and sequences; alignment-derived
-records additionally retain the human anchor identifier, target
-species, coordinates, mapping strand, and augmentation orientation.
-No sequence-identity deduplication was performed across species or
+Windows were assigned to the first functional category for which
+at least 20\% of their bases overlapped the corresponding union of
+annotated intervals, in the priority order CDS, 3$'$ UTR, ncRNA exon,
+TSS region/5$'$ UTR, and non-promoter candidate cis-regulatory
+element (cCRE).
+TSS regions extended 256~bp on either side of annotated transcript
+starts.
+The ncRNA intervals comprised Ensembl-annotated exons after
+subtracting protein-coding transcript exons, without further
+biotype filtering.
+Enhancer-region intervals comprised non-promoter cCREs from the
+ENCODE~\cite{encode2012integrated,luo2020encode,hitz2023encode,kagda2025encode}
+Registry V4~\citep{moore2026registry}, extended by 500~bp on each side.
+Both datasets therefore encompass broader sets of annotations than
+their names imply.
+
+The resulting 93,064 ncRNA and 468,131 enhancer-region windows
+were projected into 108 mammalian genomes, with one representative
+per taxonomic family, using the Zoonomia 447-mammal
+alignment~\citep{cgl2023}, constructed with Progressive
+Cactus~\citep{armstrong2020cactus}, and
+halLiftover~\citep{hickey2013hal}.
+We retained mappings spanning a single chromosome and strand with
+lengths of 128--512~bp, resized them to 255~bp around their midpoints
+and extracted sequences in the mapped orientation using
+BEDTools~\citep{quinlan2010bedtools}.
+Functional labels were inherited from the human source annotations
+rather than experimentally established in the target species.
+
+All datasets were augmented with reverse-complement sequences,
+without sequence-identity deduplication across species or
 functional-region datasets.
+The annotation-derived and alignment-projected datasets contained
+84.44 and 28.54~billion nucleotide tokens, respectively, including
+overlapping windows and both sequence orientations but excluding
+beginning-of-sequence tokens (Figure~\ref{fig:model-overview}A).
+Dataset sampling during training is described in
+Section~\nameref{methods:mixtures}.
 
-The resulting datasets contained 84.44~billion annotation-derived and
-28.54~billion alignment-projected nucleotide tokens
-(Figure~\ref{fig:model-overview}A). Token totals are reported sequence counts
-multiplied by 255, excluding the beginning-of-sequence token.
-These totals include overlapping windows and both sequence
-orientations, and therefore do not represent unique genomic coverage.
+Dataset construction used Snakemake~\citep{molder2021snakemake},
+SkyPilot~\citep{yang2023skypilot} and
+Bioconda~\citep{gruning2018bioconda}, with
+NumPy~\citep{harris2020numpy}, pandas~\citep{mckinney2010pandas},
+Bioframe~\citep{open2c2024bioframe} and
+Biopython~\citep{cock2009biopython} for data processing.
 
-Dataset generation was organised as Snakemake
-workflows~\citep{molder2021snakemake}, with cloud jobs launched using
-SkyPilot~\citep{yang2023skypilot}.
-Workflow environments used packages distributed through
-Bioconda~\citep{gruning2018bioconda}.
-Numerical and tabular processing used NumPy~\citep{harris2020numpy}
-and pandas~\citep{mckinney2010pandas}.
-Bioframe~\citep{open2c2024bioframe} provided interval unions, subtraction,
-and overlap coverage for functional classification.
-The annotation-derived workflow used Biopython~\citep{cock2009biopython}
-for FASTA parsing and reverse-complement augmentation.
 
 
 \subsection{Architecture and training}\label{methods:architecture}
