@@ -18,7 +18,7 @@ Run commands from the paper repository root. The CPU commands verify archived in
 | Inference and training computation | [Worker code](workers/), [H100 timings, price and rate calculation](h100_scoring_rates/README.md), [training configuration and source revisions](../data/training_provenance/sources.json), [inherited training stages](https://github.com/Open-Athena/marin-dna/blob/220e7120ca22a05025fee8a9129927357f78a4d2/scripts/issue389/manifest.json), [Levanter estimator](https://github.com/marin-community/marin/blob/eb6b279bd827b2b239a7a853c2c3764cb98b8cd1/lib/levanter/src/levanter/utils/flop_utils.py), [Arc technical report, Table 1](https://arcinstitute.org/manuscripts/Evo2.pdf). |
 | Hardware portability | [100-variant manifest](workers/panel100.csv), [archived per-strand results](portability/results/), [job and environment records](portability/runs.json), [table generator](portability/summarize.py). |
 
-The plotted summaries, panel scores and analysis code are in this repository. Some full prediction bundles, embeddings, classifiers and run logs require access to the AWS or CoreWeave object stores identified in the manifests. Rendering the existing figures and rebuilding Table S4 are offline.
+The plotted summaries, panel scores and analysis code are in this repository. Some full prediction bundles, embeddings, classifiers and run logs require access to the AWS or CoreWeave object stores identified in the manifests. Rendering the existing figures and rebuilding Table S2 are offline.
 
 ### Run an Iris job
 
