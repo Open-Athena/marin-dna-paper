@@ -372,12 +372,12 @@ than others. Even among datasets with broad taxonomic
 coverage, the amount of sequence available from each
 functional region varies considerably
 (Figure~\ref{fig:model-overview}A, Supplementary Figure~\ref{fig:dataset-timetree}).
-In a controlled comparison of coding and upstream sequence
-mixtures, sampling the two regions equally achieved a higher
-mean promoter and missense AUPRC than sampling in proportion
-to dataset size (30.3\% versus 27.8\% after approximately 23B
-training tokens; Supplementary
-Figure~\ref{fig:two-region-trajectories}).
+After approximately 23B input tokens, mean zero-shot AUPRC across
+promoter and missense variants was 30.3\% with balanced sampling of
+upstream and coding sequences and 27.8\% with dataset-proportional
+sampling. The paired difference was 2.5 percentage points, with a
+bootstrap 95\% confidence interval of 0.6 to 4.3 points
+(Supplementary Figure~\ref{fig:two-region-trajectories}).
 Thus, the relative availability of sequences need not be
 a good guide to their relative representation during training.
 All experiments in this section were evaluated on the
@@ -408,9 +408,8 @@ scale; pooled zero-shot ncRNA results are shown in Supplementary
 Figure~\ref{fig:mixture-zero-shot}.
 Dashed vertical lines mark the change of recipe for Staged. Error
 bars denote $\pm$ one
-bootstrap standard error (Methods). The lineages also differ in
-cumulative regional exposure, data ordering and optimization history,
-and are not controlled ablations of dataset-introduction timing.
+bootstrap standard error (Methods). The last three-region checkpoint
+for Staged is omitted, limiting resolution of changes at the switch.
 Complete results across variant classes are shown in Supplementary
 Figures~\ref{fig:mixture-zero-shot} (zero-shot)
 and~\ref{fig:mixture-probe} (linear probes).}
@@ -499,7 +498,7 @@ change with increasing model size.
 \caption{Model scaling and variant prediction.
 (\textbf{A}) Terminal conservation-weighted sequence monitoring
 loss across eight Marin DNA model sizes (45.9M to 4.02B parameters)
-at a common exposure of approximately 84.77B input tokens, with a fitted power-law
+at a common exposure of approximately 85B input tokens, with a fitted power-law
 relationship.
 (\textbf{B}) Mendelian missense variant prediction across Marin DNA
 and Evo~2 model sizes.
@@ -652,7 +651,8 @@ assemblies to those below 4~Gb and prioritising reference status,
 assembly completeness and smaller assembly size.
 Genome sequences and annotations, including curated and predicted
 transcripts, were obtained using NCBI
-Datasets~\citep{oleary2024datasets}.
+Datasets~\citep{oleary2024datasets}. The human assembly was
+GRCh38.p14 (GCF\_000001405.40).
 
 We extracted three classes of intervals from protein-coding transcript
 annotations.
@@ -868,90 +868,67 @@ Figure~\ref{fig:regional-transfer} shows the corresponding regional losses.
 
 \subsection{Mixture experiments}\label{methods:mixtures}
 
-We compared training on individual functional-region datasets with
-training on mixtures of those datasets. A specialist received sequences
-from one region only. Dataset-proportional mixtures assigned weights in
-proportion to the numbers of available sequences, whereas uniform mixtures
-assigned equal weight to each region, irrespective of dataset size.
-Because sequences within each experiment had the same length, these
-sequence-level proportions also describe the allocation of input tokens.
-Uniform sampling across regions does not imply uniform sampling across
-species or equal exposure to every distinct genomic sequence.
+Dataset-proportional sampling weights each functional region by its
+number of available sequences. Uniform sampling gives each region
+equal weight. Even with equal regional weights, species can be sampled
+unequally because they contribute different numbers of sequences.
 
-For the controlled two-region experiment
-(Supplementary Figure~\ref{fig:two-region-trajectories}),
-we trained four Marin DNA 1B models from the same initialization seed.
-The upstream-only and CDS-only specialists sampled a single region.
-The balanced mixture sampled the two regions equally. The proportional
-mixture used the example counts from the upstream and CDS releases
-(68,286,166 and 242,334,716), giving upstream/CDS weights of
-approximately 22/78. All four runs used the standard AdamH/Adam recipe,
-255 bases plus BOS, and a global batch of 8,192 sequences.
-We evaluated all four models at six matched exposures, ending at
-23,068,672,000 input tokens per model (Supplementary
-Section~\nameref{supp:two-region}).
+\paragraph{Controlled two-region comparison}
+To test how the allocation of training exposure between upstream and
+coding sequences affects variant prediction, we trained one model
+under each of four conditions. Two specialists received only upstream
+or only CDS sequences. The balanced mixture sampled 50\% from each
+region, and the dataset-proportional mixture sampled approximately
+22\% upstream and 78\% CDS. All four models shared the 1B architecture,
+initialization seed, effective batch size of 8,192 sequences and total
+input-token budget. We evaluated zero-shot promoter and missense
+prediction at six matched training exposures through approximately
+23B input tokens per model
+(Supplementary Figure~\ref{fig:two-region-trajectories}).
 
-The three lineages in Figure~\ref{fig:mixtures} used the same 1B
-architecture and batches of 8,192 sequences. The \emph{Staged} lineage
-inherited approximately 41.95B tokens of training on an equal mixture
-of CDS, upstream and downstream sequences. It continued on that mixture
-for 62.03B tokens, reaching approximately 104B tokens before adding the
-ncRNA and enhancer datasets. It trained for a further 62.03B tokens with
-20\% from each of the five regions.
-The \emph{Uniform} and \emph{Upstream-weighted} lineages included all
-five regions from initialization. Uniform assigned 20\% to each region,
-while Upstream-weighted assigned 25\% to upstream and 18.75\% to each
-other region.
+\paragraph{Five-region training histories}
+We compared three lineages to examine how training-data composition
+and training history relate to variant prediction
+(Figure~\ref{fig:mixtures}). All three used the same 1B architecture
+and effective batch size of 8,192 sequences. The \emph{Staged} lineage,
+used for the principal Marin DNA 1B model, sampled equally from CDS,
+upstream and downstream sequences for approximately 104B input tokens.
+It then sampled equally from all five regions for approximately 62B tokens.
+\emph{Uniform} sampled 20\% from each region throughout training.
+\emph{Upstream-weighted} sampled 25\% upstream and 18.75\% from
+each of the other four regions throughout training.
 
-Training exposure includes repeated sampling of the same sequences.
-For example, the initial three-region mixture used the downstream
-dataset approximately 3.3 times and sampled only a subset of CDS sequences.
+Staged inherited approximately 42B tokens of three-region training
+and continued on that mixture with a newly initialized optimizer.
+At the switch to five regions, it restored the optimizer state and
+restarted the learning-rate schedule. Uniform and Upstream-weighted
+extended training from checkpoints preceding learning-rate decay,
+retaining optimizer state without renewed warmup.
 
-The lineages also differed in their optimization histories.
-The first Staged continuation inherited model weights from the initial
-three-region run but initialized a new optimizer. The subsequent
-five-region stage restored optimizer state from the completed
-three-region checkpoint and restarted the learning-rate schedule,
-with 10\% warmup and 20\% final decay.
-In contrast, Uniform and Upstream-weighted repeatedly resumed checkpoints from
-before the learning-rate decay phase, preserving optimizer state
-without rewarmup and scheduling decay over the final 20\% of the
-extended training horizon. Continuation runs also differed in
-data-ordering seeds.
-
-We evaluated these lineages at saved checkpoints using zero-shot
-likelihood-ratio scoring and frozen-embedding linear probes
-(Figure~\ref{fig:mixtures} and Supplementary
-Figures~\ref{fig:mixture-zero-shot} and~\ref{fig:mixture-probe}).
-Cumulative training exposure includes only the portions of ancestral
-runs inherited by each continuation, excluding subsequent training
-on branches not inherited. We compared the lineages through the Staged
-endpoint of approximately 166B tokens. Uniform and Upstream-weighted
-had configured horizons of approximately 173.7B tokens. Their trajectories
-include the first sampled checkpoint beyond the Staged endpoint.
-The Staged trajectory omits the last three-region
-checkpoint, 0.9B tokens before the first five-region measurement.
-The trajectories connect observed scores without smoothing.
-These comparisons describe individual training
-histories in which mixture composition, cumulative regional exposure,
-data ordering, and optimization schedules differ together.
-They therefore do not isolate the causal effect of introducing
-particular functional regions at different stages of training.
+We compared zero-shot and linear-probe performance through approximately
+166B input tokens (Supplementary Figures~\ref{fig:mixture-zero-shot}
+and~\ref{fig:mixture-probe}). Cumulative exposure counts only training
+inherited by the model at the checkpoint under evaluation. At a given
+exposure, a model may have sampled a smaller dataset repeatedly while
+seeing only part of a larger one. The lineages differ in cumulative
+regional exposure, data ordering and optimization history, so the
+comparison cannot isolate the effect of introducing particular regions
+at different stages of training.
 
 \subsection{Scaling experiments}\label{methods:scaling}
 
 We trained one model at each of eight sizes, with estimated parameter
 counts of 45.9M, 75.5M, 128.5M, 254.8M, 475.9M, 1.12B, 2.27B and
-4.02B. All models used the dataset-proportional mixture of CDS, upstream
-and downstream sequences described in Section~\nameref{methods:transfer},
-with an effective batch of 1,536 sequences. We held exposure fixed at
-approximately 84.77B input tokens per model, one nominal pass through
-the source mixture. Computational expenditure increased with model size.
-We applied the transfer rules at this batch size and horizon without
-size-specific retuning and used the terminal checkpoint of every run
-for the downstream comparisons.
+4.02B. All eight used a dataset-proportional mixture of CDS, upstream
+and downstream sequences and an effective batch size of 1,536 sequences.
+We held exposure fixed at approximately 85B input tokens per model,
+one nominal pass through the source mixture. Computational expenditure
+therefore increased with model size. We transferred hyperparameters
+without size-specific retuning (Section~\nameref{methods:transfer}).
+The 1.12B model in this series shares the architecture of the principal
+Marin DNA 1B model but differs in its training mixture and history.
 
-To summarize the dependence of overall monitoring loss $L$ on parameter
+To summarize the dependence of overall sequence monitoring loss $L$ on parameter
 count $N$, we fitted the power law~\citep{kaplan2020scaling}
 \[
 L(N) = A N^{-\alpha} + L_{\infty}
@@ -961,6 +938,13 @@ checkpoints (Figure~\ref{fig:missense-scaling}A). The fit describes the
 observed range at a fixed token budget and does not estimate compute-optimal
 scaling. Supplementary Figure~\ref{fig:scaling} shows the training and
 monitoring loss trajectories.
+
+To assess how variant prediction scaled, we evaluated each terminal
+checkpoint on the Mendelian and saturation genome editing (SGE)
+development partitions. We compared zero-shot likelihood-ratio scores
+with out-of-fold predictions from linear probes fitted to frozen
+representations (Sections~\nameref{methods:scoring} and~\nameref{methods:probes},
+Supplementary Figure~\ref{fig:downstream}).
 
 We also related variant prediction to negative terminal monitoring loss
 in the corresponding region (Supplementary Figure~\ref{fig:loss-vep}).
@@ -1249,9 +1233,9 @@ For pooled development AUPRC, we also resampled matched groups within
 class. For the controlled two-region experiment we used identical draws
 for all models and checkpoints, averaged the two class AUPRCs within
 each draw, and computed the balanced-minus-proportional difference at
-the common endpoint. We report the 2.5th and 97.5th percentiles of the
-1,000 paired differences (seed 0) in Supplementary
-Section~\nameref{supp:two-region}. For the eight-class zero-shot mean,
+the common endpoint. The 2.5th and 97.5th percentiles of the
+1,000 paired differences (seed 0) give the 95\% confidence interval
+reported in the Results. For the eight-class zero-shot mean,
 we combined the class SEs as $\sqrt{\sum_{k=1}^{8}\mathrm{SE}_k^2}/8$.
 For chromosome-weighted development AUPRC, including both ncRNA
 readouts in Figure~\ref{fig:mixtures}F,G, we resampled contributing
@@ -1420,30 +1404,6 @@ the Registry of candidate cis-regulatory elements.
 \renewcommand{\thetable}{S\arabic{table}}
 \renewcommand{\theHtable}{supp.\arabic{table}}
 
-\subsection{Controlled two-region mixture comparison}
-\label{supp:two-region}
-
-In the controlled two-region comparison
-(Supplementary Figure~\ref{fig:two-region-trajectories}), the upstream
-specialist achieved the highest promoter AUPRC (39.2\%), whereas the
-balanced mixture achieved the highest missense AUPRC (46.1\%), despite
-receiving fewer coding sequences than either the CDS specialist or the
-dataset-proportional model. At approximately 23B training input tokens,
-the balanced mixture achieved a two-class mean AUPRC of 30.3\%, compared
-with 27.8\% for dataset-proportional sampling. This advantage emerged
-later in training: dataset-proportional sampling achieved the higher
-two-class mean at the first three checkpoints, and the balanced mixture
-at the last three.
-At the common endpoint, the balanced-minus-proportional difference in
-two-class mean AUPRC was 2.5 percentage points (paired bootstrap 95\%
-confidence interval 0.6 to 4.3;
-Section~\nameref{methods:statistics}). The corresponding differences
-were 3.0 points (0.6 to 5.7) for missense variants and 2.0 points
-($-0.8$ to 4.5) for promoter variants.
-These intervals describe variation in the evaluation sample for a
-single training run of each mixture, and do not measure variation
-across independent training runs.
-
 \subsection{Variant-scoring implementation details}
 \label{supp:scoring-details}
 
@@ -1589,73 +1549,72 @@ Evo~2 40B.}\label{fig:benchmarks}
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/two_region_trajectories.pdf}
-\caption{Development-set zero-shot AUPRC for four Marin DNA 1B models
-with the indicated upstream/CDS sampling weights. The models were
-evaluated at six matched exposures through 23.07B training input tokens.
-\textbf{A}, Pooled AUPRC for 2,050 promoter variants.
-\textbf{B}, Pooled AUPRC for 5,800 missense variants.
-\textbf{C}, Unweighted mean of the two class AUPRCs.
-Error bars show $\pm$ one matched-group bootstrap standard error
-using the same draws across models and checkpoints. Endpoint results
-are summarized in Supplementary
-Section~\nameref{supp:two-region}.}\label{fig:two-region-trajectories}
+\caption{Zero-shot variant prediction during the controlled two-region comparison.
+Panels show pooled Mendelian development AUPRC for 2,050 promoter variants
+(\textbf{A}) and 5,800 missense variants (\textbf{B}), and the unweighted
+mean of the two AUPRCs (\textbf{C}). At approximately 23B input tokens,
+the upstream specialist achieved the highest promoter AUPRC (39.2\%).
+The balanced mixture achieved the highest missense AUPRC (46.1\%) despite
+receiving fewer coding sequences than the CDS specialist or the proportional
+mixture. The proportional mixture had the higher two-class mean at the
+first three checkpoints and the balanced mixture at the last three.
+Error bars show $\pm$ one matched-group bootstrap standard error. These
+errors and the paired interval in the Results quantify evaluation-sample
+uncertainty conditional on the single trained model for each condition.}\label{fig:two-region-trajectories}
 \end{figure}
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mixture_zero_shot_trajectories.pdf}
-\caption{Five-region training histories: zero-shot scoring. Pooled
-Mendelian AUPRC from zero-shot likelihood-ratio scores on the development
-partition is shown for eight classes and their unweighted macro-average.
-Error bars show $\pm$ one standard error. Segment widths show
-functional-region sampling weights, with separate bars for Staged before
-and after the mixture change.
-Dashed lines in the plots mark the introduction of ncRNA and enhancer-region datasets into Staged.
-The lineages differ in optimization history and are not controlled ablations
-of introduction timing. Figure~\ref{fig:mixtures}B--E repeats the
-macro-average, missense, 3$'$ UTR and distal panels;
-Figure~\ref{fig:mixtures}F shows ncRNA variants using
+\caption{Zero-shot Mendelian variant prediction across three Marin DNA 1B
+training histories. Panels show pooled development AUPRC for eight
+variant classes and their unweighted mean. Segment widths show the
+regional sampling weights. The dashed line marks the addition of ncRNA
+and enhancer regions to Staged at approximately 104B tokens. The
+lineages also differed in optimization history, so their comparison
+cannot isolate the effect of this switch. Error bars show $\pm$ one
+bootstrap standard error.
+Figure~\ref{fig:mixtures}F shows the same ncRNA task with
 chromosome-weighted AUPRC.}\label{fig:mixture-zero-shot}
 \end{figure}
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mixture_probe_trajectories.pdf}
-\caption{Five-region training histories: linear probes.
-Chromosome-weighted Mendelian AUPRC
-from out-of-fold linear-probe predictions on the development partition
-is shown for eight classes and their unweighted macro-average. Error bars
-show $\pm$ one standard error. Segment widths show functional-region sampling
-weights, with separate bars for Staged before and after the mixture change.
-Dashed lines in the plots mark the introduction of ncRNA and enhancer-region datasets into Staged.
-The lineages differ in optimization history and are not controlled ablations
-of introduction timing. Figure~\ref{fig:mixtures}G repeats the ncRNA
-panel.}\label{fig:mixture-probe}
+\caption{Linear-probe Mendelian variant prediction across the same three
+training histories as in Supplementary Figure~\ref{fig:mixture-zero-shot}.
+Panels show chromosome-weighted AUPRC from out-of-fold development
+predictions for eight variant classes and their unweighted mean. Error
+bars show $\pm$ one bootstrap standard error. Segment widths show
+regional sampling weights. The dashed line marks the mixture change
+within the Staged lineage. Figure~\ref{fig:mixtures}F,G compares the
+two readouts for ncRNA variants using the same chromosome weights.}\label{fig:mixture-probe}
 \end{figure}
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/vep_by_model_size.pdf}
-\caption{VEP across model scale. The zero-shot damage score and linear probes are evaluated
-on identical variants. Performance is chromosome-weighted AUPRC; error bars
-denote standard errors.}\label{fig:downstream}
+\caption{Variant prediction across eight Marin DNA model sizes (46M to 4B
+parameters) after approximately 85B input tokens per model. Each panel
+compares zero-shot likelihood-ratio scores and out-of-fold linear-probe
+predictions for the same variants on the Mendelian or SGE development
+partition. Performance is chromosome-weighted AUPRC. Error bars show
+$\pm$ one bootstrap standard error.}\label{fig:downstream}
 \end{figure}
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/vep_by_sequence_likelihood.pdf}
-\caption{VEP versus negative regional monitoring loss. Each variant
-class is matched to its corresponding monitoring region: CDS for missense,
-splicing, and synonymous variants; upstream for promoter and 5$'$ UTR;
-and downstream for 3$'$ UTR. The horizontal coordinate is the negative
-terminal conservation-weighted regional monitoring loss, computed as
-next-nucleotide cross-entropy on fixed human sequences with weights 1
-for conserved bases and 0.01 for non-conserved or missing-score bases.
-Higher horizontal values indicate lower monitoring loss. Each panel shows
-eight model-size endpoints per scoring method. Performance is
-chromosome-weighted AUPRC; error bars denote AUPRC standard errors.
-Lines are ordinary unweighted least-squares fits, and $r$ denotes
-Pearson's correlation coefficient.}\label{fig:loss-vep}
+\caption{Variant prediction versus negative regional monitoring loss for the
+eight Marin DNA scaling models (46M to 4B parameters). Each point pairs
+a terminal checkpoint's conservation-weighted loss on human sequences
+with its chromosome-weighted development AUPRC from zero-shot likelihood
+ratios or out-of-fold linear-probe predictions. Missense, splicing and
+synonymous variants are matched to CDS, promoter and 5$'$ UTR variants to upstream regions, and
+3$'$ UTR variants to downstream regions. Moving right indicates lower
+loss. For each readout, lines show ordinary least-squares fits and $r$
+denotes Pearson's correlation coefficient. Error bars show $\pm$ one
+bootstrap standard error of AUPRC.}\label{fig:loss-vep}
 \end{figure}
 
 \begin{figure}
@@ -1684,11 +1643,13 @@ Squares mark transferred settings; circles mark tested alternatives.}\label{fig:
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/sequence_loss_scaling.pdf}
-\caption{Training and monitoring loss trajectories across model sizes.
-Eight Marin DNA models from 46M to 4.02B parameters were each trained
-on approximately 84.77B model-input tokens from the dataset-proportional
-CDS/upstream/downstream mixture. Curves show logged training loss and
-conservation-weighted human monitoring loss at matched training steps. The terminal monitoring-loss fit is shown in
-Figure~\ref{fig:missense-scaling}A.}\label{fig:scaling}
+\caption{Training and monitoring loss across eight Marin DNA model sizes
+(46M to 4B parameters) through approximately 85B input tokens per model.
+At matched training steps, the left panel shows training loss on the
+dataset-proportional mixture of CDS, upstream and downstream sequences,
+with repeat-masked targets downweighted. The right panel shows
+conservation-weighted monitoring loss on fixed human sequences from
+the same three regions. Figure~\ref{fig:missense-scaling}A relates
+terminal monitoring loss to model size.}\label{fig:scaling}
 \end{figure}
 \end{document}
