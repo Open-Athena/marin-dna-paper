@@ -745,86 +745,65 @@ Biopython~\citep{cock2009biopython} for data processing.
 
 
 \subsection{Architecture and training}\label{methods:architecture}
-We trained Marin DNA models using causal, decoder-only
-Transformers~\citep{vaswani2017attention} derived from the Qwen3
-architecture~\citep{qwen2025qwen3}, implemented in the Marin
-framework~\citep{marin}.
-The models use causal self-attention with rotary positional
+
+We trained Marin DNA models using the Marin
+framework~\citep{marin} and its underlying language-model training
+library, Levanter, adapting the text-model training recipe to DNA.
+The models are causal, decoder-only
+Transformers~\citep{vaswani2017attention} based on
+Qwen3~\citep{qwen2025qwen3}, with rotary positional
 embeddings~\citep{su2024roformer}, RMS
 normalization~\citep{zhang2019rmsnorm}, including query/key
 normalization, and gated feed-forward networks with SiLU
 activation~\citep{shazeer2020glu}.
-The architecture uses equal numbers of query and key/value
-attention heads and separate input and output embeddings.
-For hidden width $D$, models have
-$\mathrm{round}[D/(55+4\log_2 D)]$ layers, feed-forward width $4D$,
-and $D/128$ attention heads of dimension 128.
-This scaling rule was inherited from the Marin text-model recipe
-rather than optimized for DNA.
+We used equal numbers of query and key/value attention heads,
+separate input and output embeddings, and no dropout.
+Following Marin's architectural scaling rule, models with hidden
+width $D$ have $\mathrm{round}[D/(55+4\log_2 D)]$ layers,
+feed-forward width $4D$, and $D/128$ attention heads of dimension 128.
 The principal 1B model has 19 layers, hidden width 1920, and
-1,120,772,224 parameters.
-Supplementary Table~\ref{tab:architectures} gives the configurations
-of all model sizes used in the experiments.
+1.12~billion parameters.
+Model configurations are summarised in Supplementary
+Table~\ref{tab:architectures}.
 
-DNA sequences were tokenized at single-nucleotide resolution,
-using the same token identities for uppercase and lowercase bases
-while retaining case information separately for loss weighting.
-The vocabulary comprises seven tokens: A, C, G, T, padding,
-unknown, and beginning-of-sequence (BOS), with ambiguous bases
-mapped to the unknown token.
-Each training example consists of a 255-bp genomic window
-preceded by BOS, giving a 256-token input without an
-end-of-sequence token.
-Examples are fixed-length and require no padding.
-Reverse-complement sequences were included as separate training
-examples through the augmentation described in
-Section~\nameref{methods:data}; the architecture does not
-enforce reverse-complement equivariance.
+DNA sequences were tokenized at single-nucleotide resolution using
+a seven-token vocabulary comprising A, C, G, T, padding, unknown,
+and beginning-of-sequence (BOS).
+Uppercase and lowercase bases shared token identities, with case
+information retained for loss weighting.
+Each training example comprised 255 nucleotides preceded by BOS,
+giving a 256-token input without an end-of-sequence token.
+Reverse-complement symmetry was encouraged through data augmentation
+(Section~\nameref{methods:data}) rather than enforced by the
+architecture.
 
-Training minimized weighted next-nucleotide cross-entropy loss.
-To reduce the contribution of repetitive sequence, uppercase
-targets received weight 1 and lowercase targets, corresponding
-to soft-masked bases, received weight 0.01.
-Weights were assigned according to the predicted target nucleotide,
-and the loss was normalized by the sum of contributing weights
-rather than the number of input positions.
-The BOS position predicted the first nucleotide, while the final
-input position had no prediction target and received zero weight.
-We additionally applied z-loss, which penalizes the squared
+Training minimized weighted next-nucleotide cross-entropy.
+To reduce the contribution of repetitive sequence, uppercase and
+soft-masked lowercase target nucleotides received weights of
+1 and 0.01, respectively, with the loss normalized by the sum of
+target weights.
+We additionally applied z-loss, penalizing the squared
 log-normalizer of the output logits.
-The loss coefficients are reported in
-Supplementary Section~\nameref{supp:training-details}.
 
-Optimization used Adam-Hyperball (AdamH)~\citep{wen2026hyperball}
-for linear weight matrices, constraining their Frobenius norms to
-their initial values and normalizing optimizer updates, and
-Adam~\citep{kingma2015adam} for the remaining parameters,
-including embeddings and normalization scales.
-The two parameter groups used separate learning rates and
-gradient-norm clipping, without an additional weight-decay term.
+We used Adam-Hyperball (AdamH)~\citep{wen2026hyperball} for linear
+weight matrices, constraining their Frobenius norms to their initial
+values, and Adam~\citep{kingma2015adam} for the remaining parameters,
+with separate learning rates and gradient-norm clipping and no
+additional weight decay.
 Optimizer hyperparameters were calibrated on a smaller reference
-model and transferred across model sizes, batch sizes, and training
-horizons, as described in Section~\nameref{methods:transfer}.
-The standard learning-rate schedule comprised linear warmup over
-the first 10\% of training, a constant rate until 80\% of the
-training horizon, and linear decay to zero over the final 20\%.
-Experiment-specific continuation schedules are described in
-Section~\nameref{methods:mixtures}.
-
-Training used float32 parameters with bfloat16 computation on TPUs
-and on H100 GPUs for the controlled two-region experiment,
-with gradient accumulation where necessary to achieve the effective
-batch size.
-No dropout was applied.
-Supplementary Table~\ref{tab:models} reports the effective batch
-sizes and training budgets for each experiment.
-These budgets count model-input tokens, including BOS, and
-therefore differ from the nucleotide-only dataset sizes reported
-in Section~\nameref{methods:data}.
-Versioned configuration sources and remaining provenance
-limitations are documented in the
-\href{https://github.com/Open-Athena/marin-dna-paper/blob/main/data/training_provenance/sources.json}{training-provenance record}.
-
+model and transferred across training configurations
+(Section~\nameref{methods:transfer}).
+The standard learning-rate schedule comprised 10\% linear warmup,
+70\% at a constant rate, and 20\% linear decay to zero.
+Training used float32 parameters and bfloat16 computation on TPUs,
+and on H100 GPUs for the controlled two-region experiment.
+Experiment-specific training configurations are summarised in
+Supplementary Table~\ref{tab:models}, with training budgets counting
+model-input tokens, including BOS.
+The code and configurations for reproducing the experiments are
+documented in the
+\href{https://github.com/Open-Athena/marin-dna-paper}{marin-dna-paper}
+repository.
 
 \subsection{Mixture experiments}\label{methods:mixtures}
 
