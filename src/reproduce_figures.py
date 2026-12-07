@@ -20,7 +20,6 @@ FIGURES = {
     "2": ["vep_performance_vs_throughput"],
     "3": ["mixture_training_histories"],
     "4": ["missense_readout_scaling"],
-    "5": ["hyperparameter_transfer"],
     "S1": ["dataset_timetree"],
     "S2": ["mendelian_comparison"],
     "S3": ["two_region_trajectories"],
@@ -28,8 +27,9 @@ FIGURES = {
     "S5": ["mixture_probe_trajectories"],
     "S6": ["vep_by_model_size"],
     "S7": ["vep_by_sequence_likelihood"],
-    "S8": ["regional_hyperparameter_transfer"],
-    "S9": ["sequence_loss_scaling"],
+    "S8": ["hyperparameter_transfer"],
+    "S9": ["regional_hyperparameter_transfer"],
+    "S10": ["sequence_loss_scaling"],
 }
 
 
@@ -134,7 +134,7 @@ def reproduce(figures, output, refit=False):
     tables, artwork = output / "plot_data", output / "figures"
     tables.mkdir()
     artwork.mkdir()
-    if figures.intersection({"4", "5", "S6", "S7", "S8", "S9"}):
+    if figures.intersection({"4", "S6", "S7", "S8", "S9", "S10"}):
         restore_sweeps(output / "sweeps")
     if refit:
         refit_probes(figures, output / "refitted")

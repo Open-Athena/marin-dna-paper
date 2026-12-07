@@ -347,9 +347,9 @@ def shape_legend_handles(include_reference: bool = True):
         linestyle="",
     )
     sweep = Line2D([0], [0], marker="o", **common)
-    optimal = Line2D([0], [0], marker="s", **common)
-    handles = [sweep, optimal]
-    labels = ["Sweep", "Optimal (predicted)"]
+    transferred = Line2D([0], [0], marker="s", **common)
+    handles = [sweep, transferred]
+    labels = ["Sweep", "Transferred"]
     if include_reference:
         handles.append(Line2D([0], [0], marker="*", markersize=10, **common))
         labels.append("Control (reference)")

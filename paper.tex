@@ -524,27 +524,6 @@ Terminal sequence monitoring loss was well described by a
 power-law relationship with parameter count
 (Figure~\ref{fig:missense-scaling}A; $R^2=0.999$).
 
-In a separate test of the training recipe, the 1.12B model had a lower
-overall monitoring loss with transferred settings than with the unchanged
-25M reference settings (0.98 versus 1.04). At all three validation sizes,
-the transferred AdamH learning rate gave the lowest observed loss among
-the rates tested (Figure~\ref{fig:transfer}A). Some alternatives to the
-transferred $\beta_2$ and $\epsilon$ yielded lower losses
-(Figure~\ref{fig:transfer}B,C). Supplementary
-Figure~\ref{fig:regional-transfer} shows the losses by genomic region.
-
-\begin{figure}
-\centering
-\includegraphics[width=\linewidth]{figures/hyperparameter_transfer.pdf}
-\caption{Overall sequence monitoring loss at 255M, 476M and 1.12B parameters when
-varying \textbf{(A)} the AdamH learning rate $\eta_H$, \textbf{(B)} the
-second-moment decay $\beta_2$, or \textbf{(C)} the optimizer denominator offset
-$\epsilon$. Squares mark the transferred settings. Circles vary the
-indicated parameter with all other settings fixed. Lines connect
-observations. The star in A marks the 1B model trained with all
-reference settings unchanged.}\label{fig:transfer}
-\end{figure}
-
 We evaluated variant prediction on the development partitions of the
 respective benchmarks. Despite the consistent improvement in sequence modeling,
 zero-shot prediction of Mendelian missense variants initially
@@ -652,13 +631,13 @@ particularly for tasks involving long-range regulatory interactions.
 % from versioned experiment artifacts; do not infer reproducibility settings.
 \subsection{Dataset construction}\label{methods:data}
 
-We constructed five pretraining datasets using two complementary
-approaches (Figure~\ref{fig:model-overview}A).
-Coding sequence (CDS), upstream and downstream regions were extracted
-from species-specific gene annotations across 499 animal genomes,
-while noncoding RNA (ncRNA) and enhancer-region datasets were
-constructed by identifying conserved, functionally annotated regions
-in the human genome and projecting them into 108 mammalian genomes.
+We constructed five pretraining datasets (Figure~\ref{fig:model-overview}A).
+Species-specific annotations locate protein-coding transcripts across
+diverse animals. We used their coordinates to extract coding sequence
+(CDS), upstream and downstream regions from 499 animal genomes. For noncoding RNA (ncRNA)
+and enhancer regions, we used whole-genome alignments to identify sequences
+in 108 placental mammals corresponding to conserved, annotated regions of
+the human genome.
 Alignments were used in dataset construction but were not supplied
 to the model during training.
 The taxonomic coverage of the two cohorts is shown as a time-resolved
@@ -712,23 +691,25 @@ TSS regions extended 256~bp on either side of annotated transcript
 starts.
 The ncRNA intervals comprised Ensembl-annotated exons after
 subtracting protein-coding transcript exons, without further
-biotype filtering.
+biotype filtering, and thus included pseudogene and retained-intron exons.
 Enhancer-region intervals comprised non-promoter cCREs from the
 ENCODE~\cite{encode2012integrated,luo2020encode,hitz2023encode,kagda2025encode}
 Registry V4~\citep{moore2026registry}, extended by 500~bp on each side.
-Both datasets therefore encompass broader sets of annotations than
-their names imply.
+This dataset includes non-promoter regulatory elements other than enhancers.
 
 The resulting 93,064 ncRNA and 468,131 enhancer-region windows
-were projected into 108 mammalian genomes, with one representative
+were projected into the 108 placental mammal genomes, with one representative
 per taxonomic family, using the Zoonomia 447-mammal
 alignment~\citep{cgl2023}, constructed with Progressive
 Cactus~\citep{armstrong2020cactus}, and
 halLiftover~\citep{hickey2013hal}.
-We retained mappings spanning a single chromosome and strand with
-lengths of 128--512~bp, resized them to 255~bp around their midpoints
-and extracted sequences in the mapped orientation using
-BEDTools~\citep{quinlan2010bedtools}.
+For each human window and target species, we retained mappings only if
+all fragments mapped to the same chromosome and strand. We collapsed
+the fragments to their spanning interval and retained spans of 128--512~bp.
+We resized each retained interval to 255~bp around its midpoint and used
+BEDTools~\citep{quinlan2010bedtools} to extract the sequence in the mapped
+orientation. Each human window thus contributed at most one sequence per
+target species before reverse-complement augmentation.
 Functional labels were inherited from the human source annotations
 rather than experimentally established in the target species.
 
@@ -753,11 +734,10 @@ Biopython~\citep{cock2009biopython} for data processing.
 
 \subsection{Architecture and training}\label{methods:architecture}
 
-We trained Marin DNA models using the Marin
-framework~\citep{marin} and its underlying language-model training
-library, Levanter, adapting the text-model training recipe to DNA.
-The models are causal, decoder-only
-Transformers~\citep{vaswani2017attention} based on
+We adopted Marin's text-model architecture and training recipe, using
+the Marin framework~\citep{marin} and its training library, Levanter.
+The architecture is a causal, decoder-only
+Transformer~\citep{vaswani2017attention} based on
 Qwen3~\citep{qwen2025qwen3}, with rotary positional
 embeddings~\citep{su2024roformer}, RMS
 normalization~\citep{zhang2019rmsnorm}, including query/key
@@ -768,19 +748,18 @@ separate input and output embeddings, and no dropout.
 Following Marin's architectural scaling rule, models with hidden
 width $D$ have $\mathrm{round}[D/(55+4\log_2 D)]$ layers,
 feed-forward width $4D$, and $D/128$ attention heads of dimension 128.
-The principal Marin DNA 1B model has 1,120,772,224 parameters,
+The principal Marin DNA 1B model has 1.12~billion parameters,
 hidden width 1920 and 19 layers.
 
-DNA sequences were tokenized at single-nucleotide resolution using
-a seven-token vocabulary comprising A, C, G, T, padding, unknown,
+To adapt the recipe to DNA, we tokenized sequences at single-nucleotide
+resolution using a seven-token vocabulary comprising A, C, G, T, padding, unknown,
 and beginning-of-sequence (BOS).
 Uppercase and lowercase bases shared token identities, with case
 information retained for loss weighting.
 Each training example comprised 255 nucleotides preceded by BOS,
 giving a 256-token input without an end-of-sequence token.
-Reverse-complement symmetry was encouraged through data augmentation
-(Section~\nameref{methods:data}) rather than enforced by the
-architecture.
+We used reverse-complement augmentation (Section~\nameref{methods:data}).
+The architecture does not enforce reverse-complement equivariance.
 
 Training minimized weighted next-nucleotide cross-entropy.
 To reduce the contribution of repetitive sequence, uppercase and
@@ -792,9 +771,10 @@ log-normalizer of the output logits.
 
 We used Adam-Hyperball (AdamH)~\citep{wen2026hyperball} for linear
 weight matrices, constraining their Frobenius norms to their initial
-values, and Adam~\citep{kingma2015adam} for the remaining parameters,
-with separate learning rates and gradient-norm clipping and no
-additional weight decay.
+values. We used Adam~\citep{kingma2015adam} for the remaining parameters,
+including token embeddings and normalization scales. The two parameter
+groups had separate learning rates. We applied gradient-norm clipping
+and no additional weight decay.
 Optimizer hyperparameters were calibrated on a smaller reference
 model and transferred across training configurations
 (Section~\nameref{methods:transfer}).
@@ -813,9 +793,10 @@ downstream intervals from GRCh38 (Section~\nameref{methods:data}) into
 non-overlapping 255-base windows and randomly sampled 16,384 windows
 per region without replacement.
 
-Training downweighted repeat-masked targets. For monitoring, we instead
-weighted targets by evolutionary conservation. Bases with a 241-mammal
-Cactus phyloP score~\citep{pollard2010phylop} of at least 2.27 received
+Training downweighted repeat-masked targets. To emphasize prediction
+at evolutionarily constrained nucleotides during monitoring, we weighted
+targets by conservation. Bases with a 241-mammal Cactus phyloP score
+of at least 2.27~\citep{pollard2010phylop,sullivan2023leveraging} received
 weight 1. All other bases, including those with missing scores, received
 weight 0.01. We calculated overall loss by summing the weighted negative
 log probabilities (natural logarithms) of target nucleotides across all
@@ -831,15 +812,17 @@ model had approximately 25.2M parameters, hidden width 512 and six layers. Its t
 budget was $T_0=2.5\times10^9$ input tokens with batches of $B_0=16{,}384$
 sequences. Calibration and transfer validation used a dataset-proportional
 mixture of CDS (73.19\%), upstream (20.62\%) and downstream (6.19\%)
-sequences. For each of five initialization scales, we used
-Vizier~\citep{vizierrepo} to jointly optimize seven hyperparameters by
-Bayesian search over the ranges used for text. Across searches, we selected
-the configuration with the lowest finite final loss on the human monitoring
-sets (Section~\nameref{methods:monitoring}).
+sequences. The reference search comprised approximately 200 trials.
+At each of five initialization scales, we used Vizier~\citep{vizierrepo}
+to vary seven optimizer and regularization parameters jointly. Across
+the five searches, we selected the configuration with the lowest finite
+terminal loss on the human monitoring sets (Section~\nameref{methods:monitoring}).
 
-The selected reference values, rounded here, were 0.0156 and 0.0299
-for the AdamH and Adam peak learning rates ($\eta_H$ and $\eta_A$),
-$\beta_1=0.668$, $\beta_2=0.907$ and $\epsilon=10^{-15}$. The
+The selected peak learning rates were $\eta_H=0.0156$ for AdamH and
+$\eta_A=0.0299$ for Adam. The decay factors for the moving
+averages of the gradients and squared gradients were $\beta_1=0.668$
+and $\beta_2=0.907$, respectively. The constant added to the optimizer
+denominator for numerical stability was $\epsilon=10^{-15}$. The
 gradient-norm clipping threshold was 0.995, the initialization scale
 was 0.02 and the z-loss coefficient was $4.31\times10^{-6}$.
 
@@ -848,7 +831,8 @@ we used Marin's transfer rules inspired by
 Complete(d)~\citep{mlodozeniec2025completed}. For a target batch of $B$
 sequences and a training horizon of $T$ input tokens, let
 $r=BT_0/(B_0T)$, with subscript 0 denoting the DNA reference settings.
-The transferred values were
+The transferred values depend on batch size and training horizon, with
+no explicit dependence on model size, and are given by
 \[
 \begin{aligned}
 \eta_H &= \min\!\left(0.03,
@@ -871,12 +855,16 @@ and horizon gave the same transferred settings at all three model sizes.
 At each size we compared the transferred configuration with runs varying
 $\eta_H$, $\beta_2$ or $\epsilon$ one at a time. At 1.12B we also tested
 the original reference settings at the target batch size and horizon.
-Six runs in the 1.12B $\beta_2$ sweep stopped after more than 99.9\% of
-scheduled training. We used the losses in their final summaries. One
-summary carried forward a loss measured at about 90\% of the training
-budget. With one run per setting,
-these comparisons assess local sensitivity and cannot establish a joint
-or global optimum.
+With one training run per setting, these comparisons assess local
+sensitivity and cannot establish a joint or global optimum.
+
+The transferred AdamH learning rate gave the lowest observed overall
+monitoring loss among the rates tested at all three model sizes. Some
+alternative $\beta_2$ and $\epsilon$ settings yielded lower losses than
+their transferred values. At 1.12B parameters, overall loss was 0.98
+with the transferred settings and 1.04 with the unchanged reference
+settings (Supplementary Figure~\ref{fig:transfer}). Supplementary
+Figure~\ref{fig:regional-transfer} shows the corresponding regional losses.
 
 \subsection{Mixture experiments}\label{methods:mixtures}
 
@@ -1402,17 +1390,7 @@ other development experiments.
 
 
 \section{Code availability}
-The \href{https://github.com/Open-Athena/marin-dna-paper}{marin-dna-paper}
-repository provides the analysis and plotting code, figure inputs,
-and links to the versioned training configurations. The figures can
-be rendered from the bundled data. Recomputing some measurements
-requires access to archived predictions, embeddings or run logs in
-external object storage. The development probe comparisons use archived
-predictions. Fresh fits for synonymous variants gave different probabilities
-from the archived Marin DNA 1B and Evo~2 1B fits.
-For the early upstream and CDS experiments,
-some optimizer defaults and final training durations remain unknown.
-BOS handling in historical tokenization caches also remains unverified.
+\textit{TODO: Complete this section during the reproducibility pass.}
 
 \section{Data availability}
 The paper repository identifies the inspected training datasets and their
@@ -1682,11 +1660,25 @@ Pearson's correlation coefficient.}\label{fig:loss-vep}
 
 \begin{figure}
 \centering
+\includegraphics[width=\linewidth]{figures/hyperparameter_transfer.pdf}
+\caption{Overall sequence monitoring loss at 255M, 476M and 1.12B parameters when
+varying \textbf{(A)} the AdamH learning rate $\eta_H$, \textbf{(B)} the
+second-moment decay $\beta_2$, or \textbf{(C)} the optimizer denominator offset
+$\epsilon$. Squares mark the transferred settings. Circles vary the
+indicated parameter with all other settings fixed. Lines connect
+observations. The star in A marks the 1B model trained with all
+reference settings unchanged. We used the latest available summary loss
+for each run. For one 1.12B $\beta_2$ setting, this loss was measured
+at approximately 90\% of the intended training budget.}\label{fig:transfer}
+\end{figure}
+
+\begin{figure}
+\centering
 \includegraphics[width=\linewidth]{figures/regional_hyperparameter_transfer.pdf}
 \caption{Region-specific hyperparameter transfer. Monitoring loss versus
 AdamH learning rate, $\beta_2$, and $\epsilon$, evaluated separately for
 CDS, upstream, and downstream monitoring sequences from the same training
-runs as Figure~\ref{fig:transfer}.
+runs as Supplementary Figure~\ref{fig:transfer}.
 Squares mark transferred settings; circles mark tested alternatives.}\label{fig:regional-transfer}
 \end{figure}
 \begin{figure}
