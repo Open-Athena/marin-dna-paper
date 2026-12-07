@@ -515,22 +515,38 @@ representing $\pm$ one bootstrap standard error.}
 We trained eight Marin DNA models ranging from 46M to 4B
 parameters, using the same dataset-proportional mixture of
 coding, upstream and downstream sequences and approximately
-85B input tokens per model. Optimizer hyperparameters were
-calibrated on a 25M-parameter reference model and transferred
-to larger models (Methods).
+85B input tokens per model.
 Both training loss and loss on a fixed collection of
 conservation-weighted human sequences generally decreased
 with increasing model size throughout training
-(Supplementary Figure~S9).
+(Supplementary Figure~\ref{fig:scaling}).
 Terminal sequence monitoring loss was well described by a
 power-law relationship with parameter count
 (Figure~\ref{fig:missense-scaling}A; $R^2=0.999$).
-The genomic loci used to monitor sequence loss were not
-excluded from pretraining (Methods).
-Variant prediction experiments were conducted on the
-development partitions of the respective benchmarks.
 
-Despite the consistent improvement in sequence modeling,
+In a separate test of the training recipe, the 1.12B model had a lower
+overall monitoring loss with transferred settings than with the unchanged
+25M reference settings (0.98 versus 1.04). At all three validation sizes,
+the transferred AdamH learning rate gave the lowest observed loss among
+the rates tested (Figure~\ref{fig:transfer}A). Some alternatives to the
+transferred $\beta_2$ and $\epsilon$ yielded lower losses
+(Figure~\ref{fig:transfer}B,C). Supplementary
+Figure~\ref{fig:regional-transfer} shows the losses by genomic region.
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{figures/hyperparameter_transfer.pdf}
+\caption{Overall sequence monitoring loss at 255M, 476M and 1.12B parameters when
+varying \textbf{(A)} the AdamH learning rate $\eta_H$, \textbf{(B)} the
+second-moment decay $\beta_2$, or \textbf{(C)} the optimizer denominator offset
+$\epsilon$. Squares mark the transferred settings. Circles vary the
+indicated parameter with all other settings fixed. Lines connect
+observations. The star in A marks the 1B model trained with all
+reference settings unchanged.}\label{fig:transfer}
+\end{figure}
+
+We evaluated variant prediction on the development partitions of the
+respective benchmarks. Despite the consistent improvement in sequence modeling,
 zero-shot prediction of Mendelian missense variants initially
 improved with increasing model size but deteriorated beyond
 an intermediate size (Figure~\ref{fig:missense-scaling}B).
@@ -789,6 +805,79 @@ and on H100 GPUs for the controlled two-region experiment.
 Training budgets count model-input tokens, including BOS. Batch sizes
 are effective numbers of sequences per optimizer update.
 
+\subsection{Sequence loss monitoring}\label{methods:monitoring}
+
+For hyperparameter calibration, transfer validation and model scaling,
+we used three fixed sets of human sequences. We tiled CDS, upstream and
+downstream intervals from GRCh38 (Section~\nameref{methods:data}) into
+non-overlapping 255-base windows and randomly sampled 16,384 windows
+per region without replacement.
+
+Training downweighted repeat-masked targets. For monitoring, we instead
+weighted targets by evolutionary conservation. Bases with a 241-mammal
+Cactus phyloP score~\citep{pollard2010phylop} of at least 2.27 received
+weight 1. All other bases, including those with missing scores, received
+weight 0.01. We calculated overall loss by summing the weighted negative
+log probabilities (natural logarithms) of target nucleotides across all
+three regions and dividing by the sum of their weights. Regional losses
+used the same calculation within each region. The monitored loci were
+not excluded from pretraining, so these losses do not measure
+generalization to held-out genomic regions.
+
+\subsection{Hyperparameter transfer}\label{methods:transfer}
+
+We adapted Marin's text-model calibration procedure to DNA. The reference
+model had approximately 25.2M parameters, hidden width 512 and six layers. Its training
+budget was $T_0=2.5\times10^9$ input tokens with batches of $B_0=16{,}384$
+sequences. Calibration and transfer validation used a dataset-proportional
+mixture of CDS (73.19\%), upstream (20.62\%) and downstream (6.19\%)
+sequences. For each of five initialization scales, we used
+Vizier~\citep{vizierrepo} to jointly optimize seven hyperparameters by
+Bayesian search over the ranges used for text. Across searches, we selected
+the configuration with the lowest finite final loss on the human monitoring
+sets (Section~\nameref{methods:monitoring}).
+
+The selected reference values, rounded here, were 0.0156 and 0.0299
+for the AdamH and Adam peak learning rates ($\eta_H$ and $\eta_A$),
+$\beta_1=0.668$, $\beta_2=0.907$ and $\epsilon=10^{-15}$. The
+gradient-norm clipping threshold was 0.995, the initialization scale
+was 0.02 and the z-loss coefficient was $4.31\times10^{-6}$.
+
+Following prior work on hyperparameter transfer~\citep{yang2021transfer},
+we used Marin's transfer rules inspired by
+Complete(d)~\citep{mlodozeniec2025completed}. For a target batch of $B$
+sequences and a training horizon of $T$ input tokens, let
+$r=BT_0/(B_0T)$, with subscript 0 denoting the DNA reference settings.
+The transferred values were
+\[
+\begin{aligned}
+\eta_H &= \min\!\left(0.03,
+    \eta_{H,0}\sqrt{B/B_0}(T_0/T)^{0.3}\right),\\
+\eta_A &= \min\!\left(0.03,\eta_{A,0}\sqrt{r}\right),\\
+\epsilon &= \epsilon_0/\sqrt{r},\\
+\beta_2 &= \mathrm{clip}\!\left(
+    \beta_{2,0}^{B/B_0},0.5,0.9999\right).
+\end{aligned}
+\]
+Marin's text-model recipe uses an AdamH horizon exponent of 0.3 in place
+of the 0.5 in the published Complete(d) prescription. For DNA, we raised the
+learning-rate cap from 0.01 to 0.03 and lowered the $\beta_2$ floor from
+0.9 to 0.5. We retained the calibrated $\beta_1$, clipping threshold,
+initialization scale and z-loss coefficient.
+
+We tested transfer at 255M, 476M and 1.12B parameters, with batches of
+4,096 sequences and a target of 10B input tokens. The common batch size
+and horizon gave the same transferred settings at all three model sizes.
+At each size we compared the transferred configuration with runs varying
+$\eta_H$, $\beta_2$ or $\epsilon$ one at a time. At 1.12B we also tested
+the original reference settings at the target batch size and horizon.
+Six runs in the 1.12B $\beta_2$ sweep stopped after more than 99.9\% of
+scheduled training. We used the losses in their final summaries. One
+summary carried forward a loss measured at about 90\% of the training
+budget. With one run per setting,
+these comparisons assess local sensitivity and cannot establish a joint
+or global optimum.
+
 \subsection{Mixture experiments}\label{methods:mixtures}
 
 We compared training on individual functional-region datasets with
@@ -861,215 +950,40 @@ data ordering, and optimization schedules differ together.
 They therefore do not isolate the causal effect of introducing
 particular functional regions at different stages of training.
 
-\subsection{Hyperparameter transfer}\label{methods:transfer}
+\subsection{Scaling experiments}\label{methods:scaling}
 
-We calibrated optimizer hyperparameters on a small reference model
-and applied fixed transfer rules at larger scales, following previous
-work on hyperparameter transfer
-\citep{yang2021transfer,mlodozeniec2025completed}.
-This approach allowed us to use a consistent optimization procedure
-across model sizes without independently tuning each model.
-All calibration and transfer runs used the architecture family described in
-Section~\nameref{methods:architecture}, with 255 DNA bases plus BOS,
-and a dataset-proportional mixture of CDS, upstream, and downstream
-sequences with sampling weights 0.7319, 0.2062, and 0.0619,
-respectively.
+We trained one model at each of eight sizes, with estimated parameter
+counts of 45.9M, 75.5M, 128.5M, 254.8M, 475.9M, 1.12B, 2.27B and
+4.02B. All models used the dataset-proportional mixture of CDS, upstream
+and downstream sequences described in Section~\nameref{methods:transfer},
+with an effective batch of 1,536 sequences. We held exposure fixed at
+approximately 84.77B input tokens per model, one nominal pass through
+the source mixture. Computational expenditure increased with model size.
+We applied the transfer rules at this batch size and horizon without
+size-specific retuning and used the terminal checkpoint of every run
+for the downstream comparisons.
 
-The reference model had approximately 25.2M parameters, hidden width
-512, and six layers. We trained it for a configured 2.5B model-input
-tokens using batches of 16,384 sequences (4,194,304 tokens per update).
-Optimization used AdamH for linear-layer weights and Adam for the
-remaining parameters, with separate peak learning rates $\eta_H$ and
-$\eta_A$, respectively.
-We performed five hyperparameter searches using
-Vizier~\citep{vizierrepo}, one for each initialization scale, jointly
-varying seven optimizer and regularization parameters.
-Among runs with finite results, we selected the configuration with the
-lowest final sequence loss on the fixed human monitoring datasets
-(Section~\nameref{methods:scaling}). The selected initialization scale was
-0.02 and the z-loss weight was $4.31288\times10^{-6}$ (Supplementary
-Table~\ref{tab:transfer-search}).
-
-We applied the Complete(d)-inspired transfer rules
-\citep{mlodozeniec2025completed} implemented in Marin.
-For reference batch size $B_0=16{,}384$ sequences and training horizon
-$T_0=2.5\times10^9$ model-input tokens, let $B$ and $T$ denote the
-target batch size and horizon, and define $r=BT_0/(B_0T)$.
-The transferred optimizer parameters were
+To summarize the dependence of overall monitoring loss $L$ on parameter
+count $N$, we fitted the power law~\citep{kaplan2020scaling}
 \[
-\begin{aligned}
-\eta_H &= \min\!\left(0.03,
-    \eta_{H,0}\sqrt{B/B_0}(T_0/T)^{0.3}\right),\\
-\eta_A &= \min\!\left(0.03,\eta_{A,0}\sqrt{r}\right),\\
-\epsilon &= \epsilon_0/\sqrt{r},\\
-\beta_2 &= \mathrm{clip}\!\left(
-    \beta_{2,0}^{B/B_0},0.5,0.9999\right).
-\end{aligned}
+L(N) = A N^{-\alpha} + L_{\infty}
 \]
-Initialization scale, $\beta_1$, gradient-clipping threshold, and
-z-loss weight were retained from the reference calibration.
-The AdamH training-horizon exponent of 0.3 was inherited from
-Marin's text-model recipe rather than fitted to DNA, and differs
-from the exponent of 0.5 in the Complete(d) prescription.
-These rules depend on batch size and training horizon, without an
-additional explicit dependence on model size.
+by unweighted nonlinear least squares in loss space using the eight terminal
+checkpoints (Figure~\ref{fig:missense-scaling}A). The fit describes the
+observed range at a fixed token budget and does not estimate compute-optimal
+scaling. Supplementary Figure~\ref{fig:scaling} shows the training and
+monitoring loss trajectories.
 
-We evaluated transfer at approximately 255M, 476M, and 1.12B
-parameters, using batches of 4,096 sequences and a configured
-10B-model-input-token training horizon.
-Because batch size and training horizon were identical across
-these experiments, the transfer rules predicted the same settings
-at all three scales:
-$\eta_H=0.00513490$, $\eta_A=0.00747379$,
-$\beta_2=0.975819$, and $\epsilon=4\times10^{-15}$.
-At each scale, we trained a model using all transferred settings
-and performed three one-parameter-at-a-time sweeps around this
-configuration, varying $\eta_H$, $\beta_2$, or $\epsilon$ while
-holding the other parameters fixed.
-The $\eta_H$ sweep therefore held the Adam learning rate $\eta_A$
-at its transferred value.
-At 1.12B parameters, we additionally evaluated a control using
-the unmodified reference-model settings at the target batch size
-and training horizon.
-The tested values are given in Supplementary
-Table~\ref{tab:transfer-search}.
-
-\begin{figure}
-\centering
-\includegraphics[width=\linewidth]{figures/hyperparameter_transfer.pdf}
-\caption{Hyperparameter transfer at 255M, 476M, and 1B parameters.
-\textbf{(A)} AdamH learning rate $\eta_H$.
-\textbf{(B)} Adam $\beta_2$, the decay rate for the exponential moving
-average of squared gradients. \textbf{(C)} Adam $\epsilon$, the constant
-added to the denominator for numerical stability. Circles vary the
-indicated parameter with other settings fixed; squares mark the
-transferred settings. The star
-in A is the 1B control using all reference-optimal settings unchanged.
-The transferred learning rate gives the lowest observed monitoring loss
-among tested values at each scale; some tested $\beta_2$ and $\epsilon$
-settings improve on their transferred anchors.}\label{fig:transfer}
-\end{figure}
-
-
-Figure~\ref{fig:transfer} compares monitoring loss across the
-tested hyperparameters, with regional losses from the same runs
-shown in Supplementary Figure~\ref{fig:regional-transfer}.
-The transferred AdamH learning rate achieved the lowest observed
-overall monitoring loss among the tested values at all three model
-sizes, whereas some alternative $\beta_2$ and $\epsilon$ settings
-performed better than their transferred values.
-Each setting was evaluated in a single training run, without
-replication; plotted lines connect observed values rather than
-fitted response curves.
-These experiments assess the usefulness and local sensitivity of
-the transferred recipe, rather than establishing jointly or
-globally optimal hyperparameters.
-Trial outcomes are reported in Supplementary Section~\nameref{supp:transfer-details}.
-
-
-\subsection{Scaling experiments and loss monitoring}
-\label{methods:scaling}
-
-To study the effect of model size on sequence modeling and variant
-prediction, we trained eight models. Their parameter counts, estimated
-from the training configurations, were 45.9M, 75.5M, 128.5M, 254.8M,
-475.9M, 1.12B, 2.27B and 4.02B.
-All models used the same dataset-proportional mixture of CDS, upstream,
-and downstream sequences (sampling weights 0.7319, 0.2062, and 0.0619),
-rather than the balanced or five-region mixtures described in
-Section~\nameref{methods:mixtures}.
-Training used 255-base sequences preceded by BOS, with an effective
-batch size of 1,536 sequences (393,216 input tokens per update).
-We held exposure fixed at approximately 84.77B model-input tokens per
-model, corresponding to one nominal pass through the source mixture.
-Computational expenditure therefore increased with model size.
-
-All model sizes used the hyperparameters transferred from the reference
-calibration (Section~\nameref{methods:transfer}), evaluated at the
-scaling experiment's batch size and training horizon.
-The transferred AdamH and Adam learning rates were 0.00165607 and
-0.00157196, respectively, with $\beta_2=0.990863$ and
-$\epsilon=1.90177\times10^{-14}$.
-Initialization scale, $\beta_1$, gradient clipping, and z-loss weight
-were retained from the reference calibration.
-Training used the standard learning-rate schedule, with 10\% warmup
-and linear decay over the final 20\% of training.
-We trained one model at each size without size-specific retuning,
-and used the terminal checkpoint of each run for all downstream
-comparisons (Figure~\ref{fig:missense-scaling}B,C and Supplementary
-Figures~\ref{fig:downstream} and~\ref{fig:loss-vep}).
-
-We constructed fixed human sequence datasets to monitor loss during
-training and hyperparameter selection.
-These comprised CDS, upstream, and downstream regions from the GRCh38
-reference genome (RefSeq assembly \texttt{GCF\_000001405.40}),
-using the corresponding interval definitions described in
-Section~\nameref{methods:data}.
-Each region was tiled into non-overlapping 255-base windows, from
-which 16,384 sequences were sampled without replacement.
-Unlike training sequences, where lowercase bases indicate repeat
-masking, monitoring sequences used case to encode evolutionary
-conservation. Bases with Cactus 241-mammal phyloP scores of at least
-2.27 were uppercase, while all other bases, including positions
-without scores, were lowercase
-\citep{pollard2010phylop}.
-The monitored genomic loci were not excluded from pretraining.
-
-
-
-
-Monitoring loss was calculated as weighted next-nucleotide
-cross-entropy using natural logarithms, with uppercase and lowercase
-targets assigned weights of 1 and 0.01, respectively.
-Overall monitoring loss was computed by pooling weighted token losses
-across the three regional datasets and dividing by the sum of their
-token weights, rather than averaging the regional losses.
-Consequently, equal numbers of sequences in each region did not
-necessarily contribute equally to the overall statistic.
-The same monitoring datasets were used for reference hyperparameter
-selection, transfer validation, and the scaling experiments
-(Figure~\ref{fig:transfer} and Supplementary Figure~\ref{fig:scaling}).
-Because the monitored loci were not withheld from training, this
-statistic measures sequence-modeling performance on a fixed,
-conservation-weighted collection of human sequences rather than
-generalization to independent genomic regions.
-Moreover, training and monitoring losses use different case-encoding
-conventions and should not be interpreted as a conventional
-training--test generalization gap.
-
-We examined sequence-loss scaling using the training and monitoring
-loss trajectories shown in Supplementary Figure~\ref{fig:scaling}.
-To summarize the relationship between model size and terminal
-monitoring loss, we fitted the power-law relationship
-\citep{kaplan2020scaling}
-\[
-L(N) = A N^{-\alpha} + L_{\infty},
-\]
-where $N$ is the model parameter count and $L(N)$ is the terminal
-overall monitoring loss.
-The fit used unweighted nonlinear least squares in loss space,
-using all eight model endpoints.
-The fitted relationship and coefficient of determination ($R^2$)
-are shown in Figure~\ref{fig:missense-scaling}A; fitting procedures and
-diagnostics are described in Supplementary
-Section~\nameref{supp:scaling-details}.
-This is a descriptive relationship at a fixed training-token budget,
-rather than an estimate of compute-optimal scaling or evidence for
-extrapolation beyond the tested model sizes.
-
-
-For Supplementary Figure~\ref{fig:loss-vep} we related variant prediction
-to the negative terminal conservation-weighted loss for the corresponding
-monitoring region. We matched missense, splicing and synonymous variants
-to CDS, promoter and 5$'$ UTR variants to upstream sequence, and
-3$'$ UTR variants to downstream sequence. For each of six Mendelian and
-two SGE classes, we used the paired zero-shot and probe AUPRCs at the eight
-model-size endpoints (Section~\nameref{methods:statistics}). We fitted a
-separate ordinary least-squares line with intercept for each benchmark,
-class and readout and calculated Pearson's $r$. All eight endpoints had
-equal weight irrespective of their AUPRC SEs. These descriptive associations
-across sizes use one trained model per size and do not establish a causal
-effect of regional monitoring loss on variant prediction.
+We also related variant prediction to negative terminal monitoring loss
+in the corresponding region (Supplementary Figure~\ref{fig:loss-vep}).
+We matched missense, splicing and synonymous variants to CDS, promoter
+and 5$'$ UTR variants to upstream sequence, and 3$'$ UTR variants to
+downstream sequence. For each of six Mendelian and two SGE classes, we
+regressed the zero-shot and probe AUPRCs separately on negative regional
+loss across the eight model sizes. We fitted ordinary least-squares lines
+with an intercept, weighting each size equally, and calculated Pearson's
+$r$. These associations across model sizes do not establish a causal
+effect of regional loss on variant prediction.
 
 \subsection{Evaluation benchmarks}\label{methods:benchmarks}
 
@@ -1528,44 +1442,6 @@ the Registry of candidate cis-regulatory elements.
 \renewcommand{\thetable}{S\arabic{table}}
 \renewcommand{\theHtable}{supp.\arabic{table}}
 
-\begin{table}[tp]
-\centering\small\setlength{\tabcolsep}{3pt}
-\caption{Reference calibration search and target-scale validation grids.
-Reference parameters were searched jointly within each initialization
-search; target parameters were varied one at a time around the transferred
-anchor. Values are rounded for display.}
-\label{tab:transfer-search}
-\begin{tabularx}{\linewidth}{@{}LLr@{}}
-\toprule
-Parameter & Search range & Selected \\
-\midrule
-Initialization scale & 0.04, 0.02, 0.01, 0.005, 0.0025 & 0.02 \\
-AdamH learning rate $\eta_H$ & $[5\times10^{-5},0.03]$ & 0.0155661 \\
-Adam learning rate $\eta_A$ & $[5\times10^{-5},0.03]$ & 0.0298951 \\
-$\beta_1$ & $[0.5,1.0]$ & 0.667560 \\
-$\beta_2$ & $[0.5,1.0]$ & 0.906727 \\
-$\epsilon$ & $[10^{-15},10^{-3}]$ & $10^{-15}$ \\
-Gradient-clipping threshold & $[0.1,1.0]$ & 0.995188 \\
-Z-loss weight & $[10^{-7},0.1]$ & $4.31288\times10^{-6}$ \\
-\bottomrule
-\end{tabularx}
-\par\medskip
-\begin{tabularx}{\linewidth}{@{}lL@{}}
-\toprule
-Parameter & Target grid including transferred anchor \\
-\midrule
-$\eta_H$ & Seven logarithmically spaced values from
-$8.78906\times10^{-4}$ to $0.03$, with central value $0.00513490$. \\
-$\beta_2$ & Seven linearly spaced values from $0.951737$ to $0.9999$,
-with central value $0.975819$, plus lower values
-$0.7$, $0.783912$, and $0.867825$. \\
-$\epsilon$ & Anchor $4\times10^{-15}$; six logarithmically spaced
-values above it through $10^{-3}$, and three below it with the same
-multiplicative spacing, reaching $8\times10^{-21}$. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
 \subsection{Controlled two-region mixture comparison}
 \label{supp:two-region}
 
@@ -1589,62 +1465,6 @@ were 3.0 points (0.6 to 5.7) for missense variants and 2.0 points
 These intervals describe variation in the evaluation sample for a
 single training run of each mixture, and do not measure variation
 across independent training runs.
-
-\subsection{Hyperparameter search and transfer validation details}
-\label{supp:transfer-details}
-
-Each of the five Vizier searches proposed four trials per round for
-up to ten rounds. Each search varied the seven parameters jointly
-over the ranges in Supplementary Table~\ref{tab:transfer-search}.
-Of a maximum of 200 trials, 195 finished and 183 yielded finite
-monitoring losses.
-The lowest final monitoring loss among these trials was 1.228545.
-
-Counting the transferred configuration once, there were 25 runs
-at each of 255M and 476M parameters and 26 at 1.12B parameters,
-including an additional unchanged-reference control at the
-largest size.
-
-Of the 76 recorded runs, 70 were marked finished and six were
-marked crashed after more than 99.9\% of their configured steps.
-For these six runs we used the monitoring loss in the last summary.
-For one 1.12B $\beta_2$ run, that summary contained a loss measured
-earlier in training.
-
-\subsection{Scaling experiment and loss-monitoring details}
-\label{supp:scaling-details}
-
-For the human monitoring datasets, we retained windows on chromosomes
-with RefSeq-to-UCSC name mappings. Each regional set contained 16,384
-windows sampled without replacement (Section~\nameref{methods:scaling}).
-
-For Supplementary Figure~\ref{fig:scaling}, logged training losses were subsampled
-at the optimizer steps for which monitoring loss was also recorded.
-Step zero was excluded from the logarithmic horizontal axis, and
-observed points were connected without smoothing.
-The terminal monitoring-loss scaling relationship in
-Figure~\ref{fig:missense-scaling}A was fitted using
-SciPy's \texttt{curve\_fit}, minimizing unweighted squared residuals
-in loss space.
-The parameter bounds were $A\geq0$, $0\leq\alpha\leq5$, and
-$0\leq L_{\infty}\leq\min_i L_i$, with a maximum of 10,000 function
-evaluations.
-We checked convergence, finite parameter covariance, and that
-fitted parameters were not within 1\% of their bounds, measured
-relative to the bounded interval or parameter magnitude for the
-unbounded amplitude.
-The reported coefficient of determination was calculated from
-the eight terminal losses as
-\[
-R^2 =
-1-\frac{\sum_i(L_i-\widehat{L}_i)^2}
-        {\sum_i(L_i-\overline{L})^2},
-\]
-where $\widehat{L}_i$ denotes the fitted loss and $\overline{L}$
-the mean observed loss.
-The fit was descriptive and was not used to select model sizes
-or extrapolate performance beyond the observed range.
-
 
 \subsection{Variant-scoring implementation details}
 \label{supp:scoring-details}
@@ -1863,7 +1683,7 @@ Pearson's correlation coefficient.}\label{fig:loss-vep}
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/regional_hyperparameter_transfer.pdf}
-\caption{Region-specific hyperparameter transfer. Validation loss versus
+\caption{Region-specific hyperparameter transfer. Monitoring loss versus
 AdamH learning rate, $\beta_2$, and $\epsilon$, evaluated separately for
 CDS, upstream, and downstream monitoring sequences from the same training
 runs as Figure~\ref{fig:transfer}.
@@ -1876,10 +1696,7 @@ Squares mark transferred settings; circles mark tested alternatives.}\label{fig:
 Eight Marin DNA models from 46M to 4.02B parameters were each trained
 on approximately 84.77B model-input tokens from the dataset-proportional
 CDS/upstream/downstream mixture. Curves show logged training loss and
-conservation-weighted human monitoring loss; monitoring loci were not
-withheld from pretraining. Training losses are shown at steps with
-recorded monitoring loss, without smoothing; step zero is omitted from
-the logarithmic axis. The terminal monitoring-loss fit is shown in
+conservation-weighted human monitoring loss at matched training steps. The terminal monitoring-loss fit is shown in
 Figure~\ref{fig:missense-scaling}A.}\label{fig:scaling}
 \end{figure}
 \end{document}
