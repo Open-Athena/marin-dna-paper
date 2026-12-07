@@ -868,10 +868,19 @@ Figure~\ref{fig:regional-transfer} shows the corresponding regional losses.
 
 \subsection{Mixture experiments}\label{methods:mixtures}
 
-Dataset-proportional sampling weights each functional region by its
-number of available sequences. Uniform sampling gives each region
-equal weight. Even with equal regional weights, species can be sampled
-unequally because they contribute different numbers of sequences.
+Our pretraining datasets differ substantially in size, functional
+composition and taxonomic coverage.
+We investigated how the allocation of training exposure across
+these datasets influences variant prediction, considering both
+the relative sampling weights of functional regions and how the
+mixture changes during training.
+
+We considered two basic sampling strategies: dataset-proportional
+sampling, in which each dataset is sampled in proportion to its
+size, and uniform sampling, in which each dataset is sampled
+with equal probability.
+Uniform sampling across functional regions does not imply
+uniform sampling across species.
 
 \paragraph{Controlled two-region comparison}
 To test how the allocation of training exposure between upstream and
