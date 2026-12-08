@@ -34,6 +34,8 @@ comparable zero-shot performance to Evo 2 40B and higher macro-AUPRC with
 linear probes, while requiring approximately 2,000-fold fewer estimated
 training FLOPs and 2,500-fold less GPU time in our variant-scoring
 configurations.
+The linear-probe advantage reversed when class AUPRCs were weighted by
+benchmark sample size rather than equally across variant classes.
 Our training-data experiments demonstrate the importance of functional-region sampling
 and suggest benefits from combining broad evolutionary coverage with targeted functional enrichment.
 Model scaling improved the predictive capabilities of
@@ -43,9 +45,10 @@ prediction deteriorated.
 \textbf{Conclusions:}
 Compact, conventional Transformers can make large-scale
 genomic variant prediction substantially more accessible.
-Our findings motivate training strategies that account for
-both functional and evolutionary diversity, and demonstrate
-the importance of evaluating learned representations
+Our findings motivate the joint design of functionally stratified
+evaluations and pretraining mixtures that account for both functional
+and evolutionary diversity. They also demonstrate the importance of
+evaluating learned representations
 alongside likelihood-based predictions.
 
 
@@ -137,6 +140,12 @@ These findings suggest that developing broadly useful genomic
 language models requires consideration of both the biological
 composition of their training data and how the information
 they acquire is evaluated.
+The relative abundance of different functional sequences in available
+genomes, and the relative availability of annotated variants with which
+to evaluate models, need not reflect the biological importance of the
+functions they represent. Functionally stratified evaluations may
+therefore provide a useful basis for designing pretraining mixtures
+intended to support a broad range of biological applications.
 
 Here, we develop Marin DNA, a family of genomic language models
 built using Marin, an open-source framework for the training
@@ -347,6 +356,19 @@ higher AUPRC for ncRNA variants (56.2\% versus 23.4\%).
 The ncRNA class accounted for approximately three-quarters
 of the overall macro-AUPRC advantage of Marin DNA over Evo 2
 40B under linear probing.
+
+Under linear probing, Evo~2 40B achieved higher AUPRC for missense,
+splicing and synonymous variants, whereas Marin DNA achieved higher
+AUPRC for the other five classes (Supplementary Figure~\ref{fig:benchmarks}B).
+Missense and splicing variants together accounted for 68.7\% of the
+eligible reserved test variants but contributed only 25\% of the
+macro-average (Table~\ref{tab:benchmarks}). Weighting class AUPRCs by
+their sample sizes reversed the relative ranking of the two models
+(46.2\% for Marin DNA and 47.9\% for Evo~2 40B). The Marin DNA minus
+Evo~2 difference was $-1.7$ percentage points (paired 95\% confidence
+interval, $-4.6$ to $1.6$). Thus, the relative performance of the models
+depended on the importance assigned to different variant classes.
+
 These differences in regional performance were even more
 apparent when we considered models that exploit other
 sources of biological information. The alignment-based
@@ -458,6 +480,12 @@ Conversely, Staged initially performed poorly on distal and
 ncRNA variants, but prediction of both classes improved
 markedly following the introduction of the additional
 mammalian datasets (Figure~\ref{fig:mixtures}E,F).
+The construction of these additional datasets was important because the
+protein-coding transcript annotations used to build the first three
+datasets did not explicitly identify distal regulatory or noncoding RNA
+sequences. Projecting conserved, functionally annotated human regions
+into other mammalian genomes enabled us to explicitly control the
+representation of these sequences during pretraining.
 These observations suggest that training on sequences
 spanning deep evolutionary timescales may provide a useful
 foundation for subsequent enrichment with more taxonomically
@@ -567,6 +595,47 @@ solely through zero-shot scoring may therefore underestimate
 the benefits of increasing model scale.
 
 \section{Discussion}
+
+A broader implication of our results is that the development of genomic
+language models may benefit from closer integration of evaluation design
+and pretraining-data construction. The relative availability of annotated
+pathogenic variants can reflect historical ascertainment and differences
+in our ability to identify the consequences of variation in different
+functional regions. Weighting predictive performance by the number of
+available variants may therefore obscure capabilities that are important
+for particular biological applications (Supplementary Figure~\ref{fig:benchmarks}B,
+Table~\ref{tab:benchmarks}). Functionally stratified evaluations provide
+a means of identifying such capabilities and their deficiencies, while
+the relative importance assigned to different functional classes can be
+chosen to reflect the intended applications of a model.
+
+Our training-data experiments suggest that a similar principle applies
+to the construction of pretraining mixtures. The relative abundance of
+functional sequences in available genomic datasets need not determine
+their relative representation during training. In our controlled
+two-region experiment, balanced sampling improved the mean predictive
+performance across promoter and missense variants relative to
+dataset-proportional sampling (Supplementary Figure~\ref{fig:two-region-trajectories}C).
+In the five-region experiments, the introduction of additional functional
+datasets was accompanied by marked improvements in the prediction of distal
+and ncRNA variant effects (Figure~\ref{fig:mixtures}E--G). These observations
+suggest that constructing training datasets that correspond to biologically
+meaningful evaluation categories can provide an effective means of shaping
+the predictive capabilities of genomic language models.
+
+An important challenge is therefore to identify functional sequences across
+species in a way that enables their representation during training to be
+controlled. For example, projecting conserved, annotated human regulatory
+regions into other mammalian genomes allowed us to enrich the training
+mixture for sequences that were not explicitly targeted by our
+annotation-derived datasets (Figure~\ref{fig:model-overview}A). Once such
+datasets have been constructed, even simple sampling strategies may be
+effective. Further work should investigate how best to define functional
+categories, select the species and evolutionary timescales represented
+within them, and optimize their relative sampling weights and order of
+introduction during training. More sophisticated approaches to data-mixture
+optimization may build on this biological stratification.
+
 \begin{itemize}
 
 \item Develop the practical implications of a standard, openly developed
@@ -594,11 +663,8 @@ complement alignments, conservation scores, and functional-genomics models even
 in data-rich species.
 Human VEP alone does not establish cross-species transfer; evaluating that
 transfer will require broader population-genetic or experimental datasets.
-\item Discuss opportunities for better mixtures, optimization, regularization,
-and further scaling. In particular, examine which species and evolutionary
-timescales to include,
-which functional regions to sample and how to identify them,
-how to weigh them, and when during training to introduce them.
+\item Discuss opportunities for better optimization, regularization and
+further scaling.
 \item Assess adaptation of decoder-only language models into bidirectional
 encoders with further training, so that the initial causal architecture need
 not permanently constrain the model to left-to-right representations.
@@ -1198,6 +1264,11 @@ class. Out-of-fold probabilities from probes fitted on different sets of
 chromosomes need not share a common scale. Ranking within chromosomes
 avoids comparing probabilities across fits. Macro-AUPRC is the unweighted
 mean of the eligible class AUPRCs.
+To assess the sensitivity of the aggregate comparison to the relative
+representation of variant classes in the benchmark, we additionally
+calculated a sample-size-weighted mean of class AUPRCs for the reserved
+Mendelian test partition, weighting each of the eight eligible classes by
+its number of variants.
 
 On the reserved Mendelian test, we pooled variants across test chromosomes
 to calculate each class AUPRC (Supplementary Figure~\ref{fig:benchmarks}) and averaged
@@ -1223,6 +1294,9 @@ across classes and identical across models and readouts. In each draw we
 calculated pooled AUPRC for each class and averaged the eight values for
 each model and readout. For each readout, we then took the difference
 between the Marin DNA and Evo~2 40B means.
+For the sample-size-weighted comparison, we applied the same fixed class
+weights to the class AUPRCs in each bootstrap draw and calculated the
+paired difference between models.
 
 For the two-region development experiment, we likewise used the same draws
 across mixtures and checkpoints. Within each draw we averaged promoter and
