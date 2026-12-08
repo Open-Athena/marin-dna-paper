@@ -68,8 +68,8 @@
   },
   "pooled_test_outputs": {
     "plot_data/mendelian_test_comparison.csv": {
-      "sha256": "62d54840adc35a594e465bb1cc7ca4ff3e1d841044899413ee966225b589e294",
-      "bytes": 3525
+      "sha256": "9891eee7b3accb8c361ea1def3cef96d9a6f18519bc105f741238f4c53726dc6",
+      "bytes": 3722
     },
     "plot_data/mendelian_test_summary.csv": {
       "sha256": "38baa423864c23a7eaf8dd7de3ebbc279530e90d169ff9dd1518e48d42d2379c",

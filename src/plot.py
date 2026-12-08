@@ -2059,6 +2059,54 @@ def plot_mendelian_comparison() -> Figure:
     return fig
 
 
+def plot_regional_probe_differences() -> Figure:
+    summary = local_data.load_plot_csv("mendelian_test_summary")
+    probes = reserved_readout_rows(summary, "probe_score").drop(MACRO_SUBSET, level="subset")
+    marin = probes.loc["Marin DNA 1B"]
+    evo = probes.loc["Evo 2 40B"]
+    if not marin.n.equals(evo.n):
+        raise ValueError("Reserved-test probe counts differ between models")
+    counts = marin.n.sort_values(ascending=False)
+    differences = (100 * (marin.value - evo.value)).loc[counts.index]
+    labels = [HEATMAP_SUBSET_DISPLAY[name].replace("'", "′") for name in counts.index]
+    y = np.arange(len(counts))
+
+    fig, (composition, performance) = plt.subplots(
+        1, 2, sharey=True, figsize=(6.8, 2.64), width_ratios=(1, 1.55),
+    )
+    fig.subplots_adjust(left=.115, right=.99, top=.80, bottom=.18, wspace=.16)
+    counts_bars = composition.barh(y, counts, height=.60, color=NEUTRAL_FILL)
+    composition.bar_label(counts_bars, labels=[f"{n:,}" for n in counts], padding=3, fontsize=8)
+    composition.set_xlim(0, counts.max() * 1.23)
+    composition.xaxis.set_major_locator(MaxNLocator(nbins=6, integer=True))
+    composition.xaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
+    composition.set_yticks(y, labels, fontsize=8.5)
+    composition.set_ylim(len(y) - .5, -.5)
+    composition.set_xlabel("Number of variants", fontsize=8.5)
+
+    evo_color, marin_color = "#5d7e92", "#b57e59"
+    bars = performance.barh(y, differences, height=.60,
+                            color=np.where(differences < 0, evo_color, marin_color))
+    performance.bar_label(bars, labels=[f"{d:+.1f}".replace("-", "−") for d in differences],
+                          padding=3, fontsize=8)
+    performance.axvline(0, color=TEXT_COLOR, linewidth=.8)
+    performance.margins(x=.15)
+    low, high = performance.get_xlim()
+    for x, model in ((low / 2, "Evo 2 40B"), (high / 2, "Marin DNA 1B")):
+        performance.text(x, 1.025, model, transform=performance.get_xaxis_transform(),
+                         ha="center", va="bottom", fontsize=8)
+    performance.set_xlabel("AUPRC difference (percentage points)", fontsize=8.5)
+
+    for ax, title in ((composition, "Benchmark composition"),
+                      (performance, "Relative linear-probe performance")):
+        ax.set_title(title, fontsize=10, weight="bold", y=1.15, pad=0)
+        ax.tick_params(axis="y", length=0)
+        ax.tick_params(axis="x", labelsize=7.5, length=2.5, width=.5)
+        ax.spines["left"].set_visible(False)
+        ax.spines["bottom"].set_linewidth(.5)
+    return fig
+
+
 # Balance
 
 
@@ -2738,6 +2786,14 @@ def mixture_probe_trajectories(output_dir: Path) -> None:
 def mendelian_comparison(output_dir: Path) -> None:
     """Reserved-test zero-shot and linear-probe heatmaps."""
     render(output_dir, "mendelian_comparison", lambda _: plot_mendelian_comparison(),
+           fixed_size=True)
+
+
+@cli.command("regional_probe_differences")
+@click.pass_obj
+def regional_probe_differences(output_dir: Path) -> None:
+    """Reserved-test class counts and Marin-minus-Evo probe AUPRC differences."""
+    render(output_dir, "regional_probe_differences", lambda _: plot_regional_probe_differences(),
            fixed_size=True)
 
 

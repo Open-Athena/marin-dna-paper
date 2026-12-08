@@ -15,7 +15,7 @@ Building the paper from existing figures needs GNU Make 4.3 or later,
 `pdflatex`, and BibTeX. To rebuild figures, install the plotting environment
 with `uv sync --locked` and the Lato font (`fonts-lato` on Debian and Ubuntu).
 
-Empirical plots render from CSVs checked into `plot_data/` and the [two-region trajectory table](experiments/two_region/trajectory.csv) for Supplementary Figure S3. Figure 1A draws its bars from the pinned training-dataset inventory in `data/dataset_provenance/`, and its genome counts from the two cohort manifests there. No AWS
+Empirical plots render from CSVs checked into `plot_data/` and the [two-region trajectory table](experiments/two_region/trajectory.csv) for Supplementary Figure S4. Figure 1A draws its bars from the pinned training-dataset inventory in `data/dataset_provenance/`, and its genome counts from the two cohort manifests there. No AWS
 credentials, raw Parquets, network access, or untracked caches are needed to
 render. The other schematics use local Python code or source SVG artwork rather than
 measurement tables.
@@ -31,12 +31,12 @@ uv run --locked python src/plot.py --output-dir /tmp/figures vep_by_model_size m
 ```
 
 Plot commands, CSV basenames, and figure filenames share descriptive labels,
-not manuscript figure numbers. Figures 2 and S2 read `mendelian_test_summary.csv`, including
+not manuscript figure numbers. Figures 2, S2 and S3 read `mendelian_test_summary.csv`, including
 the compiled BF16 H100 Marin zero-shot estimates. Figure 2 uses
 `h100_scoring_rates.csv` for the time and cost estimates. A figure with multiple tables adds a descriptive
 suffix, such as `mixture_training_histories_ncrna.csv`. Figure 3
 (`mixture_training_histories`) also reads `mixture_zero_shot_trajectories.csv`,
-the table behind the complete zero-shot display in Supplementary Figure S4.
+the table behind the complete zero-shot display in Supplementary Figure S5.
 
 Paper builds do not rebuild figures or invoke `uv`. Build figures explicitly
 with the targets above. `make figures` renders every figure in one process,
@@ -61,10 +61,10 @@ AWS_PROFILE=marin-dna uv run --locked python src/reproduce_figures.py fetch all
 uv run --offline --locked python src/reproduce_figures.py build all --output "$(mktemp -d)"
 ```
 
-You can replace `all` with manuscript figure numbers, for example `4 S6 S7`.
+You can replace `all` with manuscript figure numbers, for example `4 S7 S8`.
 The [figure reproduction guide](data/figure_reproduction/README.md) identifies each panel’s
 starting point, the archived checkpoint inventories, the separate probe-refitting command
-and the results of the offline checks. Figures 2 and S2 share the held-out experiment below.
+and the results of the offline checks. Figures 2, S2 and S3 share the held-out experiment below.
 
 ## Prepare plotting data
 

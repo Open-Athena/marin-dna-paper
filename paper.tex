@@ -30,10 +30,8 @@ composition and model scale shape their predictive capabilities.
 We developed Marin DNA, a family of genomic language models
 trained on functional sequences from diverse species.
 On a human Mendelian variant benchmark, a one-billion-parameter model achieved
-comparable zero-shot performance to Evo 2 40B. With linear probes, Marin DNA
-achieved higher AUPRC in five of eight variant classes and higher macro-AUPRC,
-but there was no clear difference between the models when class AUPRCs were
-weighted by benchmark sample size. Marin DNA required approximately 2,000-fold
+competitive zero-shot and linear-probe performance relative to Evo~2 40B, with
+distinct predictive strengths across functional regions, while requiring approximately 2,000-fold
 fewer estimated training FLOPs and 2,500-fold less GPU time in our
 variant-scoring configurations.
 Our training-data experiments demonstrate the importance of functional-region sampling
@@ -352,24 +350,17 @@ performed better on 3$^\prime$ UTR variants (38.6\% versus
 22.7\%). Differences were also apparent in the performance
 of linear probes, with Marin DNA achieving substantially
 higher AUPRC for ncRNA variants (56.2\% versus 23.4\%).
-The ncRNA class accounted for approximately three-quarters
-of the overall macro-AUPRC advantage of Marin DNA over Evo 2
-40B under linear probing.
 
 Under linear probing, Evo~2 40B achieved higher AUPRC for missense,
-splicing and synonymous variants, whereas Marin DNA achieved higher
-AUPRC for the five classes comprising promoter, distal, ncRNA,
-5$^\prime$ UTR and 3$^\prime$ UTR variants
-(Supplementary Figure~\ref{fig:benchmarks}B).
-Missense and splicing variants together accounted for 68.7\% of the
-eligible reserved test variants but received only 25\% of the weight
-in the macro-average (Table~\ref{tab:benchmarks}). Weighting class
-AUPRCs by their sample sizes reversed the ranking of the point
-estimates (46.2\% for Marin DNA and 47.9\% for Evo~2 40B). The Marin
-DNA minus Evo~2 difference was $-1.7$ percentage points (paired 95\%
-confidence interval, $-4.6$ to $1.6$). Thus, weighting by benchmark
-sample size obscured the higher predictive performance of Marin DNA
-across these five less extensively represented variant classes.
+splicing and synonymous variants, whereas Marin DNA performed better for
+promoter, distal, ncRNA and both UTR variant classes. Missense and splicing
+variants together accounted for approximately 69\% of the eligible reserved
+test variants (Supplementary Figure~\ref{fig:regional-probe-differences}).
+Consequently, weighting class AUPRCs by sample size rather than equally
+yielded similar aggregate performance for the two models. These observations
+illustrate the importance of evaluating genomic language models across
+functional regions rather than relying solely on aggregate measures of
+predictive performance.
 
 These differences in regional performance were even more
 apparent when we considered models that exploit other
@@ -1567,7 +1558,9 @@ counts on a common scale.}
 \label{fig:dataset-timetree}
 \end{figure}
 
-\begin{figure}
+\begin{figure*}[p]
+\centering
+\begin{minipage}{\columnwidth}
 \centering
 \includegraphics[width=\linewidth]{figures/mendelian_comparison.pdf}
 \caption{Variant prediction on the reserved Mendelian test partition.
@@ -1582,7 +1575,20 @@ score for AlphaGenome~1.
 (\textbf{B}) Linear-probe predictions are positive-class probabilities
 from classifiers fitted on development labels and applied to frozen
 representations from Marin DNA 1B or Evo~2 40B.}\label{fig:benchmarks}
-\end{figure}
+\end{minipage}
+\end{figure*}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\linewidth]{figures/regional_probe_differences.pdf}
+\caption{Benchmark composition and regional differences in predictive performance.
+The number of variants in each class of the reserved Mendelian test partition
+(left) and the difference in linear-probe AUPRC between Marin DNA 1B and
+Evo~2 40B (right). Variant classes are ordered by decreasing sample size.
+Positive differences indicate higher AUPRC for Marin DNA, and negative
+differences indicate higher AUPRC for Evo~2 40B.}
+\label{fig:regional-probe-differences}
+\end{figure*}
 
 \begin{figure}
 \centering

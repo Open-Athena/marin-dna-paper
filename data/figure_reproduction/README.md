@@ -1,4 +1,4 @@
-# Reproducing Figures 1–4 and Supplementary Figures S1–S10
+# Reproducing Figures 1–4 and Supplementary Figures S1–S11
 
 Run these commands from the repository root. The archive build recalculates the measurements, renders from the new tables, and checks every exported column against the published CSVs. It also checks the fitted-parameter report for Figure 4 at its published precision. The checked-in tables and the ordinary paper build remain available independently.
 
@@ -10,7 +10,7 @@ out=$(mktemp -d)
 uv run --offline --locked python src/reproduce_figures.py build all --output "$out"
 ```
 
-The historical input manifest covers 4.97 GB including local records. Figures 2 and S2 also use the held-out experiment manifests and require access to the AWS and CoreWeave archives for retrieval. Downloads go under `plot_data/remote/`. Both commands check SHA-256. A missing or changed input is reported by URI. The `build` command reads the cache offline and writes under the supplied directory. Each row below gives the arguments for a single build, for example `src/reproduce_figures.py build 3 --output "$out"`. Use the same figure numbers with `fetch` to retrieve just those inputs. Use a new output directory for each build.
+The historical input manifest covers 4.97 GB including local records. Figures 2, S2 and S3 also use the held-out experiment manifests and require access to the AWS and CoreWeave archives for retrieval. Downloads go under `plot_data/remote/`. Both commands check SHA-256. A missing or changed input is reported by URI. The `build` command reads the cache offline and writes under the supplied directory. Each row below gives the arguments for a single build, for example `src/reproduce_figures.py build 3 --output "$out"`. Use the same figure numbers with `fetch` to retrieve just those inputs. Use a new output directory for each build.
 
 | Figure | Build argument | Verified starting point and quantities |
 |---|---|---|
@@ -20,14 +20,15 @@ The historical input manifest covers 4.97 GB including local records. Figures 2 
 | 4 | `4` | Eight terminal W&B monitoring losses, 16 paired Marin prediction files, and Evo 2 development predictions for 1B base, 7B and 40B. The fitted exponent is 0.169713 with RMSE 0.005875. All six plotted Evo cells have per-variant support. |
 | S1 | `S1` | SHA-256-pinned class and order TimeTree Newicks and the two cohort manifests. The rebuilt animal panel has 499 annotation and 108 projection genomes. The mammal panel has 81 and 108. The two crown ages are 750.10308 and 181.19192 Ma. |
 | S2 | `S2` | Class-level pooled AUPRC and eight-class means on reserved Mendelian variants. Panel A shows the six zero-shot models. Panel B shows the available frozen Marin DNA 1B and Evo 2 40B probes. |
-| S3 | `S3` | The [controlled two-region development summary](../../experiments/two_region/trajectory.csv), including promoter, missense and their unweighted mean at all six checkpoints in all four arms. The [experiment record](../../experiments/two_region/README.md) links the 24 per-allele score artifacts and CPU reconstruction procedure. |
-| S4 | `S4` | The same archived strand scores as Figure 3B–E. Recomputes pooled AUPRC for all eight classes and their macro-average at the 24 lineage checkpoints. |
-| S5 | `S5` | Out-of-fold development probabilities at the same 24 lineage checkpoints used for Figure 3. Recomputes all eight classes and the joint chromosome-bootstrap macro. |
-| S6 | `S6` | Same 16 Marin files as Figure 4. Recomputes 128 AUPRCs and SEs across parameter count, consequence class, dataset and readout. |
-| S7 | `S7` | S6 readouts joined to the negative monitoring loss for the matched sequence region of each model. The correlations use those regenerated coordinates. |
-| S8 | `S8` | Run configurations, control roles and selected global monitoring losses for the 76 transfer-validation runs. |
-| S9 | `S9` | Three regional monitoring losses and the transfer configurations and controls from the same 76 runs used in Supplementary Figure S8. |
-| S10 | `S10` | Eight scaling run IDs with train and monitoring losses co-recorded at 34 steps each, giving 544 long-form observations, including step 0 and step 215,573. |
+| S3 | `S3` | Reserved-test counts and Marin DNA 1B minus Evo 2 40B linear-probe AUPRC differences from the same eight classes and predictions as S2B. |
+| S4 | `S4` | The [controlled two-region development summary](../../experiments/two_region/trajectory.csv), including promoter, missense and their unweighted mean at all six checkpoints in all four arms. The [experiment record](../../experiments/two_region/README.md) links the 24 per-allele score artifacts and CPU reconstruction procedure. |
+| S5 | `S5` | The same archived strand scores as Figure 3B–E. Recomputes pooled AUPRC for all eight classes and their macro-average at the 24 lineage checkpoints. |
+| S6 | `S6` | Out-of-fold development probabilities at the same 24 lineage checkpoints used for Figure 3. Recomputes all eight classes and the joint chromosome-bootstrap macro. |
+| S7 | `S7` | Same 16 Marin files as Figure 4. Recomputes 128 AUPRCs and SEs across parameter count, consequence class, dataset and readout. |
+| S8 | `S8` | S7 readouts joined to the negative monitoring loss for the matched sequence region of each model. The correlations use those regenerated coordinates. |
+| S9 | `S9` | Run configurations, control roles and selected global monitoring losses for the 76 transfer-validation runs. |
+| S10 | `S10` | Three regional monitoring losses and the transfer configurations and controls from the same 76 runs used in Supplementary Figure S9. |
+| S11 | `S11` | Eight scaling run IDs with train and monitoring losses co-recorded at 34 steps each, giving 544 long-form observations, including step 0 and step 215,573. |
 
 ## Offline verification
 
@@ -43,9 +44,9 @@ The development releases contain 16,140 Mendelian and 23,853 SGE variants. The r
 
 The development mixture zero-shot benchmarks use pooled average precision and resample whole matched groups. For the five-region lineages, the macro averages classes with at least 30 groups and its zero-shot SE combines disjoint class variances. Probe metrics weight chromosomes by contributing variant count and resample chromosomes jointly across classes for the macro SE. The eight eligible Mendelian classes cover 16,100 variants. The 40 mature-miRNA variants retain their undefined probe cell. Matching the archived tables includes the missing values.
 
-Figure 3F and 3G compare the two ncRNA readouts under one metric. Each checkpoint’s probe-metric table holds chromosome-weighted AUPRC for the out-of-fold probe probability and for the negative strand-averaged LLR, computed from the same prediction table with the same chromosome weights and chromosome bootstrap. The export takes both ncRNA rows from that table (1,150 variants, 115 positives, 12 chromosomes). The archive build recomputes both from the out-of-fold prediction file and stops if any class has a partly defined probe or a nonfinite LLR, so that both readouts rank identical rows. The pooled zero-shot ncRNA trajectory remains in Figure S4. [Matched ncRNA export](../../plot_data/mixture_training_histories_ncrna.csv)
+Figure 3F and 3G compare the two ncRNA readouts under one metric. Each checkpoint’s probe-metric table holds chromosome-weighted AUPRC for the out-of-fold probe probability and for the negative strand-averaged LLR, computed from the same prediction table with the same chromosome weights and chromosome bootstrap. The export takes both ncRNA rows from that table (1,150 variants, 115 positives, 12 chromosomes). The archive build recomputes both from the out-of-fold prediction file and stops if any class has a partly defined probe or a nonfinite LLR, so that both readouts rank identical rows. The pooled zero-shot ncRNA trajectory remains in Figure S5. [Matched ncRNA export](../../plot_data/mixture_training_histories_ncrna.csv)
 
-Figure S3 uses the same matched-group draws across arms and checkpoints. The two-class mean weights promoter and missense equally within each draw. For Figures 3, S4 and S5, inherited tokens come from the run’s parent at its documented branch fraction. The staged history skips `uniform_to_uniform_1` step 29,579 and the two controls retain their first checkpoint beyond the staged horizon. That leaves eight checkpoints in each lineage. The transition lies at about 103.99B cumulative input tokens. The exported rows retain the exact coordinate, checkpoint ID, selected step, split and historical metric URI. [Mixture run records](../../plot_data/data_mixture_results.csv) · [Lineage and checkpoint selection](../../src/process_data.py)
+Figure S4 uses the same matched-group draws across arms and checkpoints. The two-class mean weights promoter and missense equally within each draw. For Figures 3, S5 and S6, inherited tokens come from the run’s parent at its documented branch fraction. The staged history skips `uniform_to_uniform_1` step 29,579 and the two controls retain their first checkpoint beyond the staged horizon. That leaves eight checkpoints in each lineage. The transition lies at about 103.99B cumulative input tokens. The exported rows retain the exact coordinate, checkpoint ID, selected step, split and historical metric URI. [Mixture run records](../../plot_data/data_mixture_results.csv) · [Lineage and checkpoint selection](../../src/process_data.py)
 
 ## Archived predictions and fresh probe fits
 
@@ -55,9 +56,9 @@ To repeat the probe stage from embeddings, also install the experiment lockfile.
 
 ```sh
 uv sync --project experiments --locked
-AWS_PROFILE=marin-dna uv run --locked python src/reproduce_figures.py fetch S5 --refit-probes
+AWS_PROFILE=marin-dna uv run --locked python src/reproduce_figures.py fetch S6 --refit-probes
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --offline --locked python \
-    src/reproduce_figures.py build S5 --refit-probes --output "$(mktemp -d)"
+    src/reproduce_figures.py build S6 --refit-probes --output "$(mktemp -d)"
 ```
 
 The following command repeats one class for the final Marin model.
@@ -81,7 +82,7 @@ Two fresh CPU fits on the same 460 synonymous variants gave the following result
 
 Running the historical Evo producer’s nested fitting function directly in the same environment gave identical probabilities to the new Evo refit on all 460 rows. The origin of the difference from the archived run remains unresolved. [Original fitting code](https://github.com/Open-Athena/marin-dna/blob/75a66669e90e6a6bde297415beb5e21a14b6d28f/src/marin_dna/pipelines/evals/variant_probe.py)
 
-Fresh fits retain their own results and the command reports discrepancies against the published table. The S5 parity check uses the original out-of-fold predictions. The full nested grid across all checkpoints was not rerun.
+Fresh fits retain their own results and the command reports discrepancies against the published table. The S6 parity check uses the original out-of-fold predictions. The full nested grid across all checkpoints was not rerun.
 
 ## Historical observations and outstanding provenance
 

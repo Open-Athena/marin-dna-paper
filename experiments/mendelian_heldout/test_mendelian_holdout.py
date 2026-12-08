@@ -12,6 +12,7 @@ from experiments.mendelian_heldout.mendelian_holdout import (
 )
 from experiments.mendelian_heldout.mendelian_holdout_metrics import (
     MODELS,
+    SIZE_WEIGHTED_SUBSET,
     align_predictions,
     compare,
 )
@@ -65,12 +66,12 @@ def test_label_free_application_and_identity(tmp_path):
 def test_paired_metrics_pool_both_readouts_and_share_group_draws():
     data = []
     for k, subset in enumerate(HEADLINE):
-        for group in range(3):
+        for group in range(3 + k):
             for i in range(10):
                 data.append(
                     {
                         "chrom": "2" if group == 0 else "4",
-                        "match_group": k * 3 + group,
+                        "match_group": (k, group),
                         "label": int(i == 0),
                         "subset": subset,
                         "score": (i + 5 * group + k) % 8,
@@ -81,13 +82,18 @@ def test_paired_metrics_pool_both_readouts_and_share_group_draws():
         frame[f"{model}_minus_llr_avg"] = frame.score
         frame[f"{model}_probe_score"] = frame.score / 8
     result = compare(frame, draws=12).set_index(["readout", "subset"])
-    assert len(result) == 18
+    assert len(result) == 19
     assert (result[["delta_pp", "delta_lower_95_pp", "delta_upper_95_pp"]] == 0).all().all()
     groups = list(frame.groupby("subset"))
-    expected = np.mean([average_precision_score(g.label, g.score) for _, g in groups])
+    class_ap = [average_precision_score(g.label, g.score) for _, g in groups]
+    expected = np.mean(class_ap)
     assert result.loc[("minus_llr_avg", MACRO_AVG_SUBSET), "marin"] == pytest.approx(expected)
     # Monotone rescaling preserves ranks: class and macro SEs must agree too.
-    pd.testing.assert_frame_equal(result.loc["probe_score"], result.loc["minus_llr_avg"])
+    pd.testing.assert_frame_equal(
+        result.loc["probe_score"].drop(SIZE_WEIGHTED_SUBSET), result.loc["minus_llr_avg"]
+    )
+    weighted = np.average(class_ap, weights=[len(g) for _, g in groups])
+    assert result.loc[("probe_score", SIZE_WEIGHTED_SUBSET), "marin"] == pytest.approx(weighted)
     assert result.loc[("probe_score", MACRO_AVG_SUBSET), "marin_se"] > 0
     perfect = frame.assign(
         marin_minus_llr_avg=frame.label,

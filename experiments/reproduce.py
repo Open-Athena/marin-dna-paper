@@ -15,7 +15,7 @@ from experiments.evo2_hardware.export_scores import export_scores
 from experiments.h100_scoring_rates.export_rates import export_rates
 from experiments.mendelian_heldout.h100_accuracy import export_accuracy
 from experiments.mendelian_heldout.mendelian_holdout import IDENTITY, apply_probes
-from experiments.mendelian_heldout.mendelian_holdout_metrics import paired_comparison
+from experiments.mendelian_heldout.mendelian_holdout_metrics import SIZE_WEIGHTED_SUBSET, paired_comparison
 from experiments.mendelian_heldout.verification import check_annotations, check_predictions, check_training
 
 HERE = Path(__file__).resolve().parent
@@ -74,6 +74,7 @@ def throughput(cache, stage, fetch, verify_probes=False):
     comparison = stage / "mendelian_test_comparison.csv"
     paired = paired_comparison(release, predictions)
     paired.to_csv(comparison, index=False)
+    paired = paired.loc[paired.subset != SIZE_WEIGHTED_SUBSET]
     extras = export_comparators(release, cache, stage / "heldout_comparators.csv", fetch)
     small_evo = export_accuracy(release, cache, comparison, stage / "h100_test_accuracy.csv")
     rows = []

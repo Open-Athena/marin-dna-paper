@@ -4,7 +4,7 @@ PLOT := $(FIGURE_PYTHON) src/plot.py
 PROCESS_DATA := $(FIGURE_PYTHON) src/process_data.py
 FIGURE_CODE := src/plot.py src/plot_dataset_timetree.py src/local_data.py src/metrics.py pyproject.toml uv.lock
 
-DATA_FIGURES := mixture_training_histories vep_by_model_size vep_by_sequence_likelihood missense_readout_scaling mixture_zero_shot_trajectories mixture_probe_trajectories mendelian_comparison hyperparameter_transfer regional_hyperparameter_transfer sequence_loss_scaling vep_performance_vs_throughput dataset_timetree
+DATA_FIGURES := mixture_training_histories vep_by_model_size vep_by_sequence_likelihood missense_readout_scaling mixture_zero_shot_trajectories mixture_probe_trajectories mendelian_comparison regional_probe_differences hyperparameter_transfer regional_hyperparameter_transfer sequence_loss_scaling vep_performance_vs_throughput dataset_timetree
 SUMMARY_FIGURES := two_region_trajectories
 SCHEMATIC_FIGURES := multispecies_training_sequences next_base_prediction
 ARTWORK_FIGURES := variant_scoring_workflow
@@ -18,6 +18,7 @@ CSV_missense_readout_scaling := plot_data/missense_readout_scaling.csv plot_data
 CSV_mixture_zero_shot_trajectories := plot_data/mixture_zero_shot_trajectories.csv
 CSV_mixture_probe_trajectories := plot_data/mixture_probe_trajectories.csv
 CSV_mendelian_comparison := plot_data/mendelian_test_summary.csv
+CSV_regional_probe_differences := plot_data/mendelian_test_summary.csv
 CSV_two_region_trajectories := experiments/two_region/trajectory.csv
 CSV_hyperparameter_transfer := plot_data/hyperparameter_transfer.csv
 CSV_regional_hyperparameter_transfer := plot_data/regional_hyperparameter_transfer.csv
@@ -44,7 +45,7 @@ fetch-sweeps:
 EXPERIMENT := uv run --project experiments --locked python -m experiments.reproduce
 .PHONY: reproduce-vep_performance_vs_throughput reproduce-evo2_hardware reproduce-h100_scoring_rates
 reproduce-vep_performance_vs_throughput: data-vep_performance_vs_throughput
-	$(MAKE) figure-vep_performance_vs_throughput figure-mendelian_comparison
+	$(MAKE) figure-vep_performance_vs_throughput figure-mendelian_comparison figure-regional_probe_differences
 .PHONY: reproduce-portability
 reproduce-portability:
 	uv run --locked --project experiments python -m experiments.portability.summarize experiments/portability/results --publication --latex experiments/portability/table_rows.tex
