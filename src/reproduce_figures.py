@@ -148,11 +148,7 @@ def reproduce(figures, output, refit=False):
         for name in names:
             if name in process_data.RECIPES:
                 process_data.export(name, tables)
-            if name == "dataset_timetree":
-                cmd = ["plot_dataset_timetree.py", "--input", str(tables / f"{name}.csv"),
-                       "--output-dir", str(artwork)]
-            else:
-                cmd = ["plot.py", "--output-dir", str(artwork), name]
+            cmd = ["plot.py", "--output-dir", str(artwork), name]
             subprocess.run([sys.executable, str(PAPER / "src" / cmd[0]), *cmd[1:]], check=True, env=env)
             if not (artwork / f"{name}.pdf").read_bytes().startswith(b"%PDF"):
                 raise ValueError(f"Missing PDF for {name}")

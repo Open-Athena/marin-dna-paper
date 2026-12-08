@@ -2805,8 +2805,9 @@ def dataset_timetree(output_dir: Path) -> None:
     import plot_dataset_timetree
 
     tables = Path(os.getenv("FIGURE_TABLE_DIR", local_data.ROOT))
-    plot_dataset_timetree.render(output_dir, tables / "dataset_timetree.csv")
-    click.echo("Built dataset_timetree")
+    render(output_dir, "dataset_timetree",
+           lambda _: plot_dataset_timetree.plot(tables / "dataset_timetree.csv"),
+           fixed_size=True)
 
 
 if __name__ == "__main__":
