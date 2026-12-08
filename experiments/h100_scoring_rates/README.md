@@ -14,7 +14,7 @@ The [launcher](../README.md) accepts `paired` to repeat the BF16, FP8, FP8, BF16
 
 [Manifest and original job IDs](sources.json) · [Reported rates and timing definitions](../../data/h100_scoring_rates/README.md) · [Historical workers and telemetry](https://github.com/jeromekelleher-bot/marin-dna/tree/2900797c66ee749d18dae35426244fc57023ec6d/experiments/h100_scoring_rates)
 
-## Table 2 and Figure 2
+## Supplementary Table S1 and Figure 2
 
 Batch sizes count variants on one strand. A full Marin batch processes 128 shared prefixes and the 256 reference and alternate suffixes. Timed passes include fetching the padded batches from the loader, host-to-device transfer, scoring both alleles, pooling embeddings and collecting results on the host. Evo stages each strand's input tensors on the GPU before timing and scores both full allele windows per variant. The 40B estimate uses differences between completed-batch timestamps per strand and shard. Final output writes and cross-strand reduction are outside these intervals. [Marin worker](../workers/timed_marin.py) · [Evo worker](../workers/score_evo2.py) · [40B timing endpoints](records/evo40b/shard-times.json)
 
