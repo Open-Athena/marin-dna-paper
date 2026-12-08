@@ -300,7 +300,8 @@ substantially lower computational cost. At the measured
 throughput on NVIDIA H100 GPUs, scoring one million variants
 requires an estimated 1.26 GPU-hours for Marin DNA, compared
 with 3,174 GPU-hours for Evo~2 40B, a reduction of approximately
-2,500-fold (Figure~\ref{fig:performance}). Even relative to
+2,500-fold (Figure~\ref{fig:performance}, Supplementary
+Table~\ref{tab:scoring-cost}). Even relative to
 the similarly sized Evo~2 1B model, Marin DNA requires
 approximately 73-fold less GPU time. These measurements
 reflect differences in model size, sequence context length
@@ -327,14 +328,10 @@ Google TPU v6e hardware, with Spearman's rank correlations
 exceeding 0.998. In contrast, variant scores obtained using
 the originally published Evo~2 40B checkpoint on H100 and
 GB200 hardware showed almost no rank correlation
-($\rho=-0.044$). This discrepancy is consistent with the
-documented sensitivity of the original Evo~2 checkpoints
-to Hopper FP8 arithmetic
-\cite{ding2026accuracy,nvidia2026bionemo},
-although adapted checkpoints are now available.
-These results illustrate a practical advantage of using
-widely adopted model architectures: the ability to build
-on mature, reliable and highly optimized infrastructure.
+($\rho=-0.044$). This discrepancy is consistent with the sensitivity of
+the original 40B checkpoint to FP8 arithmetic at its first input
+projection~\cite{ding2026accuracy,nvidia2026bionemo}. NVIDIA also
+distributes checkpoints adapted for Blackwell~\cite{nvidia2026bionemo}.
 
 The aggregate measures of predictive performance shown in
 Figure~\ref{fig:performance} mask substantial variation in
@@ -1189,11 +1186,7 @@ comparison used chromosome-weighted AUPRC for both readouts on the same
 Scaling comparisons on Mendelian and SGE development variants used
 chromosome-weighted AUPRC for both readouts. For Marin DNA, each scaling
 comparison used the same variants across model sizes, with both a finite
-likelihood-ratio score and a finite out-of-fold probe prediction. The
-Evo~2 development summaries report 5,800 missense variants for each
-readout and model size. Allele-level correspondence with the Marin DNA
-scaling population remains unverified
-(Supplementary Section~\nameref{supp:comparators}).
+likelihood-ratio score and a finite out-of-fold probe prediction.
 
 \paragraph{Uncertainty estimation}
 We used 1,000 bootstrap draws. For pooled Mendelian AUPRC, we sampled
@@ -1231,126 +1224,120 @@ independent language-model training runs was not estimated.
 \subsection{Comparator model evaluation}
 \label{methods:comparators}
 
-We aligned all six models' zero-shot scores to the 9,490 alleles in the
-reserved Mendelian release by chromosome,
-1-based position, reference and alternate base. The release supplied
-class, label and matched group; we verified these annotations wherever
-the prediction bundle carried them. Marin DNA 1B used the compiled BF16
-H100 predictions. The Arc Evo~2 1B base, 7B and 40B models
-scored 8,192-base allele windows without BOS using the negative
-strand-averaged LLR (Section~\nameref{methods:scoring})
-\citep{brixi2026evo2}. Reserved-test probes were available
-for Marin DNA and Evo~2 40B (Section~\nameref{methods:probes}).
+We matched zero-shot predictions from all six models to the 9,490 reserved
+Mendelian variants by chromosome, 1-based position, reference base and
+alternate base. The performance comparison used the 9,480 variants in
+the eight eligible classes. For the same Marin DNA 1B checkpoint, we
+obtained zero-shot scores in BF16 on an H100 and probe embeddings on an
+A10G. We evaluated GPN-Star and AlphaGenome using zero-shot scores only.
 
-For GPN-Star (M), TraitGym scored 256-base windows of the 447-way mammalian
-alignment with \texttt{songlab/gpn-star-hg38-m447-200m}. It calibrated the
-alternate-minus-reference LLR by subtracting the neutral mean for the
-reference pentanucleotide and alternate base. We selected the test rows
-from the released predictions and negated the calibrated score
-\citep{ye2025gpnstar}.
+\paragraph{Evo 2}
+We evaluated Evo~2 1B base, 7B and 40B~\citep{brixi2026evo2} using the
+same strand-averaged sequence log-likelihood ratio as for Marin DNA.
+We used the procedure described in \nameref{methods:probes} for both
+model families. On the reserved test we limited the probe comparison to
+Evo~2 40B and Marin DNA 1B. On the Mendelian development set we compared
+likelihood ratios and out-of-fold probe predictions for all three Evo~2
+sizes. Both readouts covered 5,800 missense variants at each size, the
+same count as for Marin DNA. Whether the individual alleles matched
+across models remains unverified. The SGE scaling comparison included
+only Marin DNA.
 
-For AlphaGenome~1 we requested forward-strand human predictions on
-1,048,576-base windows from the all-folds model (SDK 2.0.0, v1 API).
-For each track we took the L2 norm across the full output window of the
-difference between $\log(1+x)$-transformed reference and alternate
-predictions (\texttt{L2\_DIFF\_LOG1P}). The variant score was the maximum
-raw value across 4,430 ATAC, DNase, transcription-factor and histone
-ChIP, CAGE, PRO-cap and RNA-seq tracks
-\citep{avsec2026alphagenome}. Neither AlphaGenome nor
-GPN-Star supplied compatible frozen embeddings and probes.
-The development comparisons are described in Supplementary
-Section~\nameref{supp:comparators}.
+\paragraph{GPN-Star}
+We used TraitGym's released predictions~\citep{benegas2025traitgym} for
+GPN-Star (M), the 200M-parameter mammalian model~\citep{ye2025gpnstar}.
+The model scored each substitution in a 256-base window of the 447-way
+mammalian alignment. TraitGym calibrated the alternate-minus-reference
+log-likelihood ratio by subtracting the neutral mean for the reference
+pentanucleotide and alternate base. We negated the calibrated score so
+that larger values indicated more damaging substitutions.
 
-\subsection{Computational efficiency measurements}
+\paragraph{AlphaGenome}
+We used the all-folds human AlphaGenome~1 model~\citep{avsec2026alphagenome}
+to predict functional-genomics measurements for each allele on the forward
+strand in a 1,048,576-base window. For each track, we transformed both
+predictions using $\log(1+x)$ and took the $L_2$ norm of their difference
+across the full output window. The variant score was the maximum of these
+norms across 4,430 tracks covering chromatin accessibility (ATAC-seq and
+DNase-seq), transcription-factor binding and histone modifications
+(ChIP-seq), transcription initiation (CAGE and PRO-cap), and RNA
+abundance (RNA-seq).
+
+\subsection{Computational efficiency}
 \label{methods:efficiency}
 
-We timed the final Marin DNA 1B checkpoint and Evo~2 1B base, 7B
-and 40B on CoreWeave H100 GPUs with 80\,GB of memory. All configurations
-scored the same 9,490 reserved Mendelian variants, producing likelihood
-ratios, Jensen--Shannon divergences and pooled embeddings for both alleles
-across both strands. We calculated eight-class zero-shot macro-AUPRC from
-each configuration's scores on the 9,480 eligible variants and measured
-complete variants per H100-hour at each model's deployed context length.
+\paragraph{Variant-scoring throughput}
+We timed Marin DNA 1B and Evo~2 1B base, 7B and 40B on NVIDIA H100 GPUs
+with 80\,GB of memory. Each configuration scored all 9,490 reserved
+Mendelian variants. A complete variant required scoring both alleles in
+both orientations to obtain likelihood ratios, Jensen--Shannon divergences
+and pooled allele embeddings. Supplementary Table~\ref{tab:scoring-cost}
+gives the deployed context lengths, batch sizes, GPU counts and rates.
+The rates reflect differences in model size, context, batching, numerical
+precision and scoring implementation.
 
-Marin DNA scored batches of 128 variants per strand in BF16 using
-compiled PyTorch. The scorer processed the shared prefix once per
-allele pair and scored both suffixes. The BF16 measurements came from the
-first and last segments of an interleaved BF16/FP8 experiment on one
-H100. Each segment
-started a fresh process. After one warmup batch per strand, we timed
-three passes per strand, summing the forward and reverse durations for
-each repetition. The paired-strand totals were 34.45, 33.83 and 33.81 seconds in the
-first segment and 51.61, 60.14 and 61.84 seconds in the last
-(median 43.03 seconds). Sampled GPU utilization varied in the last segment;
-the telemetry did not establish the cause of the difference.
-The timers included transfers from pretokenized host tensors and copying
-and collating outputs, with CUDA synchronization at each boundary.
-Strand averaging and metric calculation followed timing.
+Marin DNA used compiled PyTorch in BF16 and processed the shared prefix
+once per allele pair before scoring the two suffixes. After one warmup
+batch per orientation, we summed the forward and reverse runtimes for
+each pass over the variants. Across six repetitions, the totals ranged
+from approximately 34 to 62 seconds. We used the median of approximately
+43 seconds to estimate throughput.
 
-Evo~2 1B and 7B each used one H100 and timed both strands after a separate
-warmup batch per strand. Four two-H100 workers scored disjoint partitions
-for Evo~2 40B. Their archived whole-second logs yielded 54,187 summed
-worker-seconds across 9,486 timed variants after excluding the first
-variant on each worker. Multiplying worker-seconds by two gives GPU-seconds.
-Evo inputs were staged on the device before timing. Each batch evaluated
-both full allele windows per variant and copied the scores and pooled
-embeddings back to the host. All rates exclude
-model setup and final artifact writes. Context lengths, batch sizes
-and rates per H100 are given in Table~\ref{tab:scoring-cost}.
-For Figure~\ref{fig:performance},
-we divided one million by each unrounded per-H100 rate, then multiplied
-the resulting GPU-hours by \$6.88 before rounding the estimated AWS cost.
-This conversion assumes that all eight H100s on the priced instance score
-variants at the measured per-GPU rate throughout the billing interval.
-The \href{https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261124231417/us-east-1/index.csv}{AWS EC2 Price List}
-(accessed 30 November 2026) lists shared Linux on-demand
-\texttt{p5.48xlarge} in US East (N.\ Virginia) at \$55.04 per instance-hour
-for eight H100s. Estimates exclude setup, storage, data transfer and
-other overheads. The rates compare deployed contexts and batch sizes;
-the measured differences also reflect the scoring implementations.
+Evo~2 scored both full allele windows. For 1B and 7B we summed the times
+for one pass per orientation after a warmup batch on each strand. Four
+workers each ran Evo~2 40B with native FP8 input projections on two H100s.
+Timings from completed batches covered 9,486 variants after the first
+batch on each worker. We pooled the timed variants and counted two
+H100-hours per worker-hour. Marin DNA timing included transfers from
+pretokenized host tensors, whereas Evo~2 inputs were on the accelerator
+before timing.
+All timings included transfer of results to the host and excluded model
+setup, strand averaging, metric calculation and final output writes.
 
-\begin{table*}[t]
-\centering
-\small
-\caption{H100 scoring rates on reserved Mendelian variants.
-Batch counts variants (allele pairs) per strand. A complete variant
-includes both strands. GPU time for one million variants is $10^6$ divided by the unrounded
-per-H100 rate. For Evo~2 40B one worker scored 630 variants per hour
-using two H100s.}
-\label{tab:scoring-cost}
-\begin{tabular}{lrrrrr}
-\toprule
-Model/configuration & Context (tokens) & Batch & H100s/worker &
-Variants/H100-hour & H100-hours/1M \\
-\midrule
-Marin DNA 1B, compiled BF16 & 256 & 128 & 1 & 793,924 & 1.26 \\
-Evo~2 1B base & 8,192 & 16 & 1 & 10,935 & 91.45 \\
-Evo~2 7B & 8,192 & 8 & 1 & 3,001 & 333.20 \\
-Evo~2 40B & 8,192 & 1 & 2 & 315 & 3,173.51 \\
-\bottomrule
-\end{tabular}
-\end{table*}
+\paragraph{Estimated monetary cost}
+We extrapolated measured throughput to H100-hours per million variants
+(Figure~\ref{fig:performance}). On 30 November 2026, the
+\href{https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261124231417/us-east-1/index.csv}{AWS on-demand price}
+for an eight-H100 \texttt{p5.48xlarge} instance in US East (N.\ Virginia)
+was \$55.04 per instance-hour, or \$6.88 per GPU-hour. The illustrative
+costs assume all eight accelerators sustain the measured per-GPU
+throughput throughout the billing interval and exclude setup, storage
+and data transfer.
 
-We estimated final-model training compute using only the stages
-inherited by the selected Staged Marin DNA 1B checkpoint,
-comprising 41.95B inherited input tokens and two continuations of
-62.03B tokens each (approximately 166.0B total).
-Levanter estimates training FLOPs as three times the model's
-forward-pass FLOPs for input and output projections, feed-forward layers
-and full attention at the 256-token training context.
-At $6.837\times10^9$ FLOPs per input token, this gives
-approximately $1.135\times10^{21}$ training FLOPs.
-For Evo~2 40B, the authors report $2.25\times10^{24}$ FLOPs
-for a 40.3B-parameter model trained on 9.3 trillion tokens,
-consistent with six times parameters times tokens. Their estimate omits
-adjustments for mixed precision and the extension of training context
-from 8,192 to one million tokens~\citep{evo2computetable}.
-The reported Evo~2 training compute is therefore approximately
-1,980 times the estimated compute for the final Marin DNA model.
-These figures describe the training of the selected models,
-excluding exploratory runs, hyperparameter searches, and
-other development experiments.
+\paragraph{Training compute}
+For the approximately 166B input tokens inherited by the principal Marin
+DNA 1B model, Levanter~\citep{marindnaflops} estimated training FLOPs
+as three times the forward-pass cost of input and output projections,
+feed-forward layers and full attention at the 256-token training context.
+This gave approximately $1.135\times10^{21}$ FLOPs. The reported Evo~2
+40B estimate of $2.25\times10^{24}$ FLOPs is consistent with six times
+the parameter count times the training token count and omits adjustments
+for mixed precision and the extension of context from 8,192 to one million
+tokens~\citep{evo2computetable}. The approximately 2,000-fold difference
+compares estimated training operations for the selected models, excluding
+exploratory runs, hyperparameter searches and other development
+experiments. Training duration, energy use and expenditure were outside
+the scope of this comparison.
 
+\subsection{Hardware portability}
+\label{methods:portability}
+
+From the reserved Mendelian partition we randomly sampled 10 positives
+and 90 controls, spanning eight variant classes. We scored the same 100
+variants in every configuration using the strand-averaged likelihood-ratio
+score defined in \nameref{methods:scoring}. For Marin DNA 1B we used the
+same weights in BF16 with Hugging Face Transformers and compiled PyTorch
+on NVIDIA H100 and GB200 GPUs, and Levanter with JAX on a Google TPU v6e.
+We evaluated the original Evo~2 40B checkpoint with its native FP8 input
+projections on two H100s and on one GB200.
+
+For each model, we compared scores $s_i$ on each alternative platform
+with its H100 scores $h_i$. The relative absolute score difference,
+expressed as a percentage, was $100\sum_i |s_i-h_i|/\sum_i |h_i|$.
+We also calculated Spearman's rank correlation and counted score sign
+changes, including changes to or from zero. The panel measures agreement
+of individual scores and ranks. We did not evaluate full-benchmark AUPRC
+or linear-probe performance across platforms.
 
 \section{Code availability}
 \textit{TODO: Complete this section during the reproducibility pass.}
@@ -1383,60 +1370,36 @@ the Registry of candidate cis-regulatory elements.
 \renewcommand{\thetable}{S\arabic{table}}
 \renewcommand{\theHtable}{supp.\arabic{table}}
 
-\subsection{Comparator evaluation details}\label{supp:comparators}
-
-The Marin DNA zero-shot scores came from the first compiled BF16 H100
-segment. Its probe embeddings came from the A10G evaluation of the same
-checkpoint. Evo~2 scored both full allele windows together per strand
-and extracted embeddings from its final \texttt{norm} module. The smaller
-Evo~2 models produced test embeddings but have no archived reserved-test
-probe predictions.
-
-For the Evo~2 development scaling comparisons, we used chromosome-weighted
-AUPRCs calculated from the out-of-fold probe scores and the LLR in the
-same prediction tables. The original evaluations identified
-the model checkpoints by name, and their weight revisions remain unknown.
-The published Evo~2 missense summaries report 5,800 development variants
-for both readouts at each model size, but the summaries alone do not
-verify individual allele matches. The SGE scaling
-comparison includes Marin DNA alone.
-
-\subsection{Hardware portability and numerical robustness}\label{supp:portability}
-
-From the reserved Mendelian test partition we randomly sampled 10 positives
-and 90 controls (seed 42). The resulting panel spans eight consequence
-classes. We scored both strands for every allele and verified a one-to-one
-match to the manifest by chromosome, position, reference and alternate
-allele in each configuration.
-
-For Marin DNA 1B we used BOS plus 255 bases
-and BF16 throughout. On one H100 or one GB200 we used Hugging Face
-Transformers 4.57.6 with compiled PyTorch 2.10.0, CUDA 12.8 and batch
-size 128 allele pairs per strand.
-On one TPU v6e chip, Levanter 0.2.0 (JAX 0.11.1) loaded the same weights into its Qwen3
-implementation and scored each strand's two allele sequences together.
-The original Arc Evo~2 40B checkpoint used
-Evo~2 0.6.0 and Vortex 1.1.0 (NVIDIA PyTorch 25.04, CUDA 12.9) with native FP8 input projections,
-8,192 bases and batch size one. The model was sharded across two 80~GB
-H100s on an x86-64 host and fit on one GB200 on an Arm host, with
-platform-specific library builds.
-
-We calculated alternate-minus-reference log-likelihood ratios using
-four-nucleotide log-softmax and took the negative mean across strands.
-All five configurations returned finite scores on both strands for
-every variant. For H100 scores $h_i$ and comparison scores $s_i$, the
-relative difference is $100\sum_i|s_i-h_i|/\sum_i|h_i|$. A single
-denominator across variants avoids averaging individual percentage errors.
-Spearman's $\rho$ measures agreement in rank; sign changes count
-variants with differing score signs, including transitions to or from
-zero. This panel assesses numerical reproducibility of scores and ranks.
-It does not measure full-benchmark AUPRC or probe performance.
+\begin{table*}[t]
+\centering
+\small
+\caption{H100 scoring rates on the reserved Mendelian variants. Batch size
+counts allele pairs per orientation. A complete variant includes the
+reference and alternate alleles in both orientations, with likelihood
+ratios, Jensen--Shannon divergences and pooled embeddings. Context length
+counts input tokens, including the beginning-of-sequence token for Marin DNA.}
+\label{tab:scoring-cost}
+\begin{tabular}{lrrrr}
+\toprule
+Model/configuration & Context length (tokens) & Batch size & H100s per worker &
+Variants per H100-hour \\
+\midrule
+Marin DNA 1B, compiled BF16 & 256 & 128 & 1 & 790,000 \\
+Evo~2 1B base & 8,192 & 16 & 1 & 10,900 \\
+Evo~2 7B & 8,192 & 8 & 1 & 3,000 \\
+Evo~2 40B & 8,192 & 1 & 2 & 315 \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 \begin{table}[t]
 \centering
-\caption{Cross-hardware differences in variant scores. The mean absolute
-difference across 100 paired variants is expressed as a percentage of
-the model's mean absolute H100 score. Marin DNA used BF16 throughout.}
+\caption{Cross-hardware agreement of strand-averaged variant scores.
+All configurations gave finite scores on both strands for all 100 variants.
+Relative difference is the sum of absolute score differences divided by
+the sum of absolute H100 scores for the same model, expressed as a
+percentage. Marin DNA 1B used BF16. The original Evo~2 40B checkpoint
+used native FP8 input projections.}
 \label{tab:hardware-portability}
 \small
 \setlength{\tabcolsep}{3pt}
@@ -1450,14 +1413,6 @@ Model & Comparison & \shortstack[r]{Relative\\difference}
 \bottomrule
 \end{tabular}
 \end{table}
-
-NVIDIA found that changing FP8 accumulation on H200 reproduced the
-increase in language-model loss observed on Blackwell for the original
-Evo~2 40B checkpoint~\citep{nvidia2026bionemo}. Ding and Qin restored
-Hopper-level variant discrimination on Blackwell by emulating Hopper
-arithmetic at the first FP8 input projection~\citep{ding2026accuracy}.
-Our comparison used the original weights. NVIDIA also distributes
-checkpoints adapted for Blackwell~\citep{nvidia2026bionemo}.
 
 % Supplementary numbering uses distinct PDF anchors.
 \setcounter{figure}{0}
