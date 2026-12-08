@@ -1905,12 +1905,18 @@ def table_from_normalized(rows: pl.DataFrame) -> pd.DataFrame:
     ).reindex(columns=keep)
 
 
-def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame, norm: Normalize) -> None:
+def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame, norm: Normalize,
+                           class_sizes: pd.Series) -> None:
     """Draw the reserved-test values in Figure 2 model order."""
     display_names = [index[0] for index in table.index]
     families = [index[1] for index in table.index]
-    column_labels = ["Macro-average", *HEATMAP_SUBSET_DISPLAY.values()]
-    matrix = table[[MACRO_SUBSET, *SUBSET_ORDER]].to_numpy(dtype=float)
+    aggregate_count = table.shape[1] - len(SUBSET_ORDER)
+    column_labels = ["Macro-average"]
+    if aggregate_count == 2:
+        column_labels.append("Sample-size-\nweighted mean")
+    column_labels.extend(f"{label}\nn = {class_sizes[subset]:,}"
+                         for subset, label in HEATMAP_SUBSET_DISPLAY.items())
+    matrix = table.to_numpy(dtype=float)
     n_rows, n_columns = matrix.shape
 
     # A fixed cell aspect keeps each model row the same height when paired
@@ -1935,13 +1941,13 @@ def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame, norm: Normalize) -> No
                 va="center",
                 fontsize=6.5,
                 color=_annotation_color(image.to_rgba(value)),
-                fontweight="bold" if column_index == 0 else "normal",
+                fontweight="bold" if column_index < aggregate_count else "normal",
             )
 
     ax.add_patch(
         Rectangle(
             (-0.5, -0.5),
-            1,
+            aggregate_count,
             n_rows,
             fill=False,
             edgecolor="black",
@@ -1950,8 +1956,10 @@ def draw_mendelian_heatmap(ax: Axes, table: pd.DataFrame, norm: Normalize) -> No
         )
     )
     ax.set_xticks(range(n_columns))
-    ax.set_xticklabels(column_labels, rotation=40, ha="right", rotation_mode="anchor")
-    ax.xaxis.get_major_ticks()[0].label1.set_fontweight("bold")
+    ax.set_xticklabels(column_labels, rotation=90, ha="right", va="center",
+                       rotation_mode="anchor", linespacing=1.0)
+    for label in ax.get_xticklabels()[:aggregate_count]:
+        label.set_fontweight("bold")
     ax.set_yticks(range(n_rows))
     ax.set_yticklabels(display_names)
     for tick, family in zip(ax.get_yticklabels(), families, strict=True):
@@ -2013,41 +2021,46 @@ def _table_for_displays(
 
 def plot_mendelian_comparison() -> Figure:
     summary = local_data.load_plot_csv("mendelian_test_summary")
+    class_sizes = (summary[["subset", "n"]].drop_duplicates()
+                   .set_index("subset")["n"].reindex(SUBSET_ORDER))
     panels = (("minus_llr_avg", "A  Zero-shot"), ("probe_score", "B  Linear probe"))
     tables = []
     for readout, _ in panels:
         rows = reserved_readout_rows(summary, readout)
         table = rows.value.unstack("subset", sort=False) * 100
+        if readout == "probe_score":
+            weighted = np.average(table[SUBSET_ORDER], axis=1, weights=class_sizes)
+            table.insert(1, "sample_size_weighted", weighted)
         table.index = pd.MultiIndex.from_tuples(
             [(TEST_DISPLAY.get(model, model), TEST_MODEL_FAMILY[model]) for model in table.index],
             names=["method_display", "family"],
         )
         tables.append(table)
 
-    # One text column wide. The layout is in inches, top to bottom: panel A,
-    # panel B with the class labels, then the colour bar.
+    # Align the class columns across panels, with room for both sets of labels.
     width, left, right = 3.28, .86, .03
-    cell_width = (width - left - right) / tables[0].shape[1]
+    grid_width = width - left - right
+    cell_width = grid_width / tables[1].shape[1]
     cell_height = cell_width * HEATMAP_CELL_ASPECT
-    top, panel_gap, class_labels, bar_height, bottom = .18, .27, .68, .07, .24
+    top, panel_gap, class_labels, bar_height, bottom = .18, .24, .74, .07, .24
     heights = [len(table) * cell_height for table in tables]
-    height = top + sum(heights) + panel_gap + class_labels + bar_height + bottom
+    height = top + sum(heights) + panel_gap + 2 * class_labels + bar_height + bottom
     fig = plt.figure(figsize=(width, height))
 
-    def add_axes(y_top: float, axes_height: float) -> Axes:
-        return fig.add_axes((left / width, 1 - (y_top + axes_height) / height,
-                             (width - left - right) / width, axes_height / height))
+    def add_axes(y_top: float, axes_height: float, axes_width: float) -> Axes:
+        return fig.add_axes(((width - right - axes_width) / width,
+                             1 - (y_top + axes_height) / height,
+                             axes_width / width, axes_height / height))
 
     norm = Normalize(vmin=10, vmax=75)
     y_top = top
     for table, (_, title), axes_height in zip(tables, panels, heights, strict=True):
-        ax = add_axes(y_top, axes_height)
-        draw_mendelian_heatmap(ax, table, norm)
+        ax = add_axes(y_top, axes_height, table.shape[1] * cell_width)
+        draw_mendelian_heatmap(ax, table, norm, class_sizes)
         ax.set_title(title, loc="left", weight="bold", fontsize=8.5, pad=3)
-        y_top += axes_height + panel_gap
-    fig.axes[0].tick_params(labelbottom=False)
+        y_top += axes_height + class_labels + panel_gap
 
-    bar_ax = add_axes(y_top - panel_gap + class_labels, bar_height)
+    bar_ax = add_axes(y_top - panel_gap, bar_height, grid_width)
     bar = fig.colorbar(fig.axes[0].images[0], cax=bar_ax, orientation="horizontal",
                        ticks=[10, 20, 30, 40, 50, 60, 75])
     bar.outline.set_visible(False)
