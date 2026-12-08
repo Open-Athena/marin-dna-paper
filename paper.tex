@@ -643,9 +643,9 @@ in 108 placental mammals corresponding to conserved, annotated regions of
 the human genome.
 Alignments were used in dataset construction but were not supplied
 to the model during training.
-The taxonomic coverage of the two cohorts is shown as a time-resolved
-phylogeny~\citep{kumar2022timetree} in
-Supplementary Figure~\ref{fig:dataset-timetree}.
+The time-resolved phylogeny~\citep{kumar2022timetree} shows the taxonomic
+coverage of both cohorts across animals (Supplementary
+Figure~\ref{fig:dataset-timetree}A) and in detail within mammals (B).
 
 \paragraph{Annotation-derived datasets}
 We selected one RefSeq~\cite{goldfarb2025ncbi} assembly per animal
@@ -765,7 +765,8 @@ giving a 256-token input without an end-of-sequence token.
 We used reverse-complement augmentation (Section~\nameref{methods:data}).
 The architecture does not enforce reverse-complement equivariance.
 
-Training minimized weighted next-nucleotide cross-entropy.
+We trained the model to predict the next nucleotide
+(Figure~\ref{fig:model-overview}B) by minimizing weighted cross-entropy.
 To reduce the contribution of repetitive sequence, uppercase and
 soft-masked lowercase target nucleotides received weights of
 1 and 0.01, respectively, with the loss normalized by the sum of
@@ -804,8 +805,12 @@ of at least 2.27~\citep{pollard2010phylop,sullivan2023leveraging} received
 weight 1. All other bases, including those with missing scores, received
 weight 0.01. We calculated overall loss by summing the weighted negative
 log probabilities (natural logarithms) of target nucleotides across all
-three regions and dividing by the sum of their weights. Regional losses
-used the same calculation within each region. The monitored loci were
+three regions and dividing by the sum of their weights. The right panel of
+Supplementary Figure~\ref{fig:scaling} tracks this overall monitoring loss
+during training, and Figure~\ref{fig:missense-scaling}A shows its terminal
+value at each model size. We used the same calculation within each region
+for the regional losses in Supplementary Figures~\ref{fig:regional-transfer}
+and~\ref{fig:loss-vep}. The monitored loci were
 not excluded from pretraining, so these losses do not measure
 generalization to held-out genomic regions.
 
@@ -857,7 +862,8 @@ We tested transfer at 255M, 476M and 1.12B parameters, with batches of
 4,096 sequences and a target of 10B input tokens. The common batch size
 and horizon gave the same transferred settings at all three model sizes.
 At each size we compared the transferred configuration with runs varying
-$\eta_H$, $\beta_2$ or $\epsilon$ one at a time. At 1.12B we also tested
+$\eta_H$ (Supplementary Figure~\ref{fig:transfer}A), $\beta_2$ (B) or
+$\epsilon$ (C) one at a time. At 1.12B we also tested
 the original reference settings at the target batch size and horizon.
 With one training run per setting, these comparisons assess local
 sensitivity and cannot establish a joint or global optimum.
@@ -867,7 +873,7 @@ monitoring loss among the rates tested at all three model sizes. Some
 alternative $\beta_2$ and $\epsilon$ settings yielded lower losses than
 their transferred values. At 1.12B parameters, overall loss was 0.98
 with the transferred settings and 1.04 with the unchanged reference
-settings (Supplementary Figure~\ref{fig:transfer}). Supplementary
+settings (Supplementary Figure~\ref{fig:transfer}A). Supplementary
 Figure~\ref{fig:regional-transfer} shows the corresponding regional losses.
 
 \subsection{Mixture experiments}\label{methods:mixtures}
@@ -894,15 +900,15 @@ or only CDS sequences. The balanced mixture sampled 50\% from each
 region, and the dataset-proportional mixture sampled approximately
 22\% upstream and 78\% CDS. All four models shared the 1B architecture,
 initialization seed, effective batch size of 8,192 sequences and total
-input-token budget. We evaluated zero-shot promoter and missense
-prediction at six matched training exposures through approximately
-23B input tokens per model
-(Supplementary Figure~\ref{fig:two-region-trajectories}).
+input-token budget. At six matched exposures through approximately 23B
+input tokens per model, we calculated zero-shot AUPRC for promoter
+(Supplementary Figure~\ref{fig:two-region-trajectories}A) and missense
+variants (B), then averaged the two class AUPRCs with equal weights (C).
 
 \paragraph{Five-region training histories}
 We compared three lineages to examine how training-data composition
 and training history relate to variant prediction
-(Figure~\ref{fig:mixtures}). All three used the same 1B architecture
+(Figure~\ref{fig:mixtures}A). All three used the same 1B architecture
 and effective batch size of 8,192 sequences. The \emph{Staged} lineage,
 used for the principal Marin DNA 1B model, sampled equally from CDS,
 upstream and downstream sequences for approximately 104B input tokens.
@@ -918,9 +924,12 @@ restarted the learning-rate schedule. Uniform and Upstream-weighted
 extended training from checkpoints preceding learning-rate decay,
 retaining optimizer state without renewed warmup.
 
-We compared zero-shot and linear-probe performance through approximately
-166B input tokens (Supplementary Figures~\ref{fig:mixture-zero-shot}
-and~\ref{fig:mixture-probe}). Cumulative exposure counts only training
+Through approximately 166B input tokens, we tracked zero-shot performance
+on Mendelian development variants (Figure~\ref{fig:mixtures}B--F) and
+compared zero-shot and linear-probe performance for ncRNA variants (F,G). Supplementary
+Figures~\ref{fig:mixture-zero-shot} and~\ref{fig:mixture-probe} show all
+eight classes for zero-shot scores and linear probes, respectively.
+Cumulative exposure counts only training
 inherited by the model at the checkpoint under evaluation. At a given
 exposure, a model may have sampled a smaller dataset repeatedly while
 seeing only part of a larger one. The lineages differ in cumulative
@@ -956,8 +965,10 @@ To assess how variant prediction scaled, we evaluated each terminal
 checkpoint on the Mendelian and saturation genome editing (SGE)
 development partitions. We compared zero-shot likelihood-ratio scores
 with out-of-fold predictions from linear probes fitted to frozen
-representations (Sections~\nameref{methods:scoring} and~\nameref{methods:probes},
-Supplementary Figure~\ref{fig:downstream}).
+representations (Sections~\nameref{methods:scoring} and~\nameref{methods:probes}).
+Figure~\ref{fig:missense-scaling} shows the missense results for the
+Mendelian (B) and SGE (C) benchmarks. Supplementary Figure~\ref{fig:downstream}
+shows both readouts across variant classes for the eight Marin DNA models.
 
 We also related variant prediction to negative terminal monitoring loss
 in the corresponding region (Supplementary Figure~\ref{fig:loss-vep}).
@@ -977,6 +988,8 @@ complementary sources of evidence. The Mendelian benchmark tests
 discrimination between pathogenic variants and matched population controls.
 The saturation genome editing (SGE) benchmark tests discrimination between
 experimentally measured abnormal and normal functional effects.
+Table~\ref{tab:benchmarks} gives the total and positive counts by variant
+class and partition for each benchmark.
 Both benchmarks used Ensembl consequence annotations and excluded high-impact
 consequences, including stop gains and canonical splice donor and acceptor
 variants. The splicing class therefore comprises splice-region and
@@ -1067,13 +1080,14 @@ Total & 23,853 & 3,526 & 14,888 & 1,459 \\
 \paragraph{Benchmark partitioning}
 For both benchmarks, odd autosomes and chromosome X formed the development
 partition, and even autosomes and chromosome Y formed the reserved test
-partition (Table~\ref{tab:benchmarks}). This split allowed us to evaluate
+partition. This split allowed us to evaluate
 prediction on different chromosomes from those used for model selection
 while keeping nearby variants together. Each Mendelian matched group and
 each SGE gene belonged to a single partition. We used development labels
 for model and checkpoint selection, mixture and scaling experiments, and
-linear-probe fitting. The reserved Mendelian partition supplied the final model
-comparison. Test variant-effect labels were withheld during development,
+linear-probe fitting. The reserved Mendelian partition supplied the final
+model comparison in Figure~\ref{fig:performance}. Test variant-effect
+labels were withheld during development,
 while sequences from test chromosomes remained eligible for pretraining.
 The principal macro-average included Mendelian classes with at least 30
 development positives. Eight of the nine classes qualified. The full
@@ -1109,7 +1123,9 @@ and strand-averaged damage score were
 S = -\tfrac{1}{2}(\mathrm{LLR}_{\mathrm{fwd}} + \mathrm{LLR}_{\mathrm{rc}}).
 \]
 Larger $S$ indicates lower likelihood of the alternate sequence relative
-to the reference.
+to the reference. We used $S$ to rank variants for the Marin DNA and
+Evo~2 zero-shot comparisons in Figure~\ref{fig:performance} and
+Supplementary Figure~\ref{fig:benchmarks}A.
 
 Evo~2 used the probability of A for an unrecognised target nucleotide,
 while retaining the original base in the input. One reserved Mendelian
@@ -1131,7 +1147,8 @@ and the signed change caused by the substitution, concatenated as
 \left[\mathbf{h}_{\mathrm{ref}},\,
       \mathbf{h}_{\mathrm{alt}}-\mathbf{h}_{\mathrm{ref}}\right].
 \]
-Only the downstream classifier was fitted using variant-effect labels.
+Only the downstream classifier was fitted using variant-effect labels
+(Figure~\ref{fig:model-overview}C).
 
 We fitted a separate $L_2$-regularized logistic regression in
 scikit-learn~\citep{pedregosa2011scikit} for each benchmark, variant class
@@ -1150,9 +1167,13 @@ within the development partition and refitted each classifier on all
 eligible development examples of its class. We then applied it without
 further fitting to obtain positive-class probabilities. Marin DNA 1B and
 Evo~2 40B both yielded predictions for all 9,480 reserved variants in the
-eight eligible classes.
+eight eligible classes (Figure~\ref{fig:performance}, Supplementary
+Figure~\ref{fig:benchmarks}B).
 
-For development mixture and scaling experiments, we used nested
+For the development probes in the mixture experiment
+(Figure~\ref{fig:mixtures}G, Supplementary Figure~\ref{fig:mixture-probe})
+and the model-size comparisons (Figure~\ref{fig:missense-scaling}B,C,
+Supplementary Figure~\ref{fig:downstream}), we used nested
 chromosome-based cross-validation following TraitGym~\citep{benegas2025traitgym}.
 We held out each development chromosome in turn, selected $C$ by inner
 cross-validation on the remaining chromosomes, and refitted the selected
@@ -1178,13 +1199,18 @@ chromosomes need not share a common scale. Ranking within chromosomes
 avoids comparing probabilities across fits. Macro-AUPRC is the unweighted
 mean of the eligible class AUPRCs.
 
-The reserved Mendelian comparison used pooled AUPRC for both readouts.
-Development mixture experiments used pooled AUPRC for zero-shot scores
-and chromosome-weighted AUPRC for probes, except that the direct ncRNA
-comparison used chromosome-weighted AUPRC for both readouts on the same
-1,150 variants at each checkpoint (Figure~\ref{fig:mixtures}F,G).
-Scaling comparisons on Mendelian and SGE development variants used
-chromosome-weighted AUPRC for both readouts. For Marin DNA, each scaling
+On the reserved Mendelian test, we pooled variants across test chromosomes
+to calculate each class AUPRC (Supplementary Figure~\ref{fig:benchmarks}) and averaged
+the eight class AUPRCs for Figure~\ref{fig:performance}. Development mixture
+experiments used pooled AUPRC for zero-shot scores (Supplementary
+Figures~\ref{fig:two-region-trajectories} and~\ref{fig:mixture-zero-shot})
+and chromosome-weighted AUPRC for probes (Supplementary
+Figure~\ref{fig:mixture-probe}). For the direct ncRNA comparison in
+Figure~\ref{fig:mixtures}F,G, we used chromosome-weighted AUPRC for both
+readouts on the same 1,150 variants at each checkpoint.
+Scaling comparisons on Mendelian and SGE development variants
+(Figure~\ref{fig:missense-scaling}B,C, Supplementary Figure~\ref{fig:downstream})
+used chromosome-weighted AUPRC for both readouts. For Marin DNA, each scaling
 comparison used the same variants across model sizes, with both a finite
 likelihood-ratio score and a finite out-of-fold probe prediction.
 
@@ -1198,17 +1224,20 @@ calculated pooled AUPRC for each class and averaged the eight values for
 each model and readout. For each readout, we then took the difference
 between the Marin DNA and Evo~2 40B means.
 
-For the two-region development experiment, we likewise
-used the same draws across mixtures and checkpoints, averaged promoter and
-missense AUPRC within each draw, and took the balanced-minus-proportional
-difference at the common endpoint. For the five-region development
-zero-shot macro-average, we combined the eight class standard errors (SEs) as
+For the two-region development experiment, we likewise used the same draws
+across mixtures and checkpoints. Within each draw we averaged promoter and
+missense AUPRC (Supplementary Figure~\ref{fig:two-region-trajectories}C)
+and took the balanced-minus-proportional difference at the common endpoint.
+For the five-region zero-shot
+macro-average in Figure~\ref{fig:mixtures}B, we combined the eight
+class standard errors (SEs) as
 $\sqrt{\sum_{k=1}^{8}\mathrm{SE}_k^2}/8$.
 
 For chromosome-weighted development AUPRC, we sampled contributing
 chromosomes with replacement and recalculated the size-weighted mean.
 Class standard errors required at least two contributing chromosomes.
-For the development probe macro-average, we sampled from the union of
+For the development probe macro-average in Supplementary
+Figure~\ref{fig:mixture-probe}, we sampled from the union of
 contributing chromosomes (at least two) once per draw and applied their
 multiplicities to all eight class estimates before averaging them.
 We retained only draws in which every class had a contributing chromosome.
