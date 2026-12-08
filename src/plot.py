@@ -2069,13 +2069,22 @@ def plot_regional_probe_differences() -> Figure:
     counts = marin.n.sort_values(ascending=False)
     differences = (100 * (marin.value - evo.value)).loc[counts.index]
     labels = [HEATMAP_SUBSET_DISPLAY[name].replace("'", "′") for name in counts.index]
+    regions = {
+        "missense_variant": "cds",
+        "splicing": "cds",
+        "synonymous_variant": "cds",
+        "5_prime_UTR_variant": "upstream",
+        "tss_proximal": "upstream",
+        "3_prime_UTR_variant": "downstream",
+        "non_coding_transcript_exon_variant": "ncrna_exon",
+        "distal": "ccre_non_promoter",
+    }
+    colors = [REGION_COLORS[regions[name]] for name in counts.index]
     y = np.arange(len(counts))
 
-    fig, (composition, performance) = plt.subplots(
-        1, 2, sharey=True, figsize=(6.8, 2.64), width_ratios=(1, 1.55),
-    )
-    fig.subplots_adjust(left=.115, right=.99, top=.80, bottom=.18, wspace=.16)
-    counts_bars = composition.barh(y, counts, height=.60, color=NEUTRAL_FILL)
+    fig, (composition, performance) = plt.subplots(2, 1, sharey=True, figsize=(3.28, 4.65))
+    fig.subplots_adjust(left=.224, right=.98, top=.935, bottom=.10, hspace=.61)
+    counts_bars = composition.barh(y, counts, height=.60, color=colors)
     composition.bar_label(counts_bars, labels=[f"{n:,}" for n in counts], padding=3, fontsize=8)
     composition.set_xlim(0, counts.max() * 1.23)
     composition.xaxis.set_major_locator(MaxNLocator(nbins=6, integer=True))
@@ -2084,23 +2093,23 @@ def plot_regional_probe_differences() -> Figure:
     composition.set_ylim(len(y) - .5, -.5)
     composition.set_xlabel("Number of variants", fontsize=8.5)
 
-    evo_color, marin_color = "#5d7e92", "#b57e59"
-    bars = performance.barh(y, differences, height=.60,
-                            color=np.where(differences < 0, evo_color, marin_color))
+    bars = performance.barh(y, differences, height=.60, color=colors)
     performance.bar_label(bars, labels=[f"{d:+.1f}".replace("-", "−") for d in differences],
                           padding=3, fontsize=8)
     performance.axvline(0, color=TEXT_COLOR, linewidth=.8)
-    performance.margins(x=.15)
-    low, high = performance.get_xlim()
+    span = differences.max() - differences.min()
+    low, high = differences.min() - .24 * span, differences.max() + .17 * span
+    performance.set_xlim(low, high)
     for x, model in ((low / 2, "Evo 2 40B"), (high / 2, "Marin DNA 1B")):
         performance.text(x, 1.025, model, transform=performance.get_xaxis_transform(),
                          ha="center", va="bottom", fontsize=8)
     performance.set_xlabel("AUPRC difference (percentage points)", fontsize=8.5)
 
-    for ax, title in ((composition, "Benchmark composition"),
-                      (performance, "Relative linear-probe performance")):
-        ax.set_title(title, fontsize=10, weight="bold", y=1.15, pad=0)
-        ax.tick_params(axis="y", length=0)
+    composition.set_title("Benchmark composition", fontsize=10, weight="bold", pad=4)
+    performance.set_title("Relative linear-probe performance", fontsize=10, weight="bold",
+                          y=1.16, pad=0)
+    for ax in (composition, performance):
+        ax.tick_params(axis="y", length=0, labelsize=8.5)
         ax.tick_params(axis="x", labelsize=7.5, length=2.5, width=.5)
         ax.spines["left"].set_visible(False)
         ax.spines["bottom"].set_linewidth(.5)
