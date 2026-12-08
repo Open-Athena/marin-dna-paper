@@ -6,6 +6,9 @@ Sources: [Marin DNA blog](https://openathena.ai/blog/marin-dna/),
 [Marin DNA experiments](https://github.com/Open-Athena/marin-dna), and
 [VCZ publication template](https://github.com/sgkit-dev/vcf-zarr-publication).
 
+For the training experiments, the [architecture and training records](data/training_provenance/)
+give model dimensions, per-experiment token budgets and batch sizes, and links to the versioned configurations.
+
 ## Build the paper and figures
 
 Building the paper from existing figures needs GNU Make 4.3 or later,

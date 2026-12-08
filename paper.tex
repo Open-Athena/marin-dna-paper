@@ -260,12 +260,14 @@ operates on individual DNA sequences.
 \centering
 \includegraphics[width=\linewidth]{figures/vep_performance_vs_throughput.pdf}
 \caption{Mendelian variant prediction and estimated cost per million variants.
-On the reserved test partition (9,480 variants, 948 positives), bars show the
-unweighted mean of eight class AUPRCs, each pooled across chromosomes.
-Whiskers extend one matched-group bootstrap standard error on each side.
-Zero-shot scores (blue) use model outputs directly. Linear probes (orange),
-shown for the two models with probe results, were fitted on
-development labels and applied to frozen test embeddings.
+For the 9,480 reserved Mendelian variants in the eight eligible classes
+(948 pathogenic), bars show the unweighted mean of class AUPRCs, each
+pooled across test chromosomes. Whiskers show $\pm$ one matched-group
+bootstrap standard error. Zero-shot predictions (blue) use sequence
+likelihood ratios for Marin DNA and Evo~2, calibrated likelihood ratios
+for GPN-Star and predicted changes in genomic tracks for AlphaGenome.
+Linear-probe predictions (orange) are probabilities from classifiers
+fitted on development labels and applied to frozen test representations.
 H100-hours extrapolate measured scoring rates to one million complete
 variants. Dollar amounts are illustrative estimates at AWS on-demand prices.
 Dashes indicate unavailable cost measurements.}
@@ -275,12 +277,15 @@ Dashes indicate unavailable cost measurements.}
 Despite the difference in model size, Marin DNA 1B
 and Evo~2 40B achieved similar zero-shot variant prediction
 performance, with macro-AUPRCs of 38.0\% and 38.2\%, respectively
-(Figure~\ref{fig:performance}). Marin DNA also outperformed
+(Figure~\ref{fig:performance}). The Marin DNA minus Evo~2 difference was
+$-0.2$ percentage points (paired 95\% confidence interval, $-4.4$ to
+$4.2$). Marin DNA also outperformed
 the smaller Evo~2 7B and 1B models, which achieved
 macro-AUPRCs of 33.5\% and 30.5\%, respectively.
 When linear probes were fitted to the frozen model
 representations, Marin DNA achieved a macro-AUPRC of
-41.3\%, compared with 35.8\% for Evo~2 40B.
+41.3\%, compared with 35.8\% for Evo~2 40B, a difference of 5.5
+percentage points (paired 95\% confidence interval, 1.4 to 10.4).
 Interestingly, linear probing
 improved aggregate predictive performance relative to
 zero-shot scoring for Marin DNA, whereas the opposite
@@ -372,12 +377,12 @@ than others. Even among datasets with broad taxonomic
 coverage, the amount of sequence available from each
 functional region varies considerably
 (Figure~\ref{fig:model-overview}A, Supplementary Figure~\ref{fig:dataset-timetree}).
-In a controlled comparison of coding and upstream sequence
-mixtures, sampling the two regions equally achieved a higher
-mean promoter and missense AUPRC than sampling in proportion
-to dataset size (30.3\% versus 27.8\% after approximately 23B
-training tokens; Supplementary
-Figure~\ref{fig:two-region-trajectories}).
+After approximately 23B input tokens, mean zero-shot AUPRC across
+promoter and missense variants was 30.3\% with balanced sampling of
+upstream and coding sequences and 27.8\% with dataset-proportional
+sampling. The paired difference was 2.5 percentage points, with a
+bootstrap 95\% confidence interval of 0.6 to 4.3 points
+(Supplementary Figure~\ref{fig:two-region-trajectories}).
 Thus, the relative availability of sequences need not be
 a good guide to their relative representation during training.
 All experiments in this section were evaluated on the
@@ -399,18 +404,18 @@ Marin DNA 1B model.
 (\textbf{B}--\textbf{F}) Zero-shot Mendelian variant prediction on the
 development partition, showing the eight-class macro-average (B) and
 selected variant classes (C--F).
-(\textbf{G}) ncRNA variant prediction using linear probes fitted to
-frozen model representations.
+(\textbf{G}) Out-of-fold ncRNA predictions from linear probes fitted to
+frozen model representations on the other development chromosomes.
 Line colours and markers in B--G identify the models as in A.
-Panels B--E show pooled AUPRC. Panels F and G show chromosome-weighted
-AUPRC for the same 1,150 ncRNA variants at each checkpoint, on a common
-scale; pooled zero-shot ncRNA results are shown in Supplementary
-Figure~\ref{fig:mixture-zero-shot}.
+Panel B averages the eight pooled class AUPRCs with equal weight.
+Panels C--E show pooled AUPRC within each class. Panels F and G show
+chromosome-weighted AUPRC for the same 1,150 ncRNA variants at each
+checkpoint, on a common scale. Supplementary Figure~\ref{fig:mixture-zero-shot}
+shows pooled zero-shot ncRNA results.
 Dashed vertical lines mark the change of recipe for Staged. Error
 bars denote $\pm$ one
-bootstrap standard error (Methods). The lineages also differ in
-cumulative regional exposure, data ordering and optimization history,
-and are not controlled ablations of dataset-introduction timing.
+bootstrap standard error (Methods). The last three-region checkpoint
+for Staged is omitted, limiting resolution of changes at the switch.
 Complete results across variant classes are shown in Supplementary
 Figures~\ref{fig:mixture-zero-shot} (zero-shot)
 and~\ref{fig:mixture-probe} (linear probes).}
@@ -498,15 +503,17 @@ change with increasing model size.
 \includegraphics[width=\linewidth]{figures/missense_readout_scaling.pdf}
 \caption{Model scaling and variant prediction.
 (\textbf{A}) Terminal conservation-weighted sequence monitoring
-loss across eight Marin DNA model sizes, with a fitted power-law
+loss across eight Marin DNA model sizes (45.9M to 4.02B parameters)
+at a common exposure of approximately 85B input tokens, with a fitted power-law
 relationship.
 (\textbf{B}) Mendelian missense variant prediction across Marin DNA
 and Evo~2 model sizes.
 (\textbf{C}) Prediction of missense variant effects measured by
 saturation genome editing (SGE) across Marin DNA model sizes.
-Panels B and C compare zero-shot likelihood-ratio scoring and
-linear probes, showing chromosome-weighted AUPRC with error bars
-representing $\pm$ one bootstrap standard error.}
+Panels B and C compare zero-shot likelihood-ratio scores and out-of-fold
+linear-probe predictions on the development partitions. Points show
+chromosome-weighted AUPRC. Error bars show $\pm$ one chromosome-bootstrap
+standard error.}
 \label{fig:missense-scaling}
 \end{figure}
 
@@ -514,22 +521,17 @@ representing $\pm$ one bootstrap standard error.}
 We trained eight Marin DNA models ranging from 46M to 4B
 parameters, using the same dataset-proportional mixture of
 coding, upstream and downstream sequences and approximately
-85B input tokens per model. Optimizer hyperparameters were
-calibrated on a 25M-parameter reference model and transferred
-to larger models (Methods).
+85B input tokens per model.
 Both training loss and loss on a fixed collection of
 conservation-weighted human sequences generally decreased
 with increasing model size throughout training
-(Supplementary Figure~S9).
+(Supplementary Figure~\ref{fig:scaling}).
 Terminal sequence monitoring loss was well described by a
 power-law relationship with parameter count
 (Figure~\ref{fig:missense-scaling}A; $R^2=0.999$).
-The genomic loci used to monitor sequence loss were not
-excluded from pretraining (Methods).
-Variant prediction experiments were conducted on the
-development partitions of the respective benchmarks.
 
-Despite the consistent improvement in sequence modeling,
+We evaluated variant prediction on the development partitions of the
+respective benchmarks. Despite the consistent improvement in sequence modeling,
 zero-shot prediction of Mendelian missense variants initially
 improved with increasing model size but deteriorated beyond
 an intermediate size (Figure~\ref{fig:missense-scaling}B).
@@ -592,29 +594,19 @@ verified
 current inventory.
 \item Assess whether sequence-only models can learn from sequence in ways that
 complement alignments, conservation scores, and functional-genomics models even
-in data-rich species
-(\href{https://github.com/Open-Athena/marin-dna/issues/396}{research question
-\#396}).
+in data-rich species.
 Human VEP alone does not establish cross-species transfer; evaluating that
 transfer will require broader population-genetic or experimental datasets.
 \item Discuss opportunities for better mixtures, optimization, regularization,
 and further scaling. In particular, examine which species and evolutionary
-timescales to include
-(\href{https://github.com/Open-Athena/marin-dna/issues/394}{research question
-\#394}),
-which functional regions to sample and how to identify them
-(\href{https://github.com/Open-Athena/marin-dna/issues/395}{research question
-\#395}),
+timescales to include,
+which functional regions to sample and how to identify them,
 how to weigh them, and when during training to introduce them.
 \item Assess adaptation of decoder-only language models into bidirectional
 encoders with further training, so that the initial causal architecture need
-not permanently constrain the model to left-to-right representations
-(\href{https://github.com/Open-Athena/marin-dna/issues/393}{research question
-\#393}).
+not permanently constrain the model to left-to-right representations.
 \item Assess how best to extend context, either through additional long-context
-next-token pretraining or during downstream-task fine-tuning
-(\href{https://github.com/Open-Athena/marin-dna/issues/392}{research question
-\#392}).
+next-token pretraining or during downstream-task fine-tuning.
 Distinguish this proposal from the short-context experiments reported here.
 \item Consider prediction of changes in gene expression as follow-up work,
 requiring task-specific fine-tuning and potentially much larger context sizes.
@@ -645,377 +637,209 @@ particularly for tasks involving long-range regulatory interactions.
 % from versioned experiment artifacts; do not infer reproducibility settings.
 \subsection{Dataset construction}\label{methods:data}
 
-We constructed pretraining datasets using two complementary approaches
-(Figure~\ref{fig:model-overview}A).
-First, we extracted coding sequence (CDS), upstream, and downstream regions
-from species-specific gene annotations across diverse animals.
-Second, we constructed noncoding RNA (ncRNA) and enhancer-region datasets
-by identifying conserved, functionally annotated sequences in the human
-genome and projecting them into other mammalian genomes using whole-genome
-alignments.
-The projected functional labels describe the human source annotations,
-rather than experimentally established functions in the target species.
-The resulting datasets comprise individual DNA sequences; alignments were
-used during dataset construction but were not supplied to the model during
-training.
-Dataset composition and sampling during training are described in
-Section~\nameref{methods:mixtures}.
-The taxonomic coverage of the two cohorts
-is summarised in Supplementary Figure~\ref{fig:dataset-timetree}
-as a time-resolved~\citep{kumar2022timetree} phylogeny.
+We constructed five pretraining datasets (Figure~\ref{fig:model-overview}A).
+Species-specific annotations locate protein-coding transcripts across
+diverse animals. We used their coordinates to extract coding sequence
+(CDS), upstream and downstream regions from 499 animal genomes. For noncoding RNA (ncRNA)
+and enhancer regions, we used whole-genome alignments to identify sequences
+in 108 placental mammals corresponding to conserved, annotated regions of
+the human genome.
+Alignments were used in dataset construction but were not supplied
+to the model during training.
+The taxonomic coverage of the two cohorts is shown as a time-resolved
+phylogeny~\citep{kumar2022timetree} in
+Supplementary Figure~\ref{fig:dataset-timetree}.
 
-Dataset generation was organised as Snakemake
-workflows~\citep{molder2021snakemake}, with cloud jobs launched using
-SkyPilot~\citep{yang2023skypilot}.
-Workflow environments used packages distributed through
-Bioconda~\citep{gruning2018bioconda}.
-Numerical and tabular processing used NumPy~\citep{harris2020numpy}
-and pandas~\citep{mckinney2010pandas}.
-Bioframe~\citep{open2c2024bioframe} provided interval unions, subtraction,
-and overlap coverage for functional classification.
-The annotation-derived workflow used Biopython~\citep{cock2009biopython}
-for FASTA parsing and reverse-complement augmentation.
+\paragraph{Annotation-derived datasets}
+We selected one RefSeq~\cite{goldfarb2025ncbi} assembly per animal
+taxonomic family, based on NCBI
+Taxonomy~\citep{schoch2020taxonomy,cox2025taxonomy}, restricting
+assemblies to those below 4~Gb and prioritising reference status,
+assembly completeness and smaller assembly size.
+Genome sequences and annotations, including curated and predicted
+transcripts, were obtained using NCBI
+Datasets~\citep{oleary2024datasets}. The human assembly was
+GRCh38.p14 (GCF\_000001405.40).
 
-For the annotation-derived datasets, we selected 499
-RefSeq~\cite{goldfarb2025ncbi} animal
-assemblies, with one assembly per taxonomic family.
-Taxonomic assignments were obtained from NCBI
-Taxonomy~\citep{schoch2020taxonomy,cox2025taxonomy}.
-We considered Metazoa assemblies with total sequence lengths below 4~Gb
-and assembly quality ranging from complete genome to contig level.
-Within each family, we prioritized designated reference assemblies,
-followed by assembly completeness and increasing total sequence length,
-breaking any remaining ties alphabetically by organism name.
-Genome sequences and corresponding GTF annotations were downloaded from
-NCBI RefSeq by assembly accession using the NCBI Datasets command-line
-tool~\citep{oleary2024datasets},
-including both curated and predicted transcripts.
-The human reference was GRCh38.p14 (GCF\_000001405.40).
-
-We extracted three classes of genomic intervals from protein-coding
-transcript annotations.
-CDS intervals of 20--10,000~bp were extended by 20~bp on each side to
-include splice-region context, and intervals shorter than 256~bp after
-extension were expanded symmetrically to that minimum length.
-The upstream dataset comprised regions extending 256~bp on either side
-of transcription start sites (TSSs), and thus includes sequence both
-upstream and downstream of the TSS.
-The downstream dataset comprised the 256~bp immediately following the
-terminal CDS boundary in transcript orientation, independently of
-annotated 3$'$ UTRs.
-CDS intervals were retained separately rather than concatenated into
-spliced coding sequences.
-
-Annotation-derived intervals were intersected with defined genomic
-sequence to exclude stretches of undefined bases.
-For human, extraction was restricted to reference sequences with the
-\texttt{NC} accession prefix, excluding alternative haplotypes and
-unplaced scaffolds.
-The resulting intervals were tiled into 255-bp windows with a 128-bp
-stride, discarding incomplete terminal windows.
-Sequences were extracted using \texttt{twoBitToFa}~\cite{kuhn2013ucsc},
-preserving the
-source assembly's soft masking. Lowercase bases therefore retain
-repeat-mask information, which is
-handled during training as described in
-Section~\nameref{methods:architecture}.
-
-For the alignment-derived datasets, we used the Ensembl
-release~115~\cite{yates2026ensembl}
-GRCh38 soft-masked primary assembly and corresponding annotations,
-restricting human source regions to chromosomes 1--22, X, and Y.
-We generated 255-bp windows at a 128-bp stride across the genome and
-retained those containing at least 20\% conserved bases, defined by
-447-mammal phyloP~\citep{pollard2010phylop} scores of at least
-2.2162~\citep{phylop447resource,kuderna2024identification}.
-We calibrated this threshold on human chromosome~1 to match the fraction
-of scored bases classified as constrained by the Zoonomia 241-mammal
-phyloP track \citep{sullivan2023leveraging}, using its published cutoff of $\geq 2.27$
-(5\% false discovery rate).
-Conserved-base fractions were calculated over the full window length,
-with missing scores treated as non-conserved.
-This filtering yielded 1,136,854 human source windows (anchors) before
-functional classification.
-
-We classified these anchors into functional categories using genomic
+We extracted three classes of intervals from protein-coding transcript
 annotations.
-Windows were assigned a functional category if at least 20\% of their
-bases overlapped the union of annotated functional regions.
-Qualifying windows were assigned to the first overlapping category
-in the priority order CDS, 3$'$ UTR, ncRNA exon, TSS region/5$'$ UTR,
-and non-promoter candidate cis-regulatory element (cCRE);
-remaining windows were classified as background.
-The ncRNA interval set comprised the union of Ensembl-annotated exons
-after subtracting protein-coding transcript exons, without additional
-biotype or quality filtering.
-It therefore included other non-protein-coding annotations, such as
-pseudogene and retained-intron exons.
-TSS regions extended 256~bp on either side of annotated transcript starts.
-Human cCRE annotations were obtained from the
-ENCODE\cite{encode2012integrated,luo2020encode,hitz2023encode,kagda2025encode}
-Registry V4 for GRCh38, distributed through SCREEN~\citep{moore2026registry}.
-The enhancer interval set comprised non-promoter
-cCREs, extended by 500~bp on each side, including dELS, pELS, CA,
-CA-CTCF, CA-TF, CA-H3K4me3, and TF classes, but excluding PLS.
-Thus, the enhancer dataset represents a broader collection of
-non-promoter regulatory annotations rather than enhancers alone.
-The resulting ncRNA and enhancer partitions contained 93,064 and
-468,131 human anchors, respectively.
+Individual CDS intervals of 20--10,000~bp were extended by 20~bp
+on each side to include splice-region context and, where necessary,
+expanded symmetrically to a minimum length of 256~bp.
+Upstream intervals extended 256~bp on either side of transcription
+start sites (TSSs), while downstream intervals comprised the 256~bp
+immediately following the terminal CDS boundary in transcript
+orientation, independently of annotated 3$'$ UTRs.
+Intervals were intersected with defined genomic sequence and tiled
+into complete 255-bp windows at a stride of 128~bp.
+Sequences were extracted using \texttt{twoBitToFa}~\cite{kuhn2013ucsc},
+preserving repeat soft masking for use during training
+(Section~\nameref{methods:architecture}).
 
-We projected these anchors into a family-deduplicated cohort of
-108 mammals using the Zoonomia
-\texttt{447-mammalian-2022v1.hal} alignment~\citep{cgl2023},
-constructed using Progressive Cactus~\citep{armstrong2020cactus},
-and \texttt{halLiftover --noDupes}~\citep{hickey2013hal}.
-For each anchor and target species, alignment fragments mapping to
-the same chromosome and strand were collapsed to their spanning
-interval; mappings spanning multiple chromosomes or strands were
-discarded.
-Target intervals were retained if their lengths were 128--512~bp
-and the target chromosome could accommodate a 255-bp window.
-Retained intervals were resized to 255~bp around their midpoints,
-shifting windows at chromosome boundaries as necessary.
-Target-species genome sequences were exported from the HAL file using
-\texttt{hal2fasta}. Sequences for the resized intervals were extracted
-using \texttt{bedtools getfasta -s}~\citep{quinlan2010bedtools},
-reverse-complementing negative-strand mappings.
-This yielded at most one sequence per human anchor and target
-species before augmentation, with functional labels inherited from
-the human source regions. Individual anchors need not map to all 108 species.
+\paragraph{Alignment-derived datasets}
+We tiled chromosomes 1--22, X, and Y of the Ensembl
+release~115~\cite{yates2026ensembl} GRCh38 primary assembly into
+255-bp windows at a stride of 128~bp.
+We retained windows in which at least 20\% of bases had 447-mammal
+phyloP~\citep{pollard2010phylop} scores of at least
+2.2162~\citep{phylop447resource,kuderna2024identification},
+treating missing scores as non-conserved.
+This threshold was calibrated on chromosome~1 to match the fraction
+of scored bases classified as constrained by the Zoonomia 241-mammal
+phyloP cutoff of 2.27 (5\% false discovery
+rate)~\citep{sullivan2023leveraging}.
 
-Both annotation-derived and alignment-derived datasets were augmented
-with reverse-complement sequences, shuffled using seed~42, and stored
-as 64 compressed JSONL shards per dataset.
-For annotation-derived sequences, the orientation label distinguishes
-the original genomic sequence from its reverse complement, rather
-than the transcript strand.
-Records contain sequence identifiers and sequences; alignment-derived
-records additionally retain the human anchor identifier, target
-species, coordinates, mapping strand, and augmentation orientation.
-No sequence-identity deduplication was performed across species or
+Windows were assigned to the first functional category for which
+at least 20\% of their bases overlapped the corresponding union of
+annotated intervals, in the priority order CDS, 3$'$ UTR, ncRNA exon,
+TSS region/5$'$ UTR, and non-promoter candidate cis-regulatory
+element (cCRE).
+TSS regions extended 256~bp on either side of annotated transcript
+starts.
+The ncRNA intervals comprised Ensembl-annotated exons after
+subtracting protein-coding transcript exons, without further
+biotype filtering, and thus included pseudogene and retained-intron exons.
+Enhancer-region intervals comprised non-promoter cCREs from the
+ENCODE~\cite{encode2012integrated,luo2020encode,hitz2023encode,kagda2025encode}
+Registry V4~\citep{moore2026registry}, extended by 500~bp on each side.
+This dataset includes non-promoter regulatory elements other than enhancers.
+
+The resulting 93,064 ncRNA and 468,131 enhancer-region windows
+were projected into the 108 placental mammal genomes, with one representative
+per taxonomic family, using the Zoonomia 447-mammal
+alignment~\citep{cgl2023}, constructed with Progressive
+Cactus~\citep{armstrong2020cactus}, and
+halLiftover~\citep{hickey2013hal}.
+For each human window and target species, we retained mappings only if
+all fragments mapped to the same chromosome and strand. We collapsed
+the fragments to their spanning interval and retained spans of 128--512~bp.
+We resized each retained interval to 255~bp around its midpoint and used
+BEDTools~\citep{quinlan2010bedtools} to extract the sequence in the mapped
+orientation. Each human window thus contributed at most one sequence per
+target species before reverse-complement augmentation.
+Functional labels were inherited from the human source annotations
+rather than experimentally established in the target species.
+
+All datasets were augmented with reverse-complement sequences,
+without sequence-identity deduplication across species or
 functional-region datasets.
+The annotation-derived and alignment-projected datasets contained
+84.44 and 28.54~billion nucleotide tokens, respectively, including
+overlapping windows and both sequence orientations but excluding
+beginning-of-sequence tokens (Figure~\ref{fig:model-overview}A).
+Dataset sampling during training is described in
+Section~\nameref{methods:mixtures}.
 
-The resulting datasets contained 84.44~billion annotation-derived and
-28.54~billion alignment-projected nucleotide tokens
-(Figure~\ref{fig:model-overview}A). Token totals are reported sequence counts
-multiplied by 255, excluding the beginning-of-sequence token.
-These totals include overlapping windows and both sequence
-orientations, and therefore do not represent unique genomic coverage.
+Dataset construction used Snakemake~\citep{molder2021snakemake},
+SkyPilot~\citep{yang2023skypilot} and
+Bioconda~\citep{gruning2018bioconda}, with
+NumPy~\citep{harris2020numpy}, pandas~\citep{mckinney2010pandas},
+Bioframe~\citep{open2c2024bioframe} and
+Biopython~\citep{cock2009biopython} for data processing.
+
+
 
 \subsection{Architecture and training}\label{methods:architecture}
-We trained Marin DNA models using causal, decoder-only
-Transformers~\citep{vaswani2017attention} derived from the Qwen3
-architecture~\citep{qwen2025qwen3}, implemented in the Marin
-framework~\citep{marin}.
-The models use causal self-attention with rotary positional
+
+We adopted Marin's text-model architecture and training recipe, using
+the Marin framework~\citep{marin} and its training library, Levanter.
+The architecture is a causal, decoder-only
+Transformer~\citep{vaswani2017attention} based on
+Qwen3~\citep{qwen2025qwen3}, with rotary positional
 embeddings~\citep{su2024roformer}, RMS
 normalization~\citep{zhang2019rmsnorm}, including query/key
 normalization, and gated feed-forward networks with SiLU
 activation~\citep{shazeer2020glu}.
-The architecture uses equal numbers of query and key/value
-attention heads and separate input and output embeddings.
-For hidden width $D$, models have
-$\mathrm{round}[D/(55+4\log_2 D)]$ layers, feed-forward width $4D$,
-and $D/128$ attention heads of dimension 128.
-This scaling rule was inherited from the Marin text-model recipe
-rather than optimized for DNA.
-The principal 1B model has 19 layers, hidden width 1920, and
-1,120,772,224 parameters.
-Supplementary Table~\ref{tab:architectures} gives the configurations
-of all model sizes used in the experiments.
+We used equal numbers of query and key/value attention heads,
+separate input and output embeddings, and no dropout.
+Following Marin's architectural scaling rule, models with hidden
+width $D$ have $\mathrm{round}[D/(55+4\log_2 D)]$ layers,
+feed-forward width $4D$, and $D/128$ attention heads of dimension 128.
+The principal Marin DNA 1B model has 1.12~billion parameters,
+hidden width 1920 and 19 layers.
 
-DNA sequences were tokenized at single-nucleotide resolution,
-using the same token identities for uppercase and lowercase bases
-while retaining case information separately for loss weighting.
-The vocabulary comprises seven tokens: A, C, G, T, padding,
-unknown, and beginning-of-sequence (BOS), with ambiguous bases
-mapped to the unknown token.
-Each training example consists of a 255-bp genomic window
-preceded by BOS, giving a 256-token input without an
-end-of-sequence token.
-Examples are fixed-length and require no padding.
-Reverse-complement sequences were included as separate training
-examples through the augmentation described in
-Section~\nameref{methods:data}; the architecture does not
-enforce reverse-complement equivariance.
+To adapt the recipe to DNA, we tokenized sequences at single-nucleotide
+resolution using a seven-token vocabulary comprising A, C, G, T, padding, unknown,
+and beginning-of-sequence (BOS).
+Uppercase and lowercase bases shared token identities, with case
+information retained for loss weighting.
+Each training example comprised 255 nucleotides preceded by BOS,
+giving a 256-token input without an end-of-sequence token.
+We used reverse-complement augmentation (Section~\nameref{methods:data}).
+The architecture does not enforce reverse-complement equivariance.
 
-Training minimized weighted next-nucleotide cross-entropy loss.
-To reduce the contribution of repetitive sequence, uppercase
-targets received weight 1 and lowercase targets, corresponding
-to soft-masked bases, received weight 0.01.
-Weights were assigned according to the predicted target nucleotide,
-and the loss was normalized by the sum of contributing weights
-rather than the number of input positions.
-The BOS position predicted the first nucleotide, while the final
-input position had no prediction target and received zero weight.
-We additionally applied z-loss, which penalizes the squared
+Training minimized weighted next-nucleotide cross-entropy.
+To reduce the contribution of repetitive sequence, uppercase and
+soft-masked lowercase target nucleotides received weights of
+1 and 0.01, respectively, with the loss normalized by the sum of
+target weights.
+We additionally applied z-loss, penalizing the squared
 log-normalizer of the output logits.
-The loss coefficients are reported in
-Supplementary Section~\nameref{supp:training-details}.
 
-Optimization used Adam-Hyperball (AdamH)~\citep{wen2026hyperball}
-for linear weight matrices, constraining their Frobenius norms to
-their initial values and normalizing optimizer updates, and
-Adam~\citep{kingma2015adam} for the remaining parameters,
-including embeddings and normalization scales.
-The two parameter groups used separate learning rates and
-gradient-norm clipping, without an additional weight-decay term.
+We used Adam-Hyperball (AdamH)~\citep{wen2026hyperball} for linear
+weight matrices, constraining their Frobenius norms to their initial
+values. We used Adam~\citep{kingma2015adam} for the remaining parameters,
+including token embeddings and normalization scales. The two parameter
+groups had separate learning rates. We applied gradient-norm clipping
+and no additional weight decay.
 Optimizer hyperparameters were calibrated on a smaller reference
-model and transferred across model sizes, batch sizes, and training
-horizons, as described in Section~\nameref{methods:transfer}.
-The standard learning-rate schedule comprised linear warmup over
-the first 10\% of training, a constant rate until 80\% of the
-training horizon, and linear decay to zero over the final 20\%.
-Experiment-specific continuation schedules are described in
-Section~\nameref{methods:mixtures}.
+model and transferred across training configurations
+(Section~\nameref{methods:transfer}).
+The standard learning-rate schedule comprised 10\% linear warmup,
+70\% at a constant rate, and 20\% linear decay to zero.
+Training used float32 parameters and bfloat16 computation on TPUs,
+and on H100 GPUs for the controlled two-region experiment.
+Training budgets count model-input tokens, including BOS. Batch sizes
+are effective numbers of sequences per optimizer update.
 
-Training used float32 parameters with bfloat16 computation on TPUs
-and on H100 GPUs for the controlled two-region experiment,
-with gradient accumulation where necessary to achieve the effective
-batch size.
-No dropout was applied.
-Supplementary Table~\ref{tab:models} reports the effective batch
-sizes and training budgets for each experiment.
-These budgets count model-input tokens, including BOS, and
-therefore differ from the nucleotide-only dataset sizes reported
-in Section~\nameref{methods:data}.
-Versioned configuration sources and remaining provenance
-limitations are documented in the
-\href{https://github.com/Open-Athena/marin-dna-paper/blob/main/data/training_provenance/sources.json}{training-provenance record}.
+\subsection{Sequence loss monitoring}\label{methods:monitoring}
 
+For hyperparameter calibration, transfer validation and model scaling,
+we used three fixed sets of human sequences. We tiled CDS, upstream and
+downstream intervals from GRCh38 (Section~\nameref{methods:data}) into
+non-overlapping 255-base windows and randomly sampled 16,384 windows
+per region without replacement.
 
-\subsection{Mixture experiments}\label{methods:mixtures}
-
-We compared training on individual functional-region datasets with
-training on mixtures of those datasets. A specialist received sequences
-from one region only. Dataset-proportional mixtures assigned weights in
-proportion to the numbers of available sequences, whereas uniform mixtures
-assigned equal weight to each region, irrespective of dataset size.
-Because sequences within each experiment had the same length, these
-sequence-level proportions also describe the allocation of input tokens.
-Uniform sampling across regions does not imply uniform sampling across
-species or equal exposure to every distinct genomic sequence.
-
-
-
-For the controlled two-region experiment
-(Supplementary Figure~\ref{fig:two-region-trajectories}),
-we trained four Marin DNA 1B models from the same initialization seed.
-The upstream-only and CDS-only specialists sampled a single region.
-The balanced mixture sampled the two regions equally. The proportional
-mixture used the example counts from the upstream and CDS releases
-(68,286,166 and 242,334,716), giving upstream/CDS weights of
-approximately 22/78. All four runs used the standard AdamH/Adam recipe,
-255 bases plus BOS, and a global batch of 8,192 sequences.
-We evaluated checkpoints after 1,000, 3,000, 5,000, 7,000, 9,000, and
-11,000 updates. The common endpoint represents 23,068,672,000 input
-tokens per model. Endpoint results are given in Supplementary
-Section~\nameref{supp:two-region}.
-
-We use three descriptive labels for the five-region mixture lineages:
-\emph{Staged} for uniform three-region training followed by uniform
-five-region training, \emph{Uniform} for uniform five-region training
-from initialization, and \emph{Upstream-weighted} for five-region training
-with extra weight on upstream sequences from initialization.
-These labels correspond to repository experiment identifiers
-\texttt{m5.1}, \texttt{m1.3}, and \texttt{m3.3}, respectively.
-These lineages, compared in Figure~\ref{fig:mixtures} and Supplementary
-Figures~\ref{fig:mixture-zero-shot} and~\ref{fig:mixture-probe}, used the standard
-1.12B-parameter architecture with 255-base sequences preceded by BOS
-and batches of 8,192 sequences.
-The uniform three-region mixture assigned equal weight to CDS, upstream,
-and downstream sequences, while five-region mixtures additionally
-included the projected ncRNA and enhancer datasets.
-Mixture weights were implemented using approximate component counts
-within shuffled blocks of equal-length examples. Each component was
-shuffled and sampled from a capped dataset slice, restarting when
-exhausted. Consequently, smaller datasets could be sampled repeatedly,
-while larger datasets could be only partially sampled. For example,
-the initial uniform three-region recipe repeated the downstream dataset
-approximately 3.3 times while using only a subset of the available CDS
-sequences. The resulting training budgets describe sampled sequences
-rather than unique genomic coverage or complete passes through each
-dataset. Further sampling details are given in Supplementary
-Section~\nameref{supp:training-details}.
-
-The Staged lineage accumulated
-approximately 104B model-input tokens on a uniform three-region mixture,
-comprising 42B inherited tokens and 62B additional tokens, before
-continuing for a further 62B tokens on a uniform five-region mixture
-(20\% per region). The Uniform and Upstream-weighted lineages instead used five regions
-from initialization. The Uniform mixture assigned 20\% to each region,
-whereas Upstream-weighted assigned 25\% to upstream and 18.75\% to each of the
-other four regions. All reported training exposures include BOS.
-
-The lineages also differed in their optimization histories.
-The first Staged continuation inherited model weights from the initial
-three-region run but initialized a new optimizer. The subsequent
-five-region stage restored optimizer state from the completed
-three-region checkpoint and restarted the learning-rate schedule,
-with 10\% warmup and 20\% final decay.
-In contrast, Uniform and Upstream-weighted repeatedly resumed checkpoints from
-before the learning-rate decay phase, preserving optimizer state
-without rewarmup and scheduling decay over the final 20\% of the
-extended training horizon. Continuation runs also differed in
-data-ordering seeds. The checkpoint histories and exact continuation
-configurations are documented in Supplementary
-Section~\nameref{supp:training-details}.
-
-We evaluated these lineages at saved checkpoints using zero-shot
-likelihood-ratio scoring and frozen-embedding linear probes
-(Figure~\ref{fig:mixtures} and Supplementary
-Figures~\ref{fig:mixture-zero-shot} and~\ref{fig:mixture-probe}).
-Cumulative training exposure includes only the portions of ancestral
-runs inherited by each continuation, excluding subsequent training
-on branches not inherited. The trajectories show observed checkpoint
-scores without smoothing and use approximately 166B tokens as a
-common comparison horizon, although endpoint exposures are not
-exactly matched. These comparisons describe individual training
-histories in which mixture composition, cumulative regional exposure,
-data ordering, and optimization schedules differ together.
-They therefore do not isolate the causal effect of introducing
-particular functional regions at different stages of training.
+Training downweighted repeat-masked targets. To emphasize prediction
+at evolutionarily constrained nucleotides during monitoring, we weighted
+targets by conservation. Bases with a 241-mammal Cactus phyloP score
+of at least 2.27~\citep{pollard2010phylop,sullivan2023leveraging} received
+weight 1. All other bases, including those with missing scores, received
+weight 0.01. We calculated overall loss by summing the weighted negative
+log probabilities (natural logarithms) of target nucleotides across all
+three regions and dividing by the sum of their weights. Regional losses
+used the same calculation within each region. The monitored loci were
+not excluded from pretraining, so these losses do not measure
+generalization to held-out genomic regions.
 
 \subsection{Hyperparameter transfer}\label{methods:transfer}
 
-We calibrated optimizer hyperparameters on a small reference model
-and applied fixed transfer rules at larger scales, following previous
-work on hyperparameter transfer
-\citep{yang2021transfer,mlodozeniec2025completed}.
-This approach allowed us to use a consistent optimization procedure
-across model sizes without independently tuning each model.
-All experiments used the architecture family described in
-Section~\nameref{methods:architecture}, with 255 DNA bases plus BOS,
-and a dataset-proportional mixture of CDS, upstream, and downstream
-sequences with sampling weights 0.7319, 0.2062, and 0.0619,
-respectively. Historical configurations and results are documented
-in the experiment reports and pinned training
-implementation~\citep{marindna109,marin4251,marintransfercode}.
+We adapted Marin's text-model calibration procedure to DNA. The reference
+model had approximately 25.2M parameters, hidden width 512 and six layers. Its training
+budget was $T_0=2.5\times10^9$ input tokens with batches of $B_0=16{,}384$
+sequences. Calibration and transfer validation used a dataset-proportional
+mixture of CDS (73.19\%), upstream (20.62\%) and downstream (6.19\%)
+sequences. The reference search comprised approximately 200 trials.
+At each of five initialization scales, we used Vizier~\citep{vizierrepo}
+to vary seven optimizer and regularization parameters jointly. Across
+the five searches, we selected the configuration with the lowest finite
+terminal loss on the human monitoring sets (Section~\nameref{methods:monitoring}).
 
-The reference model had approximately 25.2M parameters, hidden width
-512, and six layers. We trained it for a configured 2.5B model-input
-tokens using batches of 16,384 sequences (4,194,304 tokens per update).
-Optimization used AdamH for linear-layer weights and Adam for the
-remaining parameters, with separate peak learning rates $\eta_H$ and
-$\eta_A$, respectively.
-We performed five hyperparameter searches using
-Vizier~\citep{vizierrepo}, one for each initialization scale, jointly
-varying seven optimizer and regularization parameters
-(Supplementary Table~\ref{tab:transfer-search}).
-We selected the configuration with the lowest final monitoring loss
-among runs with finite results, obtaining an initialization scale of
-0.02. The selection criterion was sequence loss on fixed human
-monitoring datasets (Section~\nameref{methods:scaling}), rather than
-downstream variant-prediction performance.
-The search procedure and selected parameters are documented in
-Supplementary Section~\nameref{supp:transfer-details}.
+The selected peak learning rates were $\eta_H=0.0156$ for AdamH and
+$\eta_A=0.0299$ for Adam. The decay factors for the moving
+averages of the gradients and squared gradients were $\beta_1=0.668$
+and $\beta_2=0.907$, respectively. The constant added to the optimizer
+denominator for numerical stability was $\epsilon=10^{-15}$. The
+gradient-norm clipping threshold was 0.995, the initialization scale
+was 0.02 and the z-loss coefficient was $4.31\times10^{-6}$.
 
-We applied the Complete(d)-inspired transfer rules
-\citep{mlodozeniec2025completed} implemented in Marin.
-For reference batch size $B_0=16{,}384$ sequences and training horizon
-$T_0=2.5\times10^9$ model-input tokens, let $B$ and $T$ denote the
-target batch size and horizon, and define $r=BT_0/(B_0T)$.
-The transferred optimizer parameters were
+Following prior work on hyperparameter transfer~\citep{yang2021transfer},
+we used Marin's transfer rules inspired by
+Complete(d)~\citep{mlodozeniec2025completed}. For a target batch of $B$
+sequences and a training horizon of $T$ input tokens, let
+$r=BT_0/(B_0T)$, with subscript 0 denoting the DNA reference settings.
+The transferred values depend on batch size and training horizon, with
+no explicit dependence on model size, and are given by
 \[
 \begin{aligned}
 \eta_H &= \min\!\left(0.03,
@@ -1026,242 +850,182 @@ The transferred optimizer parameters were
     \beta_{2,0}^{B/B_0},0.5,0.9999\right).
 \end{aligned}
 \]
-Initialization scale, $\beta_1$, gradient-clipping threshold, and
-z-loss weight were retained from the reference calibration.
-The AdamH training-horizon exponent of 0.3 was inherited from
-Marin's text-model recipe rather than fitted to DNA, and differs
-from the exponent of 0.5 in the Complete(d) prescription.
-These rules depend on batch size and training horizon, without an
-additional explicit dependence on model size.
+Marin's text-model recipe uses an AdamH horizon exponent of 0.3 in place
+of the 0.5 in the published Complete(d) prescription. For DNA, we raised the
+learning-rate cap from 0.01 to 0.03 and lowered the $\beta_2$ floor from
+0.9 to 0.5. We retained the calibrated $\beta_1$, clipping threshold,
+initialization scale and z-loss coefficient.
 
-We evaluated transfer at approximately 255M, 476M, and 1.12B
-parameters, using batches of 4,096 sequences and a configured
-10B-model-input-token training horizon.
-Because batch size and training horizon were identical across
-these experiments, the transfer rules predicted the same settings
-at all three scales:
-$\eta_H=0.00513490$, $\eta_A=0.00747379$,
-$\beta_2=0.975819$, and $\epsilon=4\times10^{-15}$.
-At each scale, we trained a model using all transferred settings
-and performed three one-parameter-at-a-time sweeps around this
-configuration, varying $\eta_H$, $\beta_2$, or $\epsilon$ while
-holding the other parameters fixed.
-The $\eta_H$ sweep therefore held the Adam learning rate $\eta_A$
-at its transferred value.
-At 1.12B parameters, we additionally evaluated a control using
-the unmodified reference-model settings at the target batch size
-and training horizon.
-The tested values are given in Supplementary
-Table~\ref{tab:transfer-search}.
+We tested transfer at 255M, 476M and 1.12B parameters, with batches of
+4,096 sequences and a target of 10B input tokens. The common batch size
+and horizon gave the same transferred settings at all three model sizes.
+At each size we compared the transferred configuration with runs varying
+$\eta_H$, $\beta_2$ or $\epsilon$ one at a time. At 1.12B we also tested
+the original reference settings at the target batch size and horizon.
+With one training run per setting, these comparisons assess local
+sensitivity and cannot establish a joint or global optimum.
 
-\begin{figure}
-\centering
-\includegraphics[width=\linewidth]{figures/hyperparameter_transfer.pdf}
-\caption{Hyperparameter transfer at 255M, 476M, and 1B parameters.
-\textbf{(A)} AdamH learning rate $\eta_H$.
-\textbf{(B)} Adam $\beta_2$, the decay rate for the exponential moving
-average of squared gradients. \textbf{(C)} Adam $\epsilon$, the constant
-added to the denominator for numerical stability. Circles vary the
-indicated parameter with other settings fixed; squares mark the
-transferred settings. The star
-in A is the 1B control using all reference-optimal settings unchanged.
-The transferred learning rate gives the lowest observed monitoring loss
-among tested values at each scale; some tested $\beta_2$ and $\epsilon$
-settings improve on their transferred anchors.}\label{fig:transfer}
-\end{figure}
+The transferred AdamH learning rate gave the lowest observed overall
+monitoring loss among the rates tested at all three model sizes. Some
+alternative $\beta_2$ and $\epsilon$ settings yielded lower losses than
+their transferred values. At 1.12B parameters, overall loss was 0.98
+with the transferred settings and 1.04 with the unchanged reference
+settings (Supplementary Figure~\ref{fig:transfer}). Supplementary
+Figure~\ref{fig:regional-transfer} shows the corresponding regional losses.
 
+\subsection{Mixture experiments}\label{methods:mixtures}
 
-Figure~\ref{fig:transfer} compares monitoring loss across the
-tested hyperparameters, with regional losses from the same runs
-shown in Supplementary Figure~\ref{fig:regional-transfer}.
-The transferred AdamH learning rate achieved the lowest observed
-overall monitoring loss among the tested values at all three model
-sizes, whereas some alternative $\beta_2$ and $\epsilon$ settings
-performed better than their transferred values.
-Each setting was evaluated in a single training run, without
-replication; plotted lines connect observed values rather than
-fitted response curves.
-These experiments assess the usefulness and local sensitivity of
-the transferred recipe, rather than establishing jointly or
-globally optimal hyperparameters.
-Further details of the validation runs and their provenance are
-given in Supplementary Section~\nameref{supp:transfer-details}.
+Our pretraining datasets differ substantially in size, functional
+composition and taxonomic coverage.
+We investigated how the allocation of training exposure across
+these datasets influences variant prediction, considering both
+the relative sampling weights of functional regions and how the
+mixture changes during training.
 
+We considered two basic sampling strategies: dataset-proportional
+sampling, in which each dataset is sampled in proportion to its
+size, and uniform sampling, in which each dataset is sampled
+with equal probability.
+Uniform sampling across functional regions does not imply
+uniform sampling across species.
 
-\subsection{Scaling experiments and loss monitoring}
-\label{methods:scaling}
+\paragraph{Controlled two-region comparison}
+To test how the allocation of training exposure between upstream and
+coding sequences affects variant prediction, we trained one model
+under each of four conditions. Two specialists received only upstream
+or only CDS sequences. The balanced mixture sampled 50\% from each
+region, and the dataset-proportional mixture sampled approximately
+22\% upstream and 78\% CDS. All four models shared the 1B architecture,
+initialization seed, effective batch size of 8,192 sequences and total
+input-token budget. We evaluated zero-shot promoter and missense
+prediction at six matched training exposures through approximately
+23B input tokens per model
+(Supplementary Figure~\ref{fig:two-region-trajectories}).
 
-We trained eight models ranging from 45.9M to 4.02B parameters to
-investigate how model size affects sequence modeling and variant
-prediction. The architectures are listed in Supplementary
-Table~\ref{tab:architectures}; parameter counts used in the analyses
-are estimates from the training configurations.
-All models used the same dataset-proportional mixture of CDS, upstream,
-and downstream sequences (sampling weights 0.7319, 0.2062, and 0.0619),
-rather than the balanced or five-region mixtures described in
-Section~\nameref{methods:mixtures}.
-Training used 255-base sequences preceded by BOS, with an effective
-batch size of 1,536 sequences (393,216 input tokens per update).
-Each model was trained on approximately 84.77B model-input tokens,
-corresponding to one nominal pass through the source mixture.
-Thus, training-token exposure was held fixed across model sizes,
-rather than training compute~\citep{marindna109,marin4251,marintransfercode}.
+\paragraph{Five-region training histories}
+We compared three lineages to examine how training-data composition
+and training history relate to variant prediction
+(Figure~\ref{fig:mixtures}). All three used the same 1B architecture
+and effective batch size of 8,192 sequences. The \emph{Staged} lineage,
+used for the principal Marin DNA 1B model, sampled equally from CDS,
+upstream and downstream sequences for approximately 104B input tokens.
+It then sampled equally from all five regions for approximately 62B tokens.
+\emph{Uniform} sampled 20\% from each region throughout training.
+\emph{Upstream-weighted} sampled 25\% upstream and 18.75\% from
+each of the other four regions throughout training.
 
-All model sizes used the hyperparameters transferred from the reference
-calibration (Section~\nameref{methods:transfer}), evaluated at the
-scaling experiment's batch size and training horizon.
-The transferred AdamH and Adam learning rates were 0.00165607 and
-0.00157196, respectively, with $\beta_2=0.990863$ and
-$\epsilon=1.90177\times10^{-14}$.
-Initialization scale, $\beta_1$, gradient clipping, and z-loss weight
-were retained from the reference calibration.
-Training used the standard learning-rate schedule, with 10\% warmup
-and linear decay over the final 20\% of training.
-We trained one model at each size without size-specific retuning,
-and used the terminal checkpoint of each run for all downstream
-comparisons (Figure~\ref{fig:missense-scaling}B,C and Supplementary
-Figures~\ref{fig:downstream} and~\ref{fig:loss-vep}).
-Exact training budgets and checkpoint details are provided in
-Supplementary Section~\nameref{supp:scaling-details}.
+Staged inherited approximately 42B tokens of three-region training
+and continued on that mixture with a newly initialized optimizer.
+At the switch to five regions, it restored the optimizer state and
+restarted the learning-rate schedule. Uniform and Upstream-weighted
+extended training from checkpoints preceding learning-rate decay,
+retaining optimizer state without renewed warmup.
 
-We constructed fixed human sequence datasets to monitor loss during
-training and hyperparameter selection.
-These comprised CDS, upstream, and downstream regions from the GRCh38
-reference genome (RefSeq assembly \texttt{GCF\_000001405.40}),
-using the corresponding interval definitions described in
-Section~\nameref{methods:data}.
-Each region was tiled into non-overlapping 255-base windows, from
-which 16,384 sequences were sampled without replacement.
-Unlike training sequences, where lowercase bases indicate repeat
-masking, monitoring sequences used case to encode evolutionary
-conservation. Bases with Cactus 241-mammal phyloP scores of at least
-2.27 were uppercase, while all other bases, including positions
-without scores, were lowercase
-\citep{pollard2010phylop,marindnamonitoringcode,
-marindnamonitoringcds,marindnamonitoringupstream,
-marindnamonitoringdownstream}.
-The monitored genomic loci were not excluded from pretraining.
+We compared zero-shot and linear-probe performance through approximately
+166B input tokens (Supplementary Figures~\ref{fig:mixture-zero-shot}
+and~\ref{fig:mixture-probe}). Cumulative exposure counts only training
+inherited by the model at the checkpoint under evaluation. At a given
+exposure, a model may have sampled a smaller dataset repeatedly while
+seeing only part of a larger one. The lineages differ in cumulative
+regional exposure, data ordering and optimization history, so the
+comparison cannot isolate the effect of introducing particular regions
+at different stages of training.
 
+\subsection{Scaling experiments}\label{methods:scaling}
 
+We trained one model at each of eight sizes, with estimated parameter
+counts of 45.9M, 75.5M, 128.5M, 254.8M, 475.9M, 1.12B, 2.27B and
+4.02B. All eight used a dataset-proportional mixture of CDS, upstream
+and downstream sequences and an effective batch size of 1,536 sequences.
+We held exposure fixed at approximately 85B input tokens per model,
+one nominal pass through the source mixture. Computational expenditure
+therefore increased with model size. We transferred hyperparameters
+without size-specific retuning (Section~\nameref{methods:transfer}).
+The 1.12B model in this series shares the architecture of the principal
+Marin DNA 1B model but differs in its training mixture and history.
 
-
-Monitoring loss was calculated as weighted next-nucleotide
-cross-entropy using natural logarithms, with uppercase and lowercase
-targets assigned weights of 1 and 0.01, respectively.
-Overall monitoring loss was computed by pooling weighted token losses
-across the three regional datasets and dividing by the sum of their
-token weights, rather than averaging the regional losses.
-Consequently, equal numbers of sequences in each region did not
-necessarily contribute equally to the overall statistic.
-The same monitoring datasets were used for reference hyperparameter
-selection, transfer validation, and the scaling experiments
-(Figure~\ref{fig:transfer} and Supplementary Figure~\ref{fig:scaling}).
-Because the monitored loci were not withheld from training, this
-statistic measures sequence-modeling performance on a fixed,
-conservation-weighted collection of human sequences rather than
-generalization to independent genomic regions.
-Moreover, training and monitoring losses use different case-encoding
-conventions and should not be interpreted as a conventional
-training--test generalization gap.
-
-We examined sequence-loss scaling using the training and monitoring
-loss trajectories shown in Supplementary Figure~\ref{fig:scaling}.
-To summarize the relationship between model size and terminal
-monitoring loss, we fitted the power-law relationship
-\citep{kaplan2020scaling}
+To summarize the dependence of overall sequence monitoring loss $L$ on parameter
+count $N$, we fitted the power law~\citep{kaplan2020scaling}
 \[
-L(N) = A N^{-\alpha} + L_{\infty},
+L(N) = A N^{-\alpha} + L_{\infty}
 \]
-where $N$ is the model parameter count and $L(N)$ is the terminal
-overall monitoring loss.
-The fit used unweighted nonlinear least squares in loss space,
-using all eight model endpoints.
-The fitted relationship and coefficient of determination ($R^2$)
-are shown in Figure~\ref{fig:missense-scaling}A; fitting procedures and
-diagnostics are described in Supplementary
-Section~\nameref{supp:scaling-details}.
-This is a descriptive relationship at a fixed training-token budget,
-rather than an estimate of compute-optimal scaling or evidence for
-extrapolation beyond the tested model sizes.
+by unweighted nonlinear least squares in loss space using the eight terminal
+checkpoints (Figure~\ref{fig:missense-scaling}A). The fit describes the
+observed range at a fixed token budget and does not estimate compute-optimal
+scaling. Supplementary Figure~\ref{fig:scaling} shows the training and
+monitoring loss trajectories.
 
+To assess how variant prediction scaled, we evaluated each terminal
+checkpoint on the Mendelian and saturation genome editing (SGE)
+development partitions. We compared zero-shot likelihood-ratio scores
+with out-of-fold predictions from linear probes fitted to frozen
+representations (Sections~\nameref{methods:scoring} and~\nameref{methods:probes},
+Supplementary Figure~\ref{fig:downstream}).
 
-For Supplementary Figure~\ref{fig:loss-vep} we related variant prediction
-to the negative terminal conservation-weighted loss for the corresponding
-monitoring region. We matched missense, splicing and synonymous variants
-to CDS, promoter and 5$'$ UTR variants to upstream sequence, and
-3$'$ UTR variants to downstream sequence. For each of six Mendelian and
-two SGE classes, we used the paired zero-shot and probe AUPRCs at the eight
-model-size endpoints (Section~\nameref{methods:statistics}). We fitted a
-separate ordinary least-squares line with intercept for each benchmark,
-class and readout and calculated Pearson's $r$. All eight endpoints had
-equal weight irrespective of their AUPRC SEs. These descriptive associations
-across sizes use one trained model per size and do not establish a causal
-effect of regional monitoring loss on variant prediction.
+We also related variant prediction to negative terminal monitoring loss
+in the corresponding region (Supplementary Figure~\ref{fig:loss-vep}).
+We matched missense, splicing and synonymous variants to CDS, promoter
+and 5$'$ UTR variants to upstream sequence, and 3$'$ UTR variants to
+downstream sequence. For each of six Mendelian and two SGE classes, we
+regressed the zero-shot and probe AUPRCs separately on negative regional
+loss across the eight model sizes. We fitted ordinary least-squares lines
+with an intercept, weighting each size equally, and calculated Pearson's
+$r$. These associations across model sizes do not establish a causal
+effect of regional loss on variant prediction.
 
 \subsection{Evaluation benchmarks}\label{methods:benchmarks}
 
-We evaluated variant-effect prediction using two complementary sources
-of evidence for single-nucleotide variants (SNVs) on GRCh38.
-The Mendelian benchmark distinguishes variants implicated in inherited
-disease from population controls, whereas the saturation genome editing
-(SGE) benchmark distinguishes variants with abnormal and normal
-functional effects measured experimentally.
-Both benchmarks used Ensembl variant consequences and excluded
-high-impact annotations, including stop gains and canonical splice
-donor and acceptor variants. The splicing category therefore includes
-splice-region and near-exon variants rather than canonical
-splice-disrupting variants.
-The Mendelian benchmark was derived from TraitGym, with additional
-missense and splicing variants~\citep{benegas2025traitgym,mendeliancard}.
-Pathogenic SNVs included OMIM submissions to
-ClinVar~\citep{amberger2015omim,landrum2020clinvar} and noncoding
-variants curated from the Mendelian disease literature~\citep{smedley2016regulatory}.
-We also included disease-associated
-regulatory variants from HGMD~\citep{stenson2017hgmd},
-using the variant list released with Sei~\citep{chen2022sei}.
-OMIM curation used the 19 October 2025 ClinVar GRCh38 release and
-corresponding submission summary, retaining literature-based
-pathogenic assertions with consistent clinical significance and
-excluding reclassified entries.
-After deduplication, we retained pathogenic candidates with allele
-frequencies below 0.1\% in gnomAD v4.1~\citep{chao2024gnomad}.
-Putatively benign controls were drawn from gnomAD SNVs with allele
-number at least 25,000 and frequency above 0.1\%.
+We evaluated single-nucleotide variants (SNVs) on GRCh38 using two
+complementary sources of evidence. The Mendelian benchmark tests
+discrimination between pathogenic variants and matched population controls.
+The saturation genome editing (SGE) benchmark tests discrimination between
+experimentally measured abnormal and normal functional effects.
+Both benchmarks used Ensembl consequence annotations and excluded high-impact
+consequences, including stop gains and canonical splice donor and acceptor
+variants. The splicing class therefore comprises splice-region and
+near-exon variants.
 
-Each pathogenic SNV was matched to nine controls without replacement,
-requiring the same chromosome and annotated consequence.
-Promoter variants were additionally matched within distance bins
-for the nearest protein-coding transcription start site and exon,
-while splicing and distal variants were matched within class-specific
-bins for distance to the nearest coding exon.
-Within these strata, controls were selected using Euclidean distance
-on robustly scaled distances to the nearest coding and noncoding
-transcription start sites and exons.
-Pathogenic variants without sufficient matched controls were excluded,
-and missense positives were capped at 1,000.
-The final benchmark contained 2,563 matched groups, each comprising
-one pathogenic variant and nine population controls.
-Exact matching bins, variant retention, and diagnostic summaries
-are documented in the pinned dataset release and construction
-workflow~\citep{mendeliancard,marindnabenchbuilder}.
+\paragraph{Mendelian disease benchmark}
+We extended TraitGym with additional missense and splicing
+SNVs~\citep{benegas2025traitgym,mendeliancard}. Pathogenic candidates
+included OMIM submissions to ClinVar~\citep{amberger2015omim,landrum2020clinvar},
+noncoding variants curated from the Mendelian disease
+literature~\citep{smedley2016regulatory}, and disease-associated
+regulatory variants from HGMD in the list released with
+Sei~\citep{stenson2017hgmd,chen2022sei}. For OMIM submissions, we used
+the 19 October 2025 ClinVar GRCh38 release and its submission summary.
+We retained literature-based pathogenic assertions with consistent clinical
+significance and excluded reclassified entries. After deduplication, we
+retained pathogenic candidates with allele frequency below 0.1\% in
+gnomAD v4.1~\citep{chao2024gnomad}. Putatively benign controls were
+gnomAD v4.1 SNVs with allele frequency above 0.1\% and allele number
+of at least 25,000.
 
-The SGE benchmark comprised MaveDB score sets measuring the effects
-of genomic edits at endogenous loci on cell fitness or proliferation
-\citep{findlay2018sge,esposito2019mavedb,sgebenchcard}.
-We retained missense and splicing SNVs with experimentally calibrated
-binary functional classifications, assigning abnormal effects as
-positives and normal effects as negatives.
-Classification preferentially used ClinGen/ExCALIBR thresholds for
-eight genes (BAP1, BARD1, BRCA1, PALB2, RAD51C, RAD51D, VHL, and
-XRCC2). Two genes (CTCF and SFPQ) used investigator-provided
-thresholds, while DDX3X used harmonized author classifications.
-Intermediate and unclassified variants were excluded, including
-BRCA2 variants for which no calibration was available.
-Unlike the Mendelian benchmark, SGE variants were not matched or
-subsampled to balance classes.
-The pinned release identifies the MaveDB accessions and
-assay-specific calibration thresholds~\citep{sgebenchcard}.
+We matched each pathogenic variant to nine controls without replacement
+to limit the extent to which genomic location or annotated consequence
+alone could explain discrimination. Each pathogenic variant and its
+controls shared a chromosome and annotated consequence. For promoters,
+we also matched within bins for distance to the nearest protein-coding
+transcription start site and exon. For splicing and distal variants, we
+used class-specific bins for distance to the nearest coding exon. Within
+these strata, we selected the nearest controls by Euclidean distance
+after robustly scaling distances to the nearest coding and noncoding
+transcription start sites and exons. We excluded pathogenic variants
+with fewer than nine eligible controls and capped the number of missense
+positives at 1,000.
 
+\paragraph{Saturation genome editing benchmark}
+We used MaveDB score sets from experiments that introduced edits at
+endogenous genomic loci and measured their effects on cell fitness or
+proliferation~\citep{findlay2018sge,esposito2019mavedb,sgebenchcard}.
+We retained missense and splicing SNVs with assay-calibrated functional
+classifications of abnormal (positive) or normal (negative). We used
+ClinGen/ExCALIBR thresholds where available and investigator-provided
+thresholds or functional classifications otherwise. We excluded
+intermediate and unclassified variants, including
+BRCA2 variants for which no calibration was available. We retained all
+eligible variants without matching or subsampling to balance the classes.
+An abnormal effect in these assays need not imply clinical pathogenicity.
 
 \begin{table}[htbp]
 \centering\small
@@ -1303,213 +1067,179 @@ Total & 23,853 & 3,526 & 14,888 & 1,459 \\
 \end{tabular}
 \end{table}
 
-Both benchmarks assigned odd autosomes and chromosome X to the
-development partition (named \texttt{train} in the released datasets)
-and even autosomes and chromosome Y to a reserved test partition
-(Table~\ref{tab:benchmarks}).
-Each Mendelian matched group and each SGE gene was assigned entirely
-to one partition.
-We used development labels for model and checkpoint selection, mixture and
-scaling experiments, and probe fitting. The reserved Mendelian partition
-supplied the final model comparison, timing workload and 100-variant
-hardware panel. Holding out variant labels did not exclude their genomic
-sequences from pretraining.
-
-The Mendelian macro-average included classes with at least 30 development
-positives. Eight qualified, covering 16,100 development variants and 9,480
-reserved variants (948 positives). The release totals in
-Table~\ref{tab:benchmarks} also include mature miRNA, which had four
-development positives and was ineligible for the macro-average.
+\paragraph{Benchmark partitioning}
+For both benchmarks, odd autosomes and chromosome X formed the development
+partition, and even autosomes and chromosome Y formed the reserved test
+partition (Table~\ref{tab:benchmarks}). This split allowed us to evaluate
+prediction on different chromosomes from those used for model selection
+while keeping nearby variants together. Each Mendelian matched group and
+each SGE gene belonged to a single partition. We used development labels
+for model and checkpoint selection, mixture and scaling experiments, and
+linear-probe fitting. The reserved Mendelian partition supplied the final model
+comparison. Test variant-effect labels were withheld during development,
+while sequences from test chromosomes remained eligible for pretraining.
+The principal macro-average included Mendelian classes with at least 30
+development positives. Eight of the nine classes qualified. The full
+benchmark in Table~\ref{tab:benchmarks} also includes mature miRNA.
 
 \subsection{Zero-shot scoring}
 \label{methods:scoring}
 
-Zero-shot scoring and linear probing used the same reference and
-alternate sequences as inputs to the frozen model
-(Figure~\ref{fig:model-overview}C).
-For each single-nucleotide variant (SNV), we extracted a genomic
-window from GRCh38, verified the reference allele, and substituted
-the alternate base to construct a second sequence with identical
-flanking context.
-Marin DNA models used 255-base windows centred on
-the variant, with 127 bases on either side and a preceding
-beginning-of-sequence (BOS) token.
-Evo~2 used 8,192-base windows without BOS. For these even-length
-windows, the forward sequence contained one additional base to the
-left of the variant.
-Each reference and alternate sequence was evaluated in both
-forward and reverse-complement orientations
-\citep{marindnabencheval,marindnaevo2code}.
-Supplementary Section~\nameref{supp:scoring-details} describes coordinate
-handling and checks on the evaluated windows.
+Zero-shot scoring and linear probing used the same allele sequences for
+each model (Figure~\ref{fig:model-overview}C). We verified each reference
+allele against the GRCh38 primary assembly and substituted the alternate
+base, keeping the flanking sequence identical. Marin DNA used 255-base
+windows centred on the variant, preceded by a beginning-of-sequence (BOS)
+token. Evo~2 used 8,192-base windows without BOS, with one additional base
+on the left in the forward orientation. We evaluated both alleles in the
+forward and reverse-complement orientations of the same window.
 
-For zero-shot scoring, we calculated the log-likelihood ratio
-between alternate and reference sequences on each strand $s$,
-then negated their mean to obtain the damage score
+For an oriented allele sequence $a$ on strand $s$, let $v_s$ denote the
+variant position and $L$ the window length in bases. We summed natural log
+probabilities from the variant through the last nucleotide,
 \[
-\mathrm{LLR}_s =
-    \ell_s(\mathrm{alt})-\ell_s(\mathrm{ref}),
-\qquad
-S_{\mathrm{LLR}} =
-    -\frac{\mathrm{LLR}_{\mathrm{fwd}}
-           +\mathrm{LLR}_{\mathrm{rc}}}{2}.
+\ell_s(a) = \sum_{i=v_s}^{L} \ln p(a_i \mid a_{<i}),
 \]
-Here, $\ell_s$ is the sum of the natural logarithms of the
-predicted probabilities of observed nucleotides from the variant
-position to the end of the oriented window.
-Probabilities were conditioned on the preceding tokens, including BOS
-where present, and normalized over A, C, G, and T.
-The shared prefix of the reference and alternate sequences
-cancels in the likelihood ratio, while positions following the
-variant contribute because their predicted probabilities may
-depend on the substituted base.
-We used $S_{\mathrm{LLR}}$ to rank variants in both benchmarks,
-with larger values indicating lower relative likelihood of the
-alternate sequence.
+where the conditioning prefix includes BOS for Marin DNA and probabilities
+are normalized over A, C, G and T. The shared prefix cancels in the
+sequence log-likelihood ratio. Nucleotides following the variant in each
+orientation contribute because the substitution changes the context on
+which their probabilities depend. The strand-specific log-likelihood ratio
+and strand-averaged damage score were
+\[
+\mathrm{LLR}_s = \ell_s(\mathrm{alt}) - \ell_s(\mathrm{ref}),
+\qquad
+S = -\tfrac{1}{2}(\mathrm{LLR}_{\mathrm{fwd}} + \mathrm{LLR}_{\mathrm{rc}}).
+\]
+Larger $S$ indicates lower likelihood of the alternate sequence relative
+to the reference.
+
+Evo~2 used the probability of A for an unrecognised target nucleotide,
+while retaining the original base in the input. One reserved Mendelian
+missense control had 1,000 ambiguous bases in its 8,192-base window.
+These were scored targets on the forward strand and part of the
+conditioning context on the reverse strand. We retained this control.
 
 \subsection{Linear probes}
 \label{methods:probes}
 
-We extracted representations from the frozen model's final hidden
-layer after the decoder's final normalization.
-For each allele, hidden states were averaged across all DNA
-positions, excluding BOS where present, and the resulting vectors
-were averaged across forward and reverse-complement orientations.
-The probe features comprised the reference representation
-concatenated with the signed difference between alternate and
-reference representations:
+For each allele, we extracted hidden states from the frozen model's final
+layer after final normalization. We averaged these states over nucleotide
+positions, excluding BOS where present, then averaged the vectors from the
+two orientations to obtain $\mathbf{h}_{\mathrm{ref}}$ and
+$\mathbf{h}_{\mathrm{alt}}$. Each probe received the reference representation
+and the signed change caused by the substitution, concatenated as
 \[
 \mathbf{x} =
-\left[
-\mathbf{h}_{\mathrm{ref}},
-\mathbf{h}_{\mathrm{alt}}-\mathbf{h}_{\mathrm{ref}}
-\right].
+\left[\mathbf{h}_{\mathrm{ref}},\,
+      \mathbf{h}_{\mathrm{alt}}-\mathbf{h}_{\mathrm{ref}}\right].
 \]
-Both workflows pooled in single precision. The Marin development workflow
-stored allele vectors in half precision and converted them to single
-precision before subtraction. Evo~2 used its final normalization module
-and single-precision embeddings~\citep{marindnaevo2code}.
+Only the downstream classifier was fitted using variant-effect labels.
 
-We fitted a separate $L_2$-regularized logistic regression for each
-checkpoint, benchmark and class with both labels and at least 300
-development variants on at least three chromosomes. Missing embedding
-columns or nonfinite vectors stopped fitting before class selection.
-Ineligible classes and failed class fits had missing predictions.
+We fitted a separate $L_2$-regularized logistic regression in
+scikit-learn~\citep{pedregosa2011scikit} for each benchmark, variant class
+and model checkpoint. Eligible classes had at least 300 development
+variants spanning at least three chromosomes and included both labels.
+For each fit, we standardized features using means and standard deviations
+estimated solely from its fitting examples. We chose the inverse
+regularization strength $C$ that maximized mean validation average precision
+over 17 logarithmically spaced values from $10^{-12}$ to $10^4$.
+Inner cross-validation grouped variants by chromosome without label
+stratification. We used five folds, or one fold per fitting chromosome
+when fewer than five were available.
 
-We selected the inverse regularization strength $C$ from 17 logarithmically
-spaced values from $10^{-12}$ to $10^4$, maximizing mean validation average
-precision. Inner cross-validation grouped variants by chromosome without
-label stratification, using the smaller of five and the number of fitting
-chromosomes. Within each fit, the pipeline estimated feature means and
-standard deviations on its training rows and used them to standardize
-validation or test features~\citep{marindnabencheval,marindnaevo2code}.
+For the reserved Mendelian test, we selected $C$ by cross-validation
+within the development partition and refitted each classifier on all
+eligible development examples of its class. We then applied it without
+further fitting to obtain positive-class probabilities. Marin DNA 1B and
+Evo~2 40B both yielded predictions for all 9,480 reserved variants in the
+eight eligible classes.
 
-For the final test comparison, each class had its own $C$ search across
-the full development partition. The selected pipeline was fitted on all
-development examples of that class and saved. We applied the saved
-pipelines unchanged to reserved-test embeddings from the original Marin DNA
-A10G run and the Evo~2 40B H100 run. Both sets of eight classifiers returned
-positive-class probabilities for the same 9,480 variants.
-
-For development mixture and scaling experiments, we instead held out each
-development chromosome in turn, repeating the inner search and fitting the
-selected pipeline using only the remaining chromosomes. Each out-of-fold
-probability came from the fit that held out that variant's chromosome
-\citep{benegas2025traitgym,marindnabencheval}. Both labels occurred in every
-inner training and validation fold for the reported Marin DNA scaling probes.
+For development mixture and scaling experiments, we used nested
+chromosome-based cross-validation following TraitGym~\citep{benegas2025traitgym}.
+We held out each development chromosome in turn, selected $C$ by inner
+cross-validation on the remaining chromosomes, and refitted the selected
+classifier on those chromosomes. It then predicted positive-class
+probabilities for the held-out chromosome. Each out-of-fold prediction
+thus came from a classifier whose standardization, choice of $C$ and fitting
+used only data from other chromosomes. For the reported Marin DNA scaling
+probes, every inner training and validation fold contained both labels.
 
 \subsection{Performance metrics and uncertainty}
 \label{methods:statistics}
 
-We measured variant-ranking performance using average precision, the
-stepwise area under the precision--recall curve (AUPRC). At each distinct
-score threshold, precision is the proportion of predicted positives
-that are truly positive, and recall is the proportion of all positives
-recovered. Average precision sums precision weighted by the increase
-in recall at successive thresholds, treating tied scores together.
-Positive labels denote pathogenic Mendelian variants or abnormal SGE
-effects.
+\paragraph{Performance metrics}
+We report average precision, the stepwise area under the precision--recall
+curve (AUPRC). It sums precision at each distinct score threshold weighted
+by the corresponding increase in recall. Pooled AUPRC ranks all variants
+of a class together across chromosomes. For chromosome-weighted AUPRC,
+we first calculated AUPRC within each chromosome that had both labels
+among variants with finite predictions. We then averaged these AUPRCs,
+weighting each chromosome by its number of finite predictions in that
+class. Out-of-fold probabilities from probes fitted on different sets of
+chromosomes need not share a common scale. Ranking within chromosomes
+avoids comparing probabilities across fits. Macro-AUPRC is the unweighted
+mean of the eligible class AUPRCs.
 
-Pooled AUPRC ranks variants across chromosomes within a class.
-Chromosome-weighted AUPRC averages the within-chromosome AUPRCs for that
-class, weighting chromosomes with both labels by their numbers of finite
-predictions. This avoids comparing out-of-fold probabilities from different
-fits. Macro-AUPRC is the unweighted mean across eligible classes.
+The reserved Mendelian comparison used pooled AUPRC for both readouts.
+Development mixture experiments used pooled AUPRC for zero-shot scores
+and chromosome-weighted AUPRC for probes, except that the direct ncRNA
+comparison used chromosome-weighted AUPRC for both readouts on the same
+1,150 variants at each checkpoint (Figure~\ref{fig:mixtures}F,G).
+Scaling comparisons on Mendelian and SGE development variants used
+chromosome-weighted AUPRC for both readouts. For Marin DNA, each scaling
+comparison used the same variants across model sizes, with both a finite
+likelihood-ratio score and a finite out-of-fold probe prediction. The
+Evo~2 development summaries report 5,800 missense variants for each
+readout and model size. Allele-level correspondence with the Marin DNA
+scaling population remains unverified
+(Supplementary Section~\nameref{supp:comparators}).
 
-The final test comparison used pooled AUPRC for both readouts
-(Figure~\ref{fig:performance} and Supplementary Figure~\ref{fig:benchmarks}). Development mixture experiments used pooled zero-shot AUPRC
-(Figure~\ref{fig:mixtures}B--E and Supplementary
-Figures~\ref{fig:two-region-trajectories}
-and~\ref{fig:mixture-zero-shot})
-and chromosome-weighted AUPRC for the five-region probes
-(Figure~\ref{fig:mixtures}G and Supplementary
-Figure~\ref{fig:mixture-probe}).
-Supplementary Figure~\ref{fig:two-region-trajectories} averages
-promoter and missense AUPRC; the five-region macro-averages include
-all eight eligible classes.
-To compare the two ncRNA readouts directly
-(Figure~\ref{fig:mixtures}F,G), we also calculated chromosome-weighted
-AUPRC for the zero-shot scores in the prediction tables used for the
-probes. At each checkpoint, both readouts therefore describe the same
-1,150 ncRNA development variants, with the same chromosome weights.
-Development scaling used chromosome-weighted AUPRC for both readouts,
-including SGE. For the Marin DNA comparisons, we restricted both readouts to
-variants with finite out-of-fold probe predictions and finite strand-averaged
-likelihood ratios. Both individual strand scores were finite for all retained
-variants. We verified that chromosome, position, and reference and alternate
-alleles matched across all eight terminal models within each class.
-The missense comparisons used 5,800 Mendelian and 19,059 SGE variants
-(Figure~\ref{fig:missense-scaling}B,C).
-Supplementary Figures~\ref{fig:downstream} and~\ref{fig:loss-vep}
-use the same selection and aggregation procedures for their
-respective variant classes.
+\paragraph{Uncertainty estimation}
+We used 1,000 bootstrap draws. For pooled Mendelian AUPRC, we sampled
+matched groups with replacement within each class. Resampling each
+pathogenic variant with its nine controls preserves the dependence
+introduced by matching. For the reserved test, draws were independent
+across classes and identical across models and readouts. In each draw we
+calculated pooled AUPRC for each class and averaged the eight values for
+each model and readout. For each readout, we then took the difference
+between the Marin DNA and Evo~2 40B means.
 
-Error bars show one bootstrap standard error (SE) on either side of the
-point estimate. For both reserved-test readouts, we sampled matched groups
-with replacement independently within each class, keeping each pathogenic
-variant with its nine controls. We used the same draws across models and
-readouts. In each draw we recalculated pooled class AUPRCs, their unweighted
-eight-class mean and the difference between the Marin DNA and Evo~2 40B
-means. We report the sample standard deviation of the 1,000 replicates
-(seed 0) as the SE and the 2.5th and 97.5th percentiles of the paired
-differences as the 95\% confidence interval.
+For the two-region development experiment, we likewise
+used the same draws across mixtures and checkpoints, averaged promoter and
+missense AUPRC within each draw, and took the balanced-minus-proportional
+difference at the common endpoint. For the five-region development
+zero-shot macro-average, we combined the eight class standard errors (SEs) as
+$\sqrt{\sum_{k=1}^{8}\mathrm{SE}_k^2}/8$.
 
-For pooled development AUPRC, we also resampled matched groups within
-class. For the controlled two-region experiment we used identical draws
-for all models and checkpoints, averaged the two class AUPRCs within
-each draw, and computed the balanced-minus-proportional difference at
-11,000 updates. We report the 2.5th and 97.5th percentiles of the
-1,000 paired differences (seed 0) in Supplementary
-Section~\nameref{supp:two-region}. For the eight-class zero-shot mean,
-we combined the class SEs as $\sqrt{\sum_{k=1}^{8}\mathrm{SE}_k^2}/8$.
-For chromosome-weighted development AUPRC, including both ncRNA
-readouts in Figure~\ref{fig:mixtures}F,G, we resampled contributing
-chromosomes with replacement and recalculated the weighted mean. Class
-SEs required at least two contributing chromosomes. For the development
-probe macro-average, each draw sampled the union of contributing
-chromosomes and used their multiplicities across all eight classes.
-We discarded draws in which a class lacked a contributing chromosome.
-Development SEs used the sample standard deviation of the defined
-replicates from 1,000 draws~\citep{marindnabencheval,marindnaevo2metrics}.
-All SEs and paired intervals describe variation in the evaluation sample
-conditional on fixed predictions.
-Per-class results, predictions and code are listed in the
-\href{https://github.com/Open-Athena/marin-dna-paper/tree/main/experiments/mendelian_heldout}{held-out experiment record}.
+For chromosome-weighted development AUPRC, we sampled contributing
+chromosomes with replacement and recalculated the size-weighted mean.
+Class standard errors required at least two contributing chromosomes.
+For the development probe macro-average, we sampled from the union of
+contributing chromosomes (at least two) once per draw and applied their
+multiplicities to all eight class estimates before averaging them.
+We retained only draws in which every class had a contributing chromosome.
+
+For each resampled statistic, we used the sample standard deviation of the
+defined replicates as its SE. Plotted error bars extend one SE on either
+side of the estimate. Paired 95\% confidence intervals use the 2.5th and
+97.5th percentiles of the within-draw
+differences. These estimates quantify evaluation-sample variation
+conditional on the trained models and their predictions. Variation across
+independent language-model training runs was not estimated.
 
 \subsection{Comparator model evaluation}
 \label{methods:comparators}
 
 We aligned all six models' zero-shot scores to the 9,490 alleles in the
-reserved Mendelian release (revision \texttt{4aed58e}) by chromosome,
+reserved Mendelian release by chromosome,
 1-based position, reference and alternate base. The release supplied
 class, label and matched group; we verified these annotations wherever
 the prediction bundle carried them. Marin DNA 1B used the compiled BF16
-H100 predictions at revision \texttt{c0676b20}. The Arc
-\texttt{evo2\_1b\_base}, \texttt{evo2\_7b} and \texttt{evo2\_40b}
-checkpoints (\texttt{2279e1df}, \texttt{bda0089f}, \texttt{d529aa57})
+H100 predictions. The Arc Evo~2 1B base, 7B and 40B models
 scored 8,192-base allele windows without BOS using the negative
 strand-averaged LLR (Section~\nameref{methods:scoring})
-\citep{brixi2026evo2,marindnaevo2code}. Reserved-test probes were available
+\citep{brixi2026evo2}. Reserved-test probes were available
 for Marin DNA and Evo~2 40B (Section~\nameref{methods:probes}).
 
 For GPN-Star (M), TraitGym scored 256-base windows of the 447-way mammalian
@@ -1517,7 +1247,7 @@ alignment with \texttt{songlab/gpn-star-hg38-m447-200m}. It calibrated the
 alternate-minus-reference LLR by subtracting the neutral mean for the
 reference pentanucleotide and alternate base. We selected the test rows
 from the released predictions and negated the calibrated score
-\citep{ye2025gpnstar,marindnagpnworkflow}.
+\citep{ye2025gpnstar}.
 
 For AlphaGenome~1 we requested forward-strand human predictions on
 1,048,576-base windows from the all-folds model (SDK 2.0.0, v1 API).
@@ -1526,10 +1256,10 @@ difference between $\log(1+x)$-transformed reference and alternate
 predictions (\texttt{L2\_DIFF\_LOG1P}). The variant score was the maximum
 raw value across 4,430 ATAC, DNase, transcription-factor and histone
 ChIP, CAGE, PRO-cap and RNA-seq tracks
-\citep{avsec2026alphagenome,marindnaagworkflow}. Neither AlphaGenome nor
+\citep{avsec2026alphagenome}. Neither AlphaGenome nor
 GPN-Star supplied compatible frozen embeddings and probes.
-Supplementary Section~\nameref{supp:comparators} gives prediction sources
-and the provenance of the separate development comparisons.
+The development comparisons are described in Supplementary
+Section~\nameref{supp:comparators}.
 
 \subsection{Computational efficiency measurements}
 \label{methods:efficiency}
@@ -1542,14 +1272,9 @@ across both strands. We calculated eight-class zero-shot macro-AUPRC from
 each configuration's scores on the 9,480 eligible variants and measured
 complete variants per H100-hour at each model's deployed context length.
 
-For Marin DNA we used checkpoint \texttt{c0676b20} and the
-\href{https://huggingface.co/datasets/marin-dna/evals_mendelian_traits_harness_255/tree/7b92f047f9a36f90e9ac47886afa2a99264ee35c}{pinned Mendelian benchmark}.
-Batch size 128 counted variants on one strand. Each input row supplied a
-255-base reference window plus BOS and the alternate base. The scorer
-processed 128 shared prefixes and 256 allele suffixes per full batch.
-The final batch was padded and duplicate outputs discarded. We used
-four loader workers, a prefetch factor of two and BF16 with default-mode \texttt{torch.compile}
-(PyTorch 2.10.0, CUDA 12.8). The BF16 measurements came from the
+Marin DNA scored batches of 128 variants per strand in BF16 using
+compiled PyTorch. The scorer processed the shared prefix once per
+allele pair and scored both suffixes. The BF16 measurements came from the
 first and last segments of an interleaved BF16/FP8 experiment on one
 H100. Each segment
 started a fresh process. After one warmup batch per strand, we timed
@@ -1571,9 +1296,8 @@ Evo inputs were staged on the device before timing. Each batch evaluated
 both full allele windows per variant and copied the scores and pooled
 embeddings back to the host. All rates exclude
 model setup and final artifact writes. Context lengths, batch sizes
-and rates per H100 are given in Table~\ref{tab:scoring-cost}. The
-\href{https://github.com/Open-Athena/marin-dna-paper/tree/main/experiments/h100_scoring_rates}{H100 experiment record}
-contains the timing inputs and per-run measurements. For Figure~\ref{fig:performance},
+and rates per H100 are given in Table~\ref{tab:scoring-cost}.
+For Figure~\ref{fig:performance},
 we divided one million by each unrounded per-H100 rate, then multiplied
 the resulting GPU-hours by \$6.88 before rounding the estimated AWS cost.
 This conversion assumes that all eight H100s on the priced instance score
@@ -1615,8 +1339,7 @@ Levanter estimates training FLOPs as three times the model's
 forward-pass FLOPs for input and output projections, feed-forward layers
 and full attention at the 256-token training context.
 At $6.837\times10^9$ FLOPs per input token, this gives
-approximately $1.135\times10^{21}$ training FLOPs
-\citep{marindnaflops}.
+approximately $1.135\times10^{21}$ training FLOPs.
 For Evo~2 40B, the authors report $2.25\times10^{24}$ FLOPs
 for a 40.3B-parameter model trained on 9.3 trillion tokens,
 consistent with six times parameters times tokens. Their estimate omits
@@ -1629,21 +1352,20 @@ excluding exploratory runs, hyperparameter searches, and
 other development experiments.
 
 
-\section{Availability of source code and requirements}
-\todo
+\section{Code availability}
+\textit{TODO: Complete this section during the reproducibility pass.}
+
 \section{Data availability}
-Exact sequence and nucleotide-token counts, dataset identifiers, and links
-to the inspected release snapshots are provided in
-\href{https://github.com/Open-Athena/marin-dna-paper/blob/main/data/dataset_provenance/training_datasets.csv}{\texttt{training\_datasets.csv}}.
-Sequence counts are those reported by the dataset cards, including reverse
-complements; we did not independently recount the compressed shards.
-The assembly and taxonomy manifests are provided in
-\href{https://github.com/Open-Athena/marin-dna-paper/blob/main/data/dataset_provenance/annotation_genomes.tsv}{\texttt{annotation\_genomes.tsv}}
-and
-\href{https://github.com/Open-Athena/marin-dna-paper/blob/main/data/dataset_provenance/projection_species.tsv}{\texttt{projection\_species.tsv}}.
-The inspected dataset revisions do not establish the revisions consumed by
-historical training jobs.
-\todo
+The paper repository identifies the inspected training datasets and their
+sequence and nucleotide counts, with manifests for assemblies and taxa.
+Separate releases provide the human monitoring sequences for CDS, upstream and downstream
+regions~\citep{marindnamonitoringcds,marindnamonitoringupstream,
+marindnamonitoringdownstream}. The training dataset counts come from
+the dataset cards and include reverse complements. We did not independently
+recount the compressed shards. The dataset revisions consumed by historical
+training jobs remain unverified, and the assembly manifest lacks RefSeq
+annotation release dates and checksums.
+
 \section{Funding}
 \todo
 \section{Competing interests}
@@ -1657,407 +1379,23 @@ the Registry of candidate cis-regulatory elements.
 \bibliography{paper}
 \clearpage
 \twocolumn[\section*{Supplementary material}]
-% Source audit: data/dataset_provenance/sources.json records the source
-% commits of the exported manifests and the remaining provenance gaps.
-% In particular, do not treat inspected HF card revisions as training-job
-% revisions or infer RefSeq annotation release dates from assembly versions.
-
 \setcounter{table}{0}
 \renewcommand{\thetable}{S\arabic{table}}
 \renewcommand{\theHtable}{supp.\arabic{table}}
 
-
-
-\begin{table*}[t]
-\centering\small
-\caption{Model architectures. Widths denote hidden and feed-forward
-dimensions; Q/KV denotes query and key/value attention head counts.
-Additional architectural details are given in
-Supplementary Section~\nameref{supp:architecture-details}.}
-\label{tab:architectures}
-\begin{tabular}{lrrrrl}
-\toprule
-Model & Layers & Hidden width & FFN width & Q/KV heads & Embeddings \\
-\midrule
-Reference ($\sim$25M) & 6 & 512 & 2048 & 4/4 & Separate \\
-45.9M & 7 & 640 & 2560 & 5/5 & Separate \\
-75.5M & 8 & 768 & 3072 & 6/6 & Separate \\
-128.5M & 10 & 896 & 3584 & 7/7 & Separate \\
-254.8M & 12 & 1152 & 4608 & 9/9 & Separate \\
-475.9M & 15 & 1408 & 5632 & 11/11 & Separate \\
-\textbf{Marin DNA 1B} & 19 & 1920 & 7680 & 15/15 & Separate \\
-2.27B & 24 & 2432 & 9728 & 19/19 & Separate \\
-4.02B & 29 & 2944 & 11776 & 23/23 & Separate \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\subsection{Architecture configuration details}
-\label{supp:architecture-details}
-
-Supplementary Table~\ref{tab:architectures} summarizes the model
-architectures used in the experiments.
-All attention heads have dimension 128.
-The architectures use an RMS-normalization epsilon of
-$10^{-5}$ and bias-free linear projections.
-The selected training recipe uses an initialization scale of 0.02.
-Rotary positional embeddings use the Llama-3 configuration inherited
-from Marin, with base frequency $\theta=500{,}000$, scaling factor 8,
-low- and high-frequency factors of 1 and 4, respectively, and an
-original context-length parameter of 8192.
-These positional-embedding settings do not imply training with
-8192-token contexts.
-
-The principal Marin DNA 1B model contains 1,120,772,224 parameters.
-The 255M, 476M, and 1.12B configurations were also used in the
-hyperparameter-transfer experiments, and the data-mixture
-experiments all used the 1.12B architecture.
-Further experiment-specific configurations are given in
-Supplementary Table~\ref{tab:models}.
-
-
-\begin{table*}[t]
-\centering\small
-\caption{Training configurations. Batch sizes are effective sequences
-per optimizer update. Training exposure is measured in model-input
-tokens, including BOS. Configuration details are
-given in Supplementary Section~\nameref{supp:training-details}.}
-\label{tab:models}
-\begin{tabularx}{\linewidth}{@{}LrrLL@{}}
-\toprule
-Experiment & Input tokens & Batch & Training exposure & Data mixture \\
-\midrule
-Two-region comparison (Fig.~\ref{fig:two-region-trajectories}) & 256 & 8,192 &
-23.07B each & Upstream/CDS, four conditions \\
-\addlinespace
-Reference calibration & 256 & 16,384 &
-2.5B target & Proportional, three regions \\
-Transfer validation & 256 & 4,096 &
-10B target & Proportional, three regions \\
-Parameter scaling & 256 & 1,536 &
-84.77B observed & Proportional, three regions \\
-\addlinespace
-Staged inherited ancestry & 256 & 8,192 &
-41.95B inherited & Equal weights, three regions \\
-Staged three-region continuation & 256 & 8,192 &
-62.03B & Equal weights, three regions \\
-Staged five-region continuation & 256 & 8,192 &
-62.03B & Equal weights, five regions \\
-Uniform & 256 & 8,192 &
-$\sim$166B comparison & Equal weights, five regions \\
-Upstream-weighted & 256 & 8,192 &
-$\sim$166B comparison & Upstream 25\%; others 18.75\% \\
-\bottomrule
-\end{tabularx}
-\end{table*}
-
-
-\begin{table}[tp]
-\centering\small\setlength{\tabcolsep}{3pt}
-\caption{Reference calibration search and target-scale validation grids.
-Reference parameters were searched jointly within each initialization
-search; target parameters were varied one at a time around the transferred
-anchor. Values are rounded for display.}
-\label{tab:transfer-search}
-\begin{tabularx}{\linewidth}{@{}LLr@{}}
-\toprule
-Parameter & Search range & Selected \\
-\midrule
-Initialization scale & 0.04, 0.02, 0.01, 0.005, 0.0025 & 0.02 \\
-AdamH learning rate $\eta_H$ & $[5\times10^{-5},0.03]$ & 0.0155661 \\
-Adam learning rate $\eta_A$ & $[5\times10^{-5},0.03]$ & 0.0298951 \\
-$\beta_1$ & $[0.5,1.0]$ & 0.667560 \\
-$\beta_2$ & $[0.5,1.0]$ & 0.906727 \\
-$\epsilon$ & $[10^{-15},10^{-3}]$ & $10^{-15}$ \\
-Gradient-clipping threshold & $[0.1,1.0]$ & 0.995188 \\
-Z-loss weight & $[10^{-7},0.1]$ & $4.31288\times10^{-6}$ \\
-\bottomrule
-\end{tabularx}
-\par\medskip
-\begin{tabularx}{\linewidth}{@{}lL@{}}
-\toprule
-Parameter & Target grid including transferred anchor \\
-\midrule
-$\eta_H$ & Seven logarithmically spaced values from
-$8.78906\times10^{-4}$ to $0.03$, with central value $0.00513490$. \\
-$\beta_2$ & Seven linearly spaced values from $0.951737$ to $0.9999$,
-with central value $0.975819$, plus lower values
-$0.7$, $0.783912$, and $0.867825$. \\
-$\epsilon$ & Anchor $4\times10^{-15}$; six logarithmically spaced
-values above it through $10^{-3}$, and three below it with the same
-multiplicative spacing, reaching $8\times10^{-21}$. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\subsection{Training configuration details}
-\label{supp:training-details}
-
-Supplementary Table~\ref{tab:models} summarizes the training
-configurations used in the experiments.
-Training budgets count model-input tokens, including the
-beginning-of-sequence token.
-Effective batch sizes are reported as sequences per optimizer update;
-the corresponding token counts are 4,194,304 for reference calibration,
-1,048,576 for transfer validation, 393,216 for parameter scaling,
-and 2,097,152 for the two-region comparison and five-region lineages.
-Configured token budgets were rounded down to whole optimizer updates.
-For the parameter-scaling experiments, the recorded snapshot contains
-215,574 updates, corresponding to 84,767,145,984 input tokens, against
-a configured target of 84,767,420,928 tokens.
-
-The reference calibration selected AdamH and Adam learning rates of
-0.0155661 and 0.0298951, respectively, with
-$\beta_1=0.6675603$, $\beta_2=0.9067270$,
-$\epsilon=10^{-15}$, gradient-clipping threshold 0.9951880,
-and z-loss coefficient $4.312883\times10^{-6}$.
-Initialization scale, $\beta_1$, gradient clipping, and z-loss
-were retained after calibration, whereas learning rates,
-$\beta_2$, and $\epsilon$ were transferred according to the rules
-described in Section~\nameref{methods:transfer}.
-For the parameter-scaling experiments, the resulting AdamH and Adam
-learning rates were 0.00165607 and 0.00157196, respectively, with
-$\beta_2=0.9908626$ and
-$\epsilon=1.901774\times10^{-14}$.
-
-The Staged lineage comprised three training stages: 41.95B tokens
-inherited from a uniform three-region model, a further 62.03B tokens
-of three-region training, and 62.03B tokens of five-region training.
-The first continuation initialized a new optimizer from inherited
-model weights, whereas the five-region continuation restored
-optimizer state and restarted the learning-rate schedule.
-The Uniform and Upstream-weighted lineages instead used repeated continuations
-from pre-cooldown checkpoints, preserving optimizer state without
-rewarmup.
-The comparison horizon for these lineages was approximately
-166B tokens, rather than their configured full horizon of
-approximately 173.7B tokens.
-The Uniform lineage branched at absolute steps 23,664, 41,412, and 53,244,
-and the Upstream-weighted lineage at steps 23,660, 41,405, and 53,235.
-Each extension added 29,580 and 29,579 updates, respectively.
-Figure~\ref{fig:mixtures} and Supplementary
-Figures~\ref{fig:mixture-zero-shot} and~\ref{fig:mixture-probe}
-omit the last three-region Staged checkpoint (step 29,579), 0.9B tokens
-before the first measured five-region checkpoint. For each comparison
-lineage the curves include the first sampled checkpoint beyond the
-Staged endpoint. The corresponding data mixtures are described in
-Section~\nameref{methods:mixtures}.
-
-Exact configuration references and distinctions between configured,
-observed, and inherited training exposure are documented in the
-\href{https://github.com/Open-Athena/marin-dna-paper/blob/main/data/training_provenance/sources.json}{training-provenance record}.
-
-
-\subsection{Controlled two-region mixture comparison}
-\label{supp:two-region}
-
-In the controlled two-region comparison
-(Supplementary Figure~\ref{fig:two-region-trajectories}), the upstream
-specialist achieved the highest promoter AUPRC (39.2\%), whereas the
-balanced mixture achieved the highest missense AUPRC (46.1\%), despite
-receiving fewer coding sequences than either the CDS specialist or the
-dataset-proportional model. At approximately 23B training input tokens,
-the balanced mixture achieved a two-class mean AUPRC of 30.3\%, compared
-with 27.8\% for dataset-proportional sampling. This advantage emerged
-later in training: dataset-proportional sampling achieved the higher
-two-class mean at the first three checkpoints, and the balanced mixture
-at the last three.
-At the common endpoint, the balanced-minus-proportional difference in
-two-class mean AUPRC was 2.5 percentage points (paired bootstrap 95\%
-confidence interval 0.6 to 4.3;
-Section~\nameref{methods:statistics}). The corresponding differences
-were 3.0 points (0.6 to 5.7) for missense variants and 2.0 points
-($-0.8$ to 4.5) for promoter variants.
-These intervals describe variation in the evaluation sample for a
-single training run of each mixture, and do not measure variation
-across independent training runs.
-The four models share the same architecture, initialization seed and
-training-token budget (Section~\nameref{methods:mixtures}).
-The \href{https://github.com/Open-Athena/marin-dna-paper/tree/main/experiments/two_region}{experiment record}
-contains the complete trajectories and paired endpoint contrasts.
-
-
-\subsection{Hyperparameter search and transfer validation details}
-\label{supp:transfer-details}
-
-The reference calibration used five independent Vizier searches,
-one for each initialization scale, each configured for ten rounds
-of four suggestions.
-Searches used Vizier's DEFAULT algorithm with continuous
-floating-point parameter ranges and no explicit logarithmic
-parameter scaling.
-The seven optimizer and regularization parameters were varied
-jointly within each initialization-scale search, with ranges
-given in Supplementary Table~\ref{tab:transfer-search}.
-The configured maximum was 200 trials; the archived results
-contain 195 finished runs, of which 183 had finite monitoring loss.
-The selected run minimized the final reported \texttt{eval/loss}
-among these finite results, with loss 1.228545 and initialization
-scale 0.02.
-The reference training budget was rounded down to 596 optimizer
-updates. Nesterov momentum was disabled.
-
-The transfer-validation experiments used a configured budget of
-10B model-input tokens, corresponding to 9,536 optimizer updates
-at a batch size of 4,096 sequences.
-At each target model size, the common transferred configuration
-was evaluated alongside one-parameter-at-a-time sweeps.
-These added six AdamH learning-rate runs, nine $\beta_2$ runs,
-and nine $\epsilon$ runs per model size.
-Counting the transferred configuration once, there were 25 runs
-at each of 255M and 476M parameters and 26 at 1.12B parameters,
-including an additional unchanged-reference control at the
-largest size.
-
-The plotting data combine experiment exports v0.14 and v0.15.
-Version v0.14 supplies the 1.12B learning-rate and $\beta_2$
-sweeps and both control configurations; v0.15 supplies the 1.12B
-$\epsilon$ sweep and all runs at the two smaller model sizes.
-Of the 76 recorded runs, 70 were marked finished and six were
-marked crashed after more than 99.9\% of their configured steps.
-For these six runs, the latest reported monitoring loss was used.
-The plots therefore represent individual training runs, rather
-than replicated estimates of expected performance at each setting.
-
-The overall monitoring statistic pools weighted token losses
-across the three human monitoring datasets, rather than taking
-the unweighted mean of their regional losses.
-Its construction and interpretation, including the absence of
-held-out genomic loci, are described in
-Section~\nameref{methods:scaling}.
-The regional comparisons in
-Supplementary Figure~\ref{fig:regional-transfer} use CDS,
-upstream, and downstream monitoring losses from the same
-transfer-validation runs, rather than independently optimized
-regional models.
-Exact configurations, reported losses, and source revisions
-are available in the accompanying experiment records and
-plotting data.
-
-
-\subsection{Scaling experiment and loss-monitoring details}
-\label{supp:scaling-details}
-
-The scaling experiments used a configured budget of 331,122,738
-sequence examples, equivalent to 84,767,420,928 model-input tokens.
-With an effective batch size of 1,536 sequences, rounding down to
-complete batches yielded 215,574 optimizer updates and
-84,767,145,984 input tokens per model.
-All eight exported training runs finished.
-The final logged step and checkpoint identifier were 215,573,
-because training steps were indexed from zero.
-Terminal checkpoints were used for downstream evaluation without
-selecting different loss-minimizing checkpoints for individual models.
-
-The fixed human monitoring datasets used the CDS (v5), upstream (v1),
-and downstream (v15) interval recipes on GRCh38
-(\texttt{GCF\_000001405.40}).
-The construction pipeline generated 255-base windows at a stride of
-255 bases, retained windows on chromosomes with RefSeq-to-UCSC
-name mappings, and sampled up to 16,384 windows per region without
-replacement using seed~42.
-The published dataset cards report 16,384 sequences in each regional
-set.
-Sequence case was overwritten using the Cactus 241-mammal phyloP
-conservation track, with scores of at least 2.27 classified as
-conserved and missing scores treated as non-conserved.
-The datasets were designated for evaluation by the training loader,
-but their genomic loci were not excluded from pretraining.
-This construction replaced an earlier chromosome-based holdout
-\citep{marindnamonitoring84}.
-Dataset construction code and released monitoring sequences are
-documented in the corresponding source records
-\citep{marindnamonitoringcode,marindnamonitoringcds,
-marindnamonitoringupstream,marindnamonitoringdownstream}.
-
-For Supplementary Figure~\ref{fig:scaling}, logged training losses were subsampled
-at the optimizer steps for which monitoring loss was also recorded.
-Step zero was excluded from the logarithmic horizontal axis, and
-observed points were connected without smoothing.
-The terminal monitoring-loss scaling relationship in
-Figure~\ref{fig:missense-scaling}A was fitted using
-SciPy's \texttt{curve\_fit}, minimizing unweighted squared residuals
-in loss space.
-The parameter bounds were $A\geq0$, $0\leq\alpha\leq5$, and
-$0\leq L_{\infty}\leq\min_i L_i$, with a maximum of 10,000 function
-evaluations.
-We checked convergence, finite parameter covariance, and that
-fitted parameters were not within 1\% of their bounds, measured
-relative to the bounded interval or parameter magnitude for the
-unbounded amplitude.
-The reported coefficient of determination was calculated from
-the eight terminal losses as
-\[
-R^2 =
-1-\frac{\sum_i(L_i-\widehat{L}_i)^2}
-        {\sum_i(L_i-\overline{L})^2},
-\]
-where $\widehat{L}_i$ denotes the fitted loss and $\overline{L}$
-the mean observed loss.
-The fit was descriptive and was not used to select model sizes
-or extrapolate performance beyond the observed range.
-
-
-\subsection{Variant-scoring implementation details}
-\label{supp:scoring-details}
-
-Both workflows read uppercase sequence from the Ensembl GRCh38 primary
-assembly. For a window of $W$ bases, the zero-based SNV index within
-the DNA sequence was $i=\lfloor W/2\rfloor$ on the forward strand and
-$W-1-i$ on its reverse complement. The reverse strand thus scores the
-complemented alleles in the same genomic interval. For Marin DNA, BOS
-adds one to the token index. It supplies context and is
-excluded from the scored targets and the embedding pool.
-
-At a chromosome end, both readers clip the interval and pad the
-missing flank with N before orienting the sequence. An unavailable
-reference or chromosome, a mismatch with the supplied reference allele,
-or an alternate allele outside A/C/G/T stops scoring. Marin DNA also
-rejects a non-ACGT token at a scored target. The Evo~2 likelihood code
-instead selects the A probability for an unrecognized target, while
-the original token remains in the model input
-\citep{marindnabencheval,marindnaevo2code}. We checked the released
-development coordinates against the Ensembl release~115 sequence.
-All 16,140 Mendelian reference alleles matched, and all 255- and
-8,192-base windows lay within the chromosome and contained only A/C/G/T.
-The same checks passed for all 23,853 SGE variants at the evaluated
-255-base width.
-
-For all 9,490 reserved Mendelian SNVs, the 1-based GRCh38 position
-identified the stated reference base and a distinct A/C/G/T alternate.
-Every 255- and 8,192-base window lay within its chromosome. We recovered
-both allele sequences on both strands of all 255-base windows exactly
-from the released harness; all contained only A/C/G/T. The forward and
-reverse SNV indices were 127/127 for Marin DNA and 4,096/4,095 for Evo~2
-(zero-based, before BOS). One 8,192-base window, for the missense control
-at chr12:7,081,005 C$>$A, contained 1,000 Ns downstream of the forward
-SNV. These were scored targets on the forward strand and context on the
-reverse strand. The archived Evo~2 scores therefore include the
-A-probability fallback for this control. All other test windows were
-unambiguous. We retained the full evaluation population.
-
 \subsection{Comparator evaluation details}\label{supp:comparators}
 
-The \href{https://github.com/Open-Athena/marin-dna-paper/tree/main/experiments/mendelian_heldout}{held-out experiment record}
-pins the test release, prediction bundles and classifiers by checksum.
 The Marin DNA zero-shot scores came from the first compiled BF16 H100
 segment. Its probe embeddings came from the A10G evaluation of the same
 checkpoint. Evo~2 scored both full allele windows together per strand
-and extracted embeddings from its final \texttt{norm} module
-\citep{marindnaevo2code}. The smaller Evo~2 models produced test embeddings
-but have no archived reserved-test probe predictions. We selected GPN-Star
-predictions from release \texttt{02484d50} (TraitGym workflow
-\texttt{21067e3}); the AlphaGenome test scores and track metadata came
-from the completed 30 November 2026 acquisition. The experiment record
-includes its request configuration and cross-client validation.
+and extracted embeddings from its final \texttt{norm} module. The smaller
+Evo~2 models produced test embeddings but have no archived reserved-test
+probe predictions.
 
-Development mixture and scaling comparisons used the release's
-\texttt{train} split. The development Evo~2 runs recorded checkpoint
-names but not weight revisions~\citep{marindna131}.
-For scaling we used the \href{https://gist.github.com/gonzalobenegas/3649e68fb63ca1f3443e4486078eb4d8/3ac60cd5e37148fd135c4d55bed12386dc065dc6}{chromosome-weighted metrics}
-from revision \texttt{3ac60cd5}, calculated for the out-of-fold probe scores and the LLR
-from the same prediction tables~\citep{marindnaevo2metrics}.
-
+For the Evo~2 development scaling comparisons, we used chromosome-weighted
+AUPRCs calculated from the out-of-fold probe scores and the LLR in the
+same prediction tables. The original evaluations identified
+the model checkpoints by name, and their weight revisions remain unknown.
 The published Evo~2 missense summaries report 5,800 development variants
 for both readouts at each model size, but the summaries alone do not
 verify individual allele matches. The SGE scaling
@@ -2071,13 +1409,13 @@ classes. We scored both strands for every allele and verified a one-to-one
 match to the manifest by chromosome, position, reference and alternate
 allele in each configuration.
 
-For Marin DNA 1B (checkpoint \texttt{c0676b20}) we used BOS plus 255 bases
+For Marin DNA 1B we used BOS plus 255 bases
 and BF16 throughout. On one H100 or one GB200 we used Hugging Face
 Transformers 4.57.6 with compiled PyTorch 2.10.0, CUDA 12.8 and batch
 size 128 allele pairs per strand.
 On one TPU v6e chip, Levanter 0.2.0 (JAX 0.11.1) loaded the same weights into its Qwen3
 implementation and scored each strand's two allele sequences together.
-The original Arc \texttt{evo2\_40b} checkpoint (\texttt{d529aa57}) used
+The original Arc Evo~2 40B checkpoint used
 Evo~2 0.6.0 and Vortex 1.1.0 (NVIDIA PyTorch 25.04, CUDA 12.9) with native FP8 input projections,
 8,192 bases and batch size one. The model was sharded across two 80~GB
 H100s on an x86-64 host and fit on one GB200 on an Arm host, with
@@ -2093,9 +1431,6 @@ Spearman's $\rho$ measures agreement in rank; sign changes count
 variants with differing score signs, including transitions to or from
 zero. This panel assesses numerical reproducibility of scores and ranks.
 It does not measure full-benchmark AUPRC or probe performance.
-The \href{https://github.com/Open-Athena/marin-dna-paper/tree/main/experiments/portability}{experiment record}
-contains the manifest, Iris jobs, per-strand scores and launch commands.
-Running \texttt{make reproduce-portability} rebuilds the table from those scores.
 
 \begin{table}[t]
 \centering
@@ -2141,110 +1476,123 @@ dataset. \textbf{(B)} Zoom in on mammalian orders. Counts show annotation-derive
 \centering
 \includegraphics[width=\linewidth]{figures/mendelian_comparison.pdf}
 \caption{Variant prediction on the reserved Mendelian test partition.
-Both panels show pooled class AUPRC (\%) for the eight eligible classes
-on the same 10--75\% colour scale. The macro-average is their unweighted
-mean, as in Figure~\ref{fig:performance}.
-\textbf{A}, Zero-shot scores. Marin DNA uses the compiled BF16 H100 scores.
-Marin DNA and Evo~2 use the negative strand-averaged LLR, GPN-Star (M)
-uses the negative calibrated LLR and AlphaGenome~1 uses the maximum
-track score.
-\textbf{B}, Linear-probe scores on the same variants. Development-fitted
-probes were applied unchanged to test embeddings for Marin DNA 1B and
-Evo~2 40B.}\label{fig:benchmarks}
+Both panels cover the same 9,480 variants (948 pathogenic) in eight
+classes. Cells show AUPRC (\%) pooled across test chromosomes within
+each class on a common 10--75\% colour scale. The macro-average gives
+all eight classes equal weight, as in Figure~\ref{fig:performance}.
+(\textbf{A}) Zero-shot predictions use the negative strand-averaged
+sequence log-likelihood ratio for Marin DNA and Evo~2, the negative
+calibrated log-likelihood ratio for GPN-Star (M) and the maximum track
+score for AlphaGenome~1.
+(\textbf{B}) Linear-probe predictions are positive-class probabilities
+from classifiers fitted on development labels and applied to frozen
+representations from Marin DNA 1B or Evo~2 40B.}\label{fig:benchmarks}
 \end{figure}
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/two_region_trajectories.pdf}
-\caption{Development-set zero-shot AUPRC for four Marin DNA 1B models
-with the indicated upstream/CDS sampling weights. Points show cumulative
-training input tokens at 1,000, 3,000, 5,000, 7,000, 9,000 and 11,000
-updates. \textbf{A}, Pooled AUPRC for 2,050 promoter variants.
-\textbf{B}, Pooled AUPRC for 5,800 missense variants.
-\textbf{C}, Unweighted mean of the two class AUPRCs.
-Error bars show $\pm$ one matched-group bootstrap standard error
-using the same draws across models and checkpoints. Endpoint results
-are summarized in Supplementary
-Section~\nameref{supp:two-region}.}\label{fig:two-region-trajectories}
+\caption{Zero-shot variant prediction during the controlled two-region comparison.
+Panels show pooled Mendelian development AUPRC for 2,050 promoter variants
+(\textbf{A}) and 5,800 missense variants (\textbf{B}), and the unweighted
+mean of the two AUPRCs (\textbf{C}). At approximately 23B input tokens,
+the upstream specialist achieved the highest promoter AUPRC (39.2\%).
+The balanced mixture achieved the highest missense AUPRC (46.1\%) despite
+receiving fewer coding sequences than the CDS specialist or the proportional
+mixture. The proportional mixture had the higher two-class mean at the
+first three checkpoints and the balanced mixture at the last three.
+Error bars show $\pm$ one matched-group bootstrap standard error. The
+Results give the paired 95\% confidence interval for the difference in
+the two-class mean at the final checkpoint.}\label{fig:two-region-trajectories}
 \end{figure}
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mixture_zero_shot_trajectories.pdf}
-\caption{Five-region training histories: zero-shot scoring. Pooled
-Mendelian AUPRC from zero-shot likelihood-ratio scores on the development
-partition is shown for eight classes and their unweighted macro-average.
-Error bars show $\pm$ one standard error. Segment widths show
-functional-region sampling weights, with separate bars for Staged before
-and after the mixture change.
-Dashed lines in the plots mark the introduction of ncRNA and enhancer-region datasets into Staged.
-The lineages differ in optimization history and are not controlled ablations
-of introduction timing. Figure~\ref{fig:mixtures}B--E repeats the
-macro-average, missense, 3$'$ UTR and distal panels;
-Figure~\ref{fig:mixtures}F shows ncRNA variants using
+\caption{Zero-shot Mendelian variant prediction across three Marin DNA 1B
+training histories. Panels show pooled development AUPRC for eight
+variant classes and their unweighted mean. Segment widths show the
+regional sampling weights. The dashed line marks the addition of ncRNA
+and enhancer regions to Staged at approximately 104B tokens. The
+lineages also differed in optimization history, so their comparison
+cannot isolate the effect of this switch. Error bars show $\pm$ one
+bootstrap standard error.
+Figure~\ref{fig:mixtures}F shows the same ncRNA task with
 chromosome-weighted AUPRC.}\label{fig:mixture-zero-shot}
 \end{figure}
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mixture_probe_trajectories.pdf}
-\caption{Five-region training histories: linear probes.
-Chromosome-weighted Mendelian AUPRC
-from out-of-fold linear-probe predictions on the development partition
-is shown for eight classes and their unweighted macro-average. Error bars
-show $\pm$ one standard error. Segment widths show functional-region sampling
-weights, with separate bars for Staged before and after the mixture change.
-Dashed lines in the plots mark the introduction of ncRNA and enhancer-region datasets into Staged.
-The lineages differ in optimization history and are not controlled ablations
-of introduction timing. Figure~\ref{fig:mixtures}G repeats the ncRNA
-panel.}\label{fig:mixture-probe}
+\caption{Linear-probe Mendelian variant prediction across the same three
+training histories as in Supplementary Figure~\ref{fig:mixture-zero-shot}.
+Panels show chromosome-weighted AUPRC from out-of-fold development
+predictions for eight variant classes and their unweighted mean. Error
+bars show $\pm$ one bootstrap standard error. Segment widths show
+regional sampling weights. The dashed line marks the mixture change
+within the Staged lineage. Figure~\ref{fig:mixtures}F,G compares the
+two readouts for ncRNA variants using the same chromosome weights.}\label{fig:mixture-probe}
 \end{figure}
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/vep_by_model_size.pdf}
-\caption{VEP across model scale. The zero-shot damage score and linear probes are evaluated
-on identical variants. Performance is chromosome-weighted AUPRC; error bars
-denote standard errors.}\label{fig:downstream}
+\caption{Variant prediction across eight Marin DNA model sizes (46M to 4B
+parameters) after approximately 85B input tokens per model. Each panel
+compares zero-shot likelihood-ratio scores and out-of-fold linear-probe
+predictions for the same variants on the Mendelian or SGE development
+partition. Performance is chromosome-weighted AUPRC. Error bars show
+$\pm$ one bootstrap standard error.}\label{fig:downstream}
 \end{figure}
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/vep_by_sequence_likelihood.pdf}
-\caption{VEP versus negative regional monitoring loss. Each variant
-class is matched to its corresponding monitoring region: CDS for missense,
-splicing, and synonymous variants; upstream for promoter and 5$'$ UTR;
-and downstream for 3$'$ UTR. The horizontal coordinate is the negative
-terminal conservation-weighted regional monitoring loss, computed as
-next-nucleotide cross-entropy on fixed human sequences with weights 1
-for conserved bases and 0.01 for non-conserved or missing-score bases.
-Higher horizontal values indicate lower monitoring loss. Each panel shows
-eight model-size endpoints per scoring method. Performance is
-chromosome-weighted AUPRC; error bars denote AUPRC standard errors.
-Lines are ordinary unweighted least-squares fits, and $r$ denotes
-Pearson's correlation coefficient.}\label{fig:loss-vep}
+\caption{Variant prediction versus negative regional monitoring loss for the
+eight Marin DNA scaling models (46M to 4B parameters). Each point pairs
+a terminal checkpoint's conservation-weighted loss on human sequences
+with its chromosome-weighted development AUPRC from zero-shot likelihood
+ratios or out-of-fold linear-probe predictions. Missense, splicing and
+synonymous variants are matched to CDS, promoter and 5$'$ UTR variants to upstream regions, and
+3$'$ UTR variants to downstream regions. Moving right indicates lower
+loss. For each readout, lines show ordinary least-squares fits and $r$
+denotes Pearson's correlation coefficient. Error bars show $\pm$ one
+bootstrap standard error of AUPRC.}\label{fig:loss-vep}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{figures/hyperparameter_transfer.pdf}
+\caption{Overall sequence monitoring loss at 255M, 476M and 1.12B parameters when
+varying \textbf{(A)} the AdamH learning rate $\eta_H$, \textbf{(B)} the
+second-moment decay $\beta_2$, or \textbf{(C)} the optimizer denominator offset
+$\epsilon$. Squares mark the transferred settings. Circles vary the
+indicated parameter with all other settings fixed. Lines connect
+observations. The star in A marks the 1B model trained with all
+reference settings unchanged. We used the latest available summary loss
+for each run. For one 1.12B $\beta_2$ setting, this loss was measured
+at approximately 90\% of the intended training budget.}\label{fig:transfer}
 \end{figure}
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/regional_hyperparameter_transfer.pdf}
-\caption{Region-specific hyperparameter transfer. Validation loss versus
+\caption{Region-specific hyperparameter transfer. Monitoring loss versus
 AdamH learning rate, $\beta_2$, and $\epsilon$, evaluated separately for
 CDS, upstream, and downstream monitoring sequences from the same training
-runs as Figure~\ref{fig:transfer}.
+runs as Supplementary Figure~\ref{fig:transfer}.
 Squares mark transferred settings; circles mark tested alternatives.}\label{fig:regional-transfer}
 \end{figure}
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/sequence_loss_scaling.pdf}
-\caption{Training and monitoring loss trajectories across model sizes.
-Eight Marin DNA models from 46M to 4.02B parameters were each trained
-on approximately 84.77B model-input tokens from the dataset-proportional
-CDS/upstream/downstream mixture. Curves show logged training loss and
-conservation-weighted human monitoring loss; monitoring loci were not
-withheld from pretraining. Training losses are shown at steps with
-recorded monitoring loss, without smoothing; step zero is omitted from
-the logarithmic axis. The terminal monitoring-loss fit is shown in
-Figure~\ref{fig:missense-scaling}A.}\label{fig:scaling}
+\caption{Training and monitoring loss across eight Marin DNA model sizes
+(46M to 4B parameters) through approximately 85B input tokens per model.
+At matched training steps, the left panel shows training loss on the
+dataset-proportional mixture of CDS, upstream and downstream sequences,
+with repeat-masked targets downweighted. The right panel shows
+conservation-weighted monitoring loss on fixed human sequences from
+the same three regions. Figure~\ref{fig:missense-scaling}A relates
+terminal monitoring loss to model size.}\label{fig:scaling}
 \end{figure}
 \end{document}

@@ -1,4 +1,4 @@
-# Reproducing Figures 1–5 and Supplementary Figures S1–S9
+# Reproducing Figures 1–4 and Supplementary Figures S1–S10
 
 Run these commands from the repository root. The archive build recalculates the measurements, renders from the new tables, and checks every exported column against the published CSVs. It also checks the fitted-parameter report for Figure 4 at its published precision. The checked-in tables and the ordinary paper build remain available independently.
 
@@ -18,7 +18,6 @@ The historical input manifest covers 4.97 GB including local records. Figures 2 
 | 2 | `2` | The [reserved-test summaries](../../plot_data/mendelian_test_summary.csv) supply both performance columns and both panels of Figure S2. The [CoreWeave H100 rates](../../plot_data/h100_scoring_rates.csv) supply GPU-hours and illustrative AWS costs. |
 | 3 | `3` | Panel A draws the sampling weights and inherited stages of the three five-region lineages from the [lineage record](../../src/local_data.py) and the plotted token coordinates. Panels B–E use archived development strand scores at the 24 selected lineage checkpoints (pooled AUPRC). Panels F and G use the out-of-fold prediction tables at the same checkpoints and compute chromosome-weighted ncRNA AUPRC for the zero-shot score and the probe on identical rows. |
 | 4 | `4` | Eight terminal W&B monitoring losses, 16 paired Marin prediction files, and Evo 2 development predictions for 1B base, 7B and 40B. The fitted exponent is 0.169713 with RMSE 0.005875. All six plotted Evo cells have per-variant support. |
-| 5 | `5` | Run configurations, control roles and selected global monitoring losses for the 76 transfer-validation runs. |
 | S1 | `S1` | SHA-256-pinned class and order TimeTree Newicks and the two cohort manifests. The rebuilt animal panel has 499 annotation and 108 projection genomes. The mammal panel has 81 and 108. The two crown ages are 750.10308 and 181.19192 Ma. |
 | S2 | `S2` | Class-level pooled AUPRC and eight-class means on reserved Mendelian variants. Panel A shows the six zero-shot models. Panel B shows the available frozen Marin DNA 1B and Evo 2 40B probes. |
 | S3 | `S3` | The [controlled two-region development summary](../../experiments/two_region/trajectory.csv), including promoter, missense and their unweighted mean at all six checkpoints in all four arms. The [experiment record](../../experiments/two_region/README.md) links the 24 per-allele score artifacts and CPU reconstruction procedure. |
@@ -26,8 +25,9 @@ The historical input manifest covers 4.97 GB including local records. Figures 2 
 | S5 | `S5` | Out-of-fold development probabilities at the same 24 lineage checkpoints used for Figure 3. Recomputes all eight classes and the joint chromosome-bootstrap macro. |
 | S6 | `S6` | Same 16 Marin files as Figure 4. Recomputes 128 AUPRCs and SEs across parameter count, consequence class, dataset and readout. |
 | S7 | `S7` | S6 readouts joined to the negative monitoring loss for the matched sequence region of each model. The correlations use those regenerated coordinates. |
-| S8 | `S8` | Three regional monitoring losses and the transfer configurations and controls from the same 76 runs used in Figure 5. |
-| S9 | `S9` | Eight scaling run IDs with train and monitoring losses co-recorded at 34 steps each, giving 544 long-form observations, including step 0 and step 215,573. |
+| S8 | `S8` | Run configurations, control roles and selected global monitoring losses for the 76 transfer-validation runs. |
+| S9 | `S9` | Three regional monitoring losses and the transfer configurations and controls from the same 76 runs used in Supplementary Figure S8. |
+| S10 | `S10` | Eight scaling run IDs with train and monitoring losses co-recorded at 34 steps each, giving 544 long-form observations, including step 0 and step 215,573. |
 
 ## Offline verification
 
