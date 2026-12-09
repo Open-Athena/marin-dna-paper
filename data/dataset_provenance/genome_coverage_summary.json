@@ -1,0 +1,192 @@
+{
+  "species": 577,
+  "examples": 443039602,
+  "reference_bp": 851680084414,
+  "staged_three_region_tokens": 103985184768,
+  "staged_total_tokens": 166016843776,
+  "cohorts": {
+    "annotation": {
+      "covered_bp": 31652677253,
+      "assembled_bp": 641426215498,
+      "coverage_pct": 4.934733955085547
+    },
+    "projection": {
+      "covered_bp": 9632867014,
+      "assembled_bp": 291022291012,
+      "coverage_pct": 3.310010027239734
+    }
+  },
+  "pooled_coverage_pct_bounds": [
+    4.65589481105262,
+    4.843984103653868
+  ],
+  "pooled_covered_bp_bounds": [
+    39653328857,
+    41255247903
+  ],
+  "distribution": {
+    "CDS": {
+      "count": 577.0,
+      "mean": 419990.842287695,
+      "std": 213690.70896067453,
+      "min": 0.0,
+      "10%": 0.0,
+      "50%": 464190.0,
+      "90%": 654797.2,
+      "max": 1067490.0
+    },
+    "Upstream": {
+      "count": 577.0,
+      "mean": 118346.90814558059,
+      "std": 59464.75742071429,
+      "min": 0.0,
+      "10%": 0.0,
+      "50%": 131876.0,
+      "90%": 178318.8,
+      "max": 286846.0
+    },
+    "Downstream": {
+      "count": 577.0,
+      "mean": 35531.81282495667,
+      "std": 17437.83875396688,
+      "min": 0.0,
+      "10%": 0.0,
+      "50%": 40032.0,
+      "90%": 52100.8,
+      "max": 85650.0
+    },
+    "ncRNA": {
+      "count": 577.0,
+      "mean": 26476.714038128248,
+      "std": 55316.93762415147,
+      "min": 0.0,
+      "10%": 0.0,
+      "50%": 0.0,
+      "90%": 141614.0,
+      "max": 186128.0
+    },
+    "Enhancer": {
+      "count": 577.0,
+      "mean": 167486.65511265164,
+      "std": 349491.1625125429,
+      "min": 0.0,
+      "10%": 0.0,
+      "50%": 0.0,
+      "90%": 899053.2,
+      "max": 936262.0
+    },
+    "examples": {
+      "count": 577.0,
+      "mean": 767832.9324090121,
+      "std": 319528.94963373634,
+      "min": 280646.0,
+      "10%": 408684.4,
+      "50%": 728646.0,
+      "90%": 1053649.2,
+      "max": 1954574.0
+    },
+    "three_region_per_million": {
+      "count": 577.0,
+      "mean": 1733.102253032929,
+      "std": 859.7042216335235,
+      "min": 0.0,
+      "10%": 0.0,
+      "50%": 1924.3785340522766,
+      "90%": 2582.5476961091053,
+      "max": 4246.308800143505
+    },
+    "five_region_per_million": {
+      "count": 577.0,
+      "mean": 1733.102253032929,
+      "std": 1200.733457256665,
+      "min": 513.9879137174138,
+      "10%": 755.774654224063,
+      "50%": 1337.3777753271845,
+      "90%": 3742.1041426567594,
+      "max": 6128.842232911882
+    },
+    "staged_per_million": {
+      "count": 577.0,
+      "mean": 1733.102253032929,
+      "std": 583.5269975201668,
+      "min": 728.6132371114594,
+      "10%": 1071.3625800231184,
+      "50%": 1642.627780834693,
+      "90%": 2351.6860417277217,
+      "max": 4121.595211090481
+    },
+    "coverage_pct_lower": {
+      "count": 577.0,
+      "mean": 8.113953608578635,
+      "std": 7.233787881942123,
+      "min": 1.4256423434807313,
+      "10%": 2.5536090237969047,
+      "50%": 5.360850901032596,
+      "90%": 16.11035482403486,
+      "max": 60.84408024850889
+    },
+    "coverage_pct_upper": {
+      "count": 577.0,
+      "mean": 8.219417789357728,
+      "std": 7.18064679039487,
+      "min": 1.4256423434807313,
+      "10%": 2.6814446392804223,
+      "50%": 5.538929358755924,
+      "90%": 16.11035482403486,
+      "max": 60.84408024850889
+    }
+  },
+  "top_ten_examples": {
+    "Homo sapiens": 1954574,
+    "Mus musculus": 1873340,
+    "Aotus nancymaae": 1852874,
+    "Oryctolagus cuniculus": 1834396,
+    "Hippopotamus amphibius": 1830796,
+    "Zalophus californianus": 1828318,
+    "Cavia porcellus": 1822796,
+    "Castor canadensis": 1820798,
+    "Manis javanica": 1817968,
+    "Nycticebus coucang": 1805542
+  },
+  "top_ten_corpus_share": 0.0416247259088139,
+  "human": {
+    "CDS": 539732.0,
+    "Downstream": 66290.0,
+    "Enhancer": 936262.0,
+    "Upstream": 226162.0,
+    "ncRNA": 186128.0,
+    "examples": 1954574.0,
+    "corpus_share": 0.00441173653817069,
+    "three_region_per_million": 2924.1855697050496,
+    "five_region_per_million": 6128.842232911882,
+    "staged_per_million": 4121.595211090481,
+    "reference_bp": 3298912062.0,
+    "covered_bp_lower": 176849757.0,
+    "covered_bp_upper": 176849757.0,
+    "coverage_pct_lower": 5.360850901032596,
+    "coverage_pct_upper": 5.360850901032596
+  },
+  "human_staged_rank": 1,
+  "human_example_rank": 1,
+  "species_with_unresolved_coverage": [
+    "Aotus nancymaae",
+    "Castor canadensis",
+    "Cavia porcellus",
+    "Dasypus novemcinctus",
+    "Erinaceus europaeus",
+    "Eschrichtius robustus",
+    "Hippopotamus amphibius",
+    "Lemur catta",
+    "Lipotes vexillifer",
+    "Manis javanica",
+    "Microcebus murinus",
+    "Monodon monoceros",
+    "Mus musculus",
+    "Nycticebus coucang",
+    "Ochotona princeps",
+    "Odocoileus virginianus",
+    "Oryctolagus cuniculus",
+    "Rhinolophus sinicus",
+    "Zalophus californianus"
+  ]
+}
