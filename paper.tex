@@ -18,38 +18,40 @@
 \begin{frontmatter}
 \maketitle
 \begin{abstract}
-\textbf{Background:}
-Genomic language models offer a means of learning functional
-constraints directly from DNA sequences, but the computational
-demands of large models can limit their practical use.
-We investigated whether compact, conventional Transformers
-can achieve competitive variant prediction and how training-data
-composition and model scale shape their predictive capabilities.
+\textbf{Background:} The growing availability of genome sequences across the
+diversity of life presents an unprecedented opportunity to learn about the
+functional constraints that shape genomes. Genomic language models offer a
+means of distilling this evolutionary information into models that can be
+applied to individual DNA sequences, potentially transforming our ability to
+interpret genomes even in species for which little functional information is
+available. Realising this potential requires an understanding not only of how
+to scale these models, but also of how to exploit the biological diversity of
+available sequence data and how to evaluate and access the biological
+information that models learn.
 
-\textbf{Results:}
-We developed Marin DNA, a family of genomic language models
-trained on functional sequences from diverse species.
-On a human Mendelian variant benchmark, a one-billion-parameter model achieved
-competitive zero-shot and linear-probe performance relative to Evo~2 40B, with
-distinct predictive strengths across functional regions, while requiring approximately 2,000-fold
-fewer estimated training FLOPs and 2,500-fold less GPU time in our
-variant-scoring configurations.
-Our training-data experiments demonstrate the importance of functional-region sampling
-and suggest benefits from combining broad evolutionary coverage with targeted functional enrichment.
-Model scaling improved the predictive capabilities of
-learned representations even when likelihood-based variant
-prediction deteriorated.
+\textbf{Results:} We developed Marin DNA, a family of genomic language models
+based on a conventional Transformer architecture and trained on functional
+sequences from diverse animal genomes. Our one-billion-parameter model trained
+on 255-base sequences achieved comparable performance to the
+40-billion-parameter Evo 2 model on prediction of human Mendelian variant
+effects, with approximately 2,000-fold lower estimated training compute and
+2,500-fold lower variant-scoring computational cost in the evaluated
+configurations. Evaluation across functional regions revealed markedly
+different predictive capabilities among models with similar aggregate
+performance. Experiments with alternative pretraining mixtures demonstrated how
+these capabilities could be shaped through targeted functional enrichment and
+suggested benefits from exploiting complementary sources of functional and
+evolutionary diversity. Furthermore, increasing model scale improved the
+predictive capabilities of learned representations even when the ability to
+predict variant effects directly from sequence likelihoods deteriorated.
 
-\textbf{Conclusions:}
-Compact, conventional Transformers can make large-scale
-genomic variant prediction substantially more accessible.
-Our findings motivate the use of functionally stratified evaluations to
-guide the construction of pretraining mixtures that account for both
-functional and evolutionary diversity. They also demonstrate the importance of
-evaluating learned representations
-alongside likelihood-based predictions.
-
-
+\textbf{Conclusions:} Our findings suggest that substantial opportunities for
+advancing genomic language models lie beyond increasing computational scale. By
+coupling biologically informed construction of training datasets with
+evaluations that reveal what models learn across diverse functional regions,
+and by developing better ways to access the information acquired during
+pretraining, we can work towards more powerful, versatile and computationally
+accessible models of genome function.
 \end{abstract}
 \begin{keywords}
 Genomic language models; Variant effect prediction
