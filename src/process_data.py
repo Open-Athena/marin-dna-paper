@@ -906,7 +906,7 @@ RECIPES = {
 }
 
 
-TEST_FIGURES = ("vep_performance_vs_throughput", "mendelian_comparison")
+TEST_FIGURES = ("vep_performance_vs_throughput", "mendelian_comparison", "regional_probe_differences")
 
 
 def export(name: str, output_dir: Path) -> None:

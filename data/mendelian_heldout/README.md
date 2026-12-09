@@ -2,14 +2,15 @@
 
 The two models scored the same 9,490 variants on even autosomes and chromosome Y. The eight consequence classes selected on development chromosomes cover 9,480 test variants, including 948 positives. The remaining ten mature-miRNA variants are outside the prespecified macro-average.
 
-Figures 2 and S2 use these reserved-test estimates. Marin's zero-shot readout uses the compiled BF16 H100 predictions and its probe readout uses the original frozen probe predictions.
+Figures 2, S2 and S3 use these reserved-test estimates. Marin's zero-shot readout uses the compiled BF16 H100 predictions and its probe readout uses the original frozen probe predictions.
 
-| Pooled macro-AUPRC (% ± SE) | Marin DNA 1B | Evo 2 40B | Marin minus Evo (paired 95% interval, percentage points) |
+| Readout and aggregate (% ± SE) | Marin DNA 1B | Evo 2 40B | Marin minus Evo (paired 95% interval, percentage points) |
 |---|---:|---:|---:|
-| Zero-shot | 37.97 ± 2.00 | 38.16 ± 1.96 | −0.18 (−4.42 to +4.17) |
-| Linear probe | 41.31 ± 2.35 | 35.81 ± 1.90 | +5.51 (+1.42 to +10.38) |
+| Zero-shot, macro-AUPRC | 37.97 ± 2.00 | 38.16 ± 1.96 | −0.18 (−4.42 to +4.17) |
+| Linear probe, macro-AUPRC | 41.31 ± 2.35 | 35.81 ± 1.90 | +5.51 (+1.42 to +10.38) |
+| Linear probe, sample-size-weighted mean of class AUPRCs | 46.21 ± 1.48 | 47.87 ± 1.40 | −1.67 (−4.56 to +1.57) |
 
-Both readouts rank the same variants across chromosomes within each class. The macro is the unweighted mean of the eight class AUPRCs. Each of the 1,000 bootstrap replicates (seed 0) resamples intact groups of one pathogenic variant and nine controls within each class. Models and readouts share the draws. SEs are sample standard deviations. The paired interval uses the 2.5th and 97.5th percentiles of the within-draw difference in macro-AUPRC. All draws were defined. [Paired results](../../plot_data/mendelian_test_comparison.csv) · [Shared figure table](../../plot_data/mendelian_test_summary.csv)
+Both readouts rank the same variants across chromosomes within each class. The macro is the unweighted mean of the eight class AUPRCs. The sample-size-weighted mean gives each class weight equal to its reserved-test count divided by 9,480. Each of the 1,000 bootstrap replicates (seed 0) resamples intact groups of one pathogenic variant and nine controls within each class. Models and readouts share the draws. Both aggregates use the original class weights in every draw. SEs are sample standard deviations. Each paired interval uses the 2.5th and 97.5th percentiles of the within-draw differences between the two models for that aggregate. All draws were defined. [Paired class, macro and sample-size-weighted results](../../plot_data/mendelian_test_comparison.csv) · [Shared figure table](../../plot_data/mendelian_test_summary.csv)
 
 ## Comparison with archived chromosome weighting
 

@@ -17,6 +17,7 @@ from src.metrics import MACRO_AVG_SUBSET
 
 MODELS = ("marin", "evo2_40b")
 READOUTS = ("minus_llr_avg", "probe_score")
+SIZE_WEIGHTED_SUBSET = "_sample_size_weighted_"
 
 
 def align_predictions(release: pd.DataFrame, predictions: pd.DataFrame, model: str) -> pd.DataFrame:
@@ -144,6 +145,13 @@ def compare(frame: pd.DataFrame, *, draws: int = 1000, seed: int = 0) -> pd.Data
                 np.mean(resamples, axis=0),
             )
         )
+        if readout == "probe_score":
+            counts = frame["subset"].value_counts().loc[list(HEADLINE)].to_numpy()
+            result.append(summarize(
+                readout, SIZE_WEIGHTED_SUBSET, frame,
+                np.average(points, weights=counts, axis=0),
+                np.average(resamples, weights=counts, axis=0),
+            ))
     return pd.DataFrame(result)
 
 
