@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="680" height="218" viewBox="0 0 680 218" role="img" aria-labelledby="title desc" font-family="Lato, sans-serif" data-figure-typography="lato-v1" data-figure-render-width="640">
   <title id="title">Two ways to score a variant with a frozen genomic language model</title>
-  <desc id="desc">Reference and alternate sequences differ at one base. The zero-shot damage score is the negative mean of the forward and reverse-complement alternate-minus-reference log-likelihood ratios. Only the linear probe uses labeled variants. Its inputs are the pooled reference embedding and the alternate embedding minus the reference embedding.</desc>
+  <desc id="desc">Reference and alternate sequences differ at one base. ZERO-SHOT: Sequence likelihood ratio. Higher damage score when ALT is less likely than REF. LINEAR PROBE: Learned representations. Fit classifier using labeled variants.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
       <path d="M0 0 L10 5 L0 10Z" fill="#737373"/>
@@ -39,13 +39,14 @@
 
   <rect x="323" y="9" width="347" height="96" rx="12" fill="#fafafa" stroke="#cccccc"/>
   <rect x="323" y="9" width="6" height="96" rx="3" fill="#1f77b4"/>
-  <text x="339" y="35" font-size="18" font-weight="700" fill="#555555">ZERO-SHOT</text>
-  <text x="339" y="64" font-size="20" font-weight="700" fill="#1f1e1b">Damage score = −mean strand LLR</text>
-  <text x="339" y="88" font-size="18" fill="#555555">Higher when ALT is less likely than REF</text>
+  <text x="339" y="31" font-size="18" font-weight="700" fill="#555555">ZERO-SHOT</text>
+  <text x="339" y="55" font-size="20" font-weight="700" fill="#1f1e1b">Sequence likelihood ratio</text>
+  <text x="339" y="77" font-size="18" fill="#555555">Higher damage score when ALT is</text>
+  <text x="339" y="96" font-size="18" fill="#555555">less likely than REF</text>
 
   <rect x="323" y="113" width="347" height="96" rx="12" fill="#fafafa" stroke="#cccccc"/>
   <rect x="323" y="113" width="6" height="96" rx="3" fill="#ff7f0e"/>
   <text x="339" y="139" font-size="18" font-weight="700" fill="#555555">LINEAR PROBE</text>
-  <text x="339" y="168" font-size="20" font-weight="700" fill="#1f1e1b">Fit on labeled variants</text>
-  <text x="339" y="193" font-size="18" fill="#555555">Pooled embeddings  [REF, ALT − REF]</text>
+  <text x="339" y="168" font-size="20" font-weight="700" fill="#1f1e1b">Learned representations</text>
+  <text x="339" y="193" font-size="18" fill="#555555">Fit classifier using labeled variants</text>
 </svg>
