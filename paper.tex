@@ -295,8 +295,14 @@ construction but are not supplied to the model during training.
 successive nucleotides without variant-effect labels.
 (\textbf{C}) Variant prediction using the frozen model, either
 directly from sequence likelihood ratios (zero-shot) or through
-linear probes fitted to reference and alternate allele
-representations using labeled variants.}
+linear probes fitted to learned representations using labeled variants.
+For zero-shot scoring, log-likelihood ratios are averaged across the two
+sequence orientations and negated so that higher scores indicate lower
+likelihood of the alternate sequence relative to the reference sequence.
+For linear probing, pooled allele representations are averaged across
+orientations, and the classifier receives the reference representation
+concatenated with the difference between the alternate and reference
+representations.}
 \label{fig:model-overview}
 \end{figure}
 
@@ -598,8 +604,8 @@ information accessible through learned representations
 during pretraining need not be apparent from
 likelihood-based variant prediction.
 
-\subsection{Scaling improves representations beyond what likelihood scores
-reveal}
+\subsection{Model scaling can improve representations without improving
+zero-shot prediction}
 
 Increasing model size generally improves language-modeling
 performance, but better sequence prediction need not translate
@@ -657,28 +663,23 @@ Thus, increasing model size can improve the information
 accessible through learned representations even when
 likelihood-based variant prediction deteriorates.
 
-The relationship between model size and variant prediction
-was not the same for all prediction tasks. For missense
+The divergence between zero-shot and linear-probe performance observed
+for Mendelian missense variants was not a general feature of variant
+prediction. For missense
 variants whose effects were measured experimentally using
 saturation genome editing (SGE), both zero-shot and
 linear-probe performance generally improved with increasing
 model size, although the gains in zero-shot performance
 became less pronounced for larger models
 (Figure~\ref{fig:missense-scaling}C).
-The scaling behavior of the two readouts also varied across
-other variant classes
-(Supplementary Figure~\ref{fig:downstream}).
-Across all variant classes examined in the regional loss
-analysis, lower sequence monitoring loss was associated
-with better linear-probe performance, whereas its relationship
-with zero-shot performance was more variable
-(Supplementary Figure~\ref{fig:loss-vep}).
-Together, these results suggest that improvements in genomic
-language modeling are more consistently reflected in
-representation-based variant prediction than in
-likelihood-based variant prediction. Evaluating models
-solely through zero-shot scoring may therefore underestimate
-the benefits of increasing model scale.
+Both approaches also generally improved with increasing model size
+across the other variant classes examined
+(Supplementary Figure~\ref{fig:downstream}). These results illustrate
+that the extent to which improvements in genomic language modeling are
+reflected in likelihood-based variant prediction can depend on the
+prediction task. Evaluating models solely through zero-shot scoring may
+therefore obscure improvements in the biological information accessible
+through their learned representations.
 
 \section{Discussion}
 We have demonstrated that relatively compact genomic language
