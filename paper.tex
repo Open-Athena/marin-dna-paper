@@ -18,7 +18,8 @@
 \begin{frontmatter}
 \maketitle
 \begin{abstract}
-\textbf{Background:} The growing availability of genome sequences across the
+\textbf{Background:}
+The growing availability of genome sequences across the
 diversity of life presents an unprecedented opportunity to learn about the
 functional constraints that shape genomes. Genomic language models offer a
 means of distilling this evolutionary information into models that can be
@@ -26,29 +27,31 @@ applied to individual DNA sequences, potentially transforming our ability to
 interpret genomes even in species for which little functional information is
 available. Realising this potential requires an understanding not only of how
 to scale these models, but also of how to exploit the biological diversity of
-available sequence data and how to evaluate and access the biological
-information that models learn.
+available sequence data and how to evaluate and access the information that
+models learn.
+
 
 \textbf{Results:} We developed Marin DNA, a family of genomic language models
 based on a conventional Transformer architecture and trained on functional
 sequences from diverse animal genomes. Our one-billion-parameter model trained
-on 255-base sequences achieved comparable performance to the
+on 255-base sequences achieved comparable aggregate performance to the
 40-billion-parameter Evo 2 model on prediction of human Mendelian variant
 effects, with approximately 2,000-fold lower estimated training compute and
-2,500-fold lower variant-scoring computational cost in the evaluated
-configurations. Evaluation across functional regions revealed markedly
-different predictive capabilities among models with similar aggregate
-performance. Experiments with alternative pretraining mixtures demonstrated how
-these capabilities could be shaped through targeted functional enrichment and
-suggested benefits from exploiting complementary sources of functional and
-evolutionary diversity. Furthermore, increasing model scale improved the
-predictive capabilities of learned representations even when the ability to
-predict variant effects directly from sequence likelihoods deteriorated.
+2,500-fold lower variant-scoring GPU time in the evaluated configurations.
+Evaluation across functional regions revealed markedly different predictive
+capabilities among models with similar aggregate performance. Experiments with
+alternative pretraining mixtures demonstrated opportunities to shape these
+capabilities through biologically informed selection and sampling of training
+sequences. Furthermore, for Mendelian missense variants, increasing model scale
+improved prediction from learned representations even when prediction based
+directly on sequence likelihoods deteriorated, illustrating how our assessment
+of model capabilities depends on the means by which we access learned
+information.
 
 \textbf{Conclusions:} Our findings suggest that substantial opportunities for
 advancing genomic language models lie beyond increasing computational scale. By
-coupling biologically informed construction of training datasets with
-evaluations that reveal what models learn across diverse functional regions,
+bringing our understanding of genome biology and evolution to bear on both the
+construction of training datasets and the evaluation of learned capabilities,
 and by developing better ways to access the information acquired during
 pretraining, we can work towards more powerful, versatile and computationally
 accessible models of genome function.
