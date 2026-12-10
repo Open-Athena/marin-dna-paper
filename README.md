@@ -151,3 +151,13 @@ For the first download of the hardware or held-out inputs, set `FIGURE_FETCH=1`,
 
 The [experiment guide](experiments/README.md) covers each analysis, the original run records, and the paper-owned Iris commands for repeating GPU measurements.
 The [zero-shot comparator protocol](experiments/mendelian_heldout/README.md#reserved-test-zero-shot-comparators) reproduces the GPN-Star-M and AlphaGenome 1 results on reserved chromosomes from archived scores.
+
+### Genome coverage and species representation
+
+Run `uv run --extra coverage-analysis python src/genome_coverage.py` to reproduce the species and reference CSVs and the JSON summary in `data/dataset_provenance/`. The first run downloads the five pinned training releases, NCBI assembly reports and the sequence-index metadata of the Zoonomia 447-mammal alignment. It verifies each compressed shard against its published SHA-256 and caches coordinate extracts in `plot_data/remote/genome_coverage/`.
+
+Example counts include both sequence orientations. Coverage counts genomic positions once across overlapping windows, orientations and functional regions. Reference denominators include all contigs in each NCBI assembly report or HAL target, including contigs with zero training windows. On the NCBI side this includes organelles, alternate loci and patches where present, so totals can differ from the assembly-size column of the cohort manifest.
+
+The pooled and species-level bounds use the RefSeq reference when a species appears in both cohorts, and the HAL target otherwise. The lower bound includes projection intervals on verified common contigs. The upper bound allows each covered base on an unresolved HAL contig to contribute at most one additional base on the chosen reference, capped by its size. Per-cohort coverage is measured directly in each cohort's own coordinates.
+
+Expected draws per million use each species' share of the released records within each region and the region weights for the principal staged Marin DNA 1B model. The full-run estimate weights the two stages by their cumulative input-token budgets. The CSV identifies species by their manifest names, normalizing the alignment's `Ateles_geoffroyi_a` sample to `Ateles geoffroyi`.
