@@ -681,105 +681,142 @@ solely through zero-shot scoring may therefore underestimate
 the benefits of increasing model scale.
 
 \section{Discussion}
+We have demonstrated that relatively compact genomic language
+models based on conventional language-modeling architectures
+can learn biologically useful information from the diversity
+of available genome sequences. Marin DNA achieves competitive
+prediction of human Mendelian variant effects relative to
+substantially larger genomic language models, at a small
+fraction of the computational cost. This makes large-scale
+variant prediction, as well as further experimentation with
+the training and adaptation of these models, accessible to
+researchers with relatively modest computational resources.
+Our experiments also illustrate how biologically informed
+construction of training datasets and complementary approaches
+to evaluation can help us understand and improve the
+capabilities of genomic language models.
 
-A broader implication of our results is that the development of genomic
-language models may benefit from closer integration of evaluation design
-and pretraining-data construction. The relative availability of annotated
-pathogenic variants can reflect historical ascertainment and differences
-in our ability to identify the consequences of variation in different
-functional regions. Weighting predictive performance by the number of
-available variants may therefore obscure capabilities that are important
-for particular biological applications (Supplementary Figure~\ref{fig:benchmarks}B,
-Table~\ref{tab:benchmarks}). Functionally stratified evaluations provide
-a means of identifying such capabilities and their deficiencies, while
-the relative importance assigned to different functional classes can be
-chosen to reflect the intended applications of a model.
+A particularly striking aspect of our results is the extent
+to which the effects of genetic variants can be predicted
+from their local sequence neighborhood. Although alignment-based
+approaches have demonstrated strong predictive performance
+using short sequence windows~\citep{ye2025gpnstar}, the
+information available in a multispecies alignment is very
+different from that available in an individual DNA sequence.
+The predictive capabilities of Marin DNA, trained on sequences
+of only 255 bases, illustrate how information acquired from
+diverse genomes during pretraining can subsequently be brought
+to bear on the interpretation of individual sequences, without
+direct access to the evolutionary history of the locus being
+studied. An important question for further investigation is
+how much predictive information is available at different
+spatial scales, and how the ability to interpret local
+sequences is influenced by the sequence context available
+during pretraining. Although much can already be achieved
+with short sequence contexts, learning to exploit longer-range
+context will be important for understanding many aspects of
+genome function, particularly those involving distal regulatory
+interactions.
 
-Our training-data experiments suggest that a similar principle applies
-to the construction of pretraining mixtures. The relative abundance of
-functional sequences in available genomic datasets need not determine
-their relative representation during training. In our controlled
-two-region experiment, balanced sampling improved the mean predictive
-performance across promoter and missense variants relative to
-dataset-proportional sampling (Supplementary Figure~\ref{fig:two-region-trajectories}C).
-In the five-region experiments, the introduction of additional functional
-datasets was accompanied by marked improvements in the prediction of distal
-and ncRNA variant effects (Figure~\ref{fig:mixtures}E--G). These observations
-suggest that constructing training datasets that correspond to biologically
-meaningful evaluation categories can provide an effective means of shaping
-the predictive capabilities of genomic language models.
+Our results highlight the value of evaluating genomic language
+models at a level of biological resolution that can inform
+their further development. Models with similar aggregate
+predictive performance can have quite different strengths
+and weaknesses across functional regions, and our training-data
+experiments illustrate how some of these capabilities can be
+shaped through the selection and relative representation of
+functional sequences during pretraining. However, apparent
+deficiencies in predictive capabilities need not always reflect
+deficiencies in the information acquired during pretraining.
+Our observation that increasing model size can improve
+prediction of Mendelian missense variant effects from learned
+representations while degrading likelihood-based prediction
+illustrates the importance of this distinction. The development
+of genomic language models may therefore benefit from an
+iterative process in which evaluation informs both the
+construction of pretraining datasets and the development of
+methods for accessing learned information.
 
-An important challenge is therefore to identify functional sequences across
-species in a way that enables their representation during training to be
-controlled. For example, projecting conserved, annotated human regulatory
-regions into other mammalian genomes allowed us to enrich the training
-mixture for sequences that were not explicitly targeted by our
-annotation-derived datasets (Figure~\ref{fig:model-overview}A). Once such
-datasets have been constructed, even simple sampling strategies may be
-effective. Further work should investigate how best to define functional
-categories, select the species and evolutionary timescales represented
-within them, and optimize their relative sampling weights and order of
-introduction during training. More sophisticated approaches to data-mixture
-optimization may build on this biological stratification.
+Although our results illustrate the benefits of bringing
+existing biological knowledge to bear on the construction
+of pretraining datasets, our reliance on this knowledge is
+in some respects unsatisfactory. The five datasets from
+which we sampled training sequences collectively covered
+less than 5\% of the combined reference genome sequence
+across 577 species. In identifying this small fraction of
+genomic sequence from which to learn, we draw heavily on
+the products of decades of research in comparative genomics,
+genome annotation and experimental functional genomics.
+This dependence on existing knowledge may limit opportunities
+to learn about aspects of genome biology that are less well
+understood. Ultimately, we might hope to develop models
+capable of learning many of the principles that underlie
+these annotations, rather than requiring the annotations
+as a prerequisite for learning. The history of artificial
+intelligence, as encapsulated in the ``bitter
+lesson''~\citep{sutton2019bitterlesson}, suggests the
+long-term value of pursuing general approaches to learning
+that can benefit from increasing computational resources.
+Nevertheless, insights gained through more targeted
+approaches, including an understanding of the information
+available in different types of genomic sequence, may help
+inform the development of such methods.
 
-\begin{itemize}
+A related limitation of the present study is its partly
+human-centric view of genome function. Although the coding,
+upstream and downstream sequences used during pretraining
+were identified using the respective species' genome
+annotations, the ncRNA and enhancer-region datasets were
+constructed by projecting conserved, functionally annotated
+human sequences into other mammalian genomes. Our evaluation
+of variant effect prediction is also restricted to human
+genetic variation, for which the available evidence is
+unevenly distributed across genes and functional regions,
+reflecting in part the history of human genetics research.
+Given the potential value of genomic language models for
+studying less well-characterized species, developing a
+greater diversity of biologically informative evaluations
+and establishing the extent to which information acquired
+during pretraining can be transferred between species are
+important directions for future research.
 
-\item Develop the practical implications of a standard, openly developed
-training recipe. Relate the readout divergence cautiously to prior
-likelihood-based regressions in protein models without asserting a shared
-mechanism. TODO: add the Gordon and Pugh primary citations linked in the blog.
-\item Assess the goal of accurate, cost-effective genome-wide mapping of
-evolutionary constraint for any mammalian species. Zoonomia illustrates the gap
-between having an alignment and having a ready-to-use constraint track for each
-genome: per-base scoring in each target genome's coordinates can require
-substantial intermediate storage and compute. The Zoonomia data page links to a
-reference-free mammalian alignment~\citep{zoonomiadata}; the associated CGL
-resource describes a 241-way alignment and a human phyloP
-download~\citep{cgl2020}.
-Compare this with the expanded 447-way alignment resource and UCSC's hg38
-447-way phyloP track~\citep{cgl2023,phylop447resource}.
-TODO: verify the blog's July 2026 inventory of phyloP tracks for only 20
-species,
-nine of them mammals, against a dated snapshot of the UCSC download
-tree~\citep{goldenpathresource}; do not treat that historical count as a
-verified
-current inventory.
-\item Assess whether sequence-only models can learn from sequence in ways that
-complement alignments, conservation scores, and functional-genomics models even
-in data-rich species.
-Human VEP alone does not establish cross-species transfer; evaluating that
-transfer will require broader population-genetic or experimental datasets.
-\item Discuss opportunities for better optimization, regularization and
-further scaling.
-\item Assess adaptation of decoder-only language models into bidirectional
-encoders with further training, so that the initial causal architecture need
-not permanently constrain the model to left-to-right representations.
-\item Assess how best to extend context, either through additional long-context
-next-token pretraining or during downstream-task fine-tuning.
-Distinguish this proposal from the short-context experiments reported here.
-\item Consider prediction of changes in gene expression as follow-up work,
-requiring task-specific fine-tuning and potentially much larger context sizes.
-One promising intermediate sequence-to-function target is chromatin
-accessibility: ARSENAL showed that embeddings from a short-context regulatory
-gLM improved supervised accessibility prediction over strong ab initio
-baselines across multiple cell types, while also improving regulatory-variant
-scoring~\citep{patel2026arsenal}. Assess expression, complex-trait, and
-cross-species
-evaluations separately, without implying that the present experiments validate
-these broader applications.
-\item We have focused on VEP, but there are many other ways in which a
-foundation model can be useful and evaluated~\cite{feng2025benchmarking}.
-Survey and discuss future work.
+We have not investigated whether Marin DNA possesses
+capabilities that raise biosecurity concerns. Although
+our pretraining datasets did not include viral genomes,
+the absence of particular classes of sequence from
+pretraining data does not necessarily establish the
+absence of capabilities relevant to misuse. The developers
+of Evo and Evo~2 placed considerable emphasis on the
+exclusion of viruses that infect eukaryotic hosts as a
+biosecurity measure~\citep{nguyen2024sequence,brixi2026evo2}.
+Although this reduced performance on viral sequences in
+the original models, subsequent work has demonstrated
+limitations in the robustness of this safeguard
+~\citep{black2025safeguards}. More fundamentally, the
+ability of language models to generalize beyond their
+training data, which underlies much of their scientific
+utility, also makes it difficult to anticipate the
+consequences of excluding particular types of
+data.
+These considerations argue for an approach to biosecurity
+based on empirical assessment of model capabilities and
+the robustness of safeguards, rather than relying on
+training-data exclusions alone~\citep{sprang2026defence}.
 
-\item The short sequence context used here reduced training and inference costs
-and allowed us to focus on local genomic sequence features.
-However, interactions extending beyond the 255-bp input window cannot
-be modelled directly.
-Extending context lengths through continued pretraining or downstream
-fine-tuning is therefore an important direction for future work,
-particularly for tasks involving long-range regulatory interactions.
-
-\end{itemize}
+The growing availability of genome sequences across the
+diversity of life presents an extraordinary opportunity
+to extend our understanding of genome function. Although
+we have focused here on variant effect prediction, the
+ability to learn biologically informative representations
+of DNA sequences has much broader potential, including
+the prediction of evolutionary constraints across species
+and the use of learned representations for downstream
+functional prediction. Developing a better understanding
+of how genomic language models acquire biological
+information, how we can evaluate the information they
+have acquired, and how we can exploit it for biological
+prediction will be central to realizing their potential
+as general-purpose tools for genome biology.
 
 \section{Methods}
 % Each item specifies a methods paragraph to develop. Fill missing details
