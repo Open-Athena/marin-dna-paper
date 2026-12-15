@@ -501,13 +501,13 @@ Mendelian development partition.
 \includegraphics[width=\linewidth]{figures/mixture_training_histories.pdf}
 \caption{Functional-region composition and training history shape
 variant prediction.
-(\textbf{A}) Training histories of three Marin DNA 1B models differing
+(\textbf{A}) Training histories of two Marin DNA 1B models differing
 in functional-region sampling. Each bar is divided in proportion to the
 sampling weights. Staged was initially trained on an equally weighted
 mixture of CDS, upstream and downstream sequences. Its sampling recipe
 changed to an equally weighted five-region mixture after approximately
-104B input tokens. Uniform and Upstream-weighted included all five
-regions from initialization. The Staged lineage was used for the final
+104B input tokens. Uniform sampled all five regions equally from
+initialization. The Staged lineage was used for the final
 Marin DNA 1B model.
 (\textbf{B}--\textbf{F}) Zero-shot Mendelian variant prediction on the
 development partition, showing the eight-class macro-average (B) and
@@ -540,25 +540,21 @@ genomes (Figure~\ref{fig:model-overview}A, Supplementary Figure~\ref{fig:dataset
 At a fixed training-token budget, including these additional
 functional regions therefore reduces exposure to the datasets
 spanning deeper evolutionary timescales.
-We compared three Marin DNA 1B models that differed in how
-training was distributed across these datasets
-(Figure~\ref{fig:mixtures}A).
-Two models were trained from initialization on all five
-datasets, either with equal sampling weights (Uniform)
-or with a greater weight assigned to upstream sequences
-(Upstream-weighted).
-A third model concentrated its early training on the three
-datasets with broader taxonomic coverage, sampling them
-equally, before switching to the uniform five-region
-mixture after approximately 104B training tokens (Staged).
+Figure~\ref{fig:mixtures}A compares two Marin DNA 1B training histories.
+Uniform sampled all five datasets equally from initialization.
+Staged initially sampled the three datasets with broader taxonomic
+coverage equally, then switched to the uniform five-region mixture
+after approximately 104B training tokens.
 The Staged training lineage was used for the final Marin DNA
 1B model evaluated in Figure~\ref{fig:performance}.
 
 
-The Staged model achieved the highest zero-shot macro-AUPRC
-towards the end of training, whereas Uniform and
-Upstream-weighted exhibited broadly similar performance
-trajectories (Figure~\ref{fig:mixtures}B).
+Staged achieved higher zero-shot macro-AUPRC than Uniform towards
+the end of training (Figure~\ref{fig:mixtures}B).
+Increasing upstream sampling from 20\% to 25\% made little difference
+to eight-class zero-shot macro-AUPRC on the Mendelian development
+partition at the final matched checkpoint (0.350 for Uniform and
+0.351 for Upstream-weighted; Supplementary Figure~\ref{fig:mixture-zero-shot}).
 Staged achieved substantially better prediction of several
 variant classes, including missense, splicing and
 3$^\prime$ UTR variants, with advantages already apparent
@@ -598,8 +594,7 @@ progressed (Figure~\ref{fig:mixtures}F,G).
 Following the introduction of the ncRNA and enhancer-region
 datasets, both measures of predictive performance improved
 substantially, although zero-shot performance came closer
-to that of the models trained on all five regions from
-initialization. These results suggest that changes in the
+to that of Uniform (Figure~\ref{fig:mixtures}F,G). These results suggest that changes in the
 information accessible through learned representations
 during pretraining need not be apparent from
 likelihood-based variant prediction.
@@ -1091,8 +1086,10 @@ variants (B), then averaged the two class AUPRCs with equal weights (C).
 
 \paragraph{Five-region training histories}
 We compared three lineages to examine how training-data composition
-and training history relate to variant prediction
-(Figure~\ref{fig:mixtures}A). All three used the same 1B architecture
+and training history relate to variant prediction.
+Figure~\ref{fig:mixtures}A shows Staged and Uniform, and Supplementary
+Figures~\ref{fig:mixture-zero-shot} and~\ref{fig:mixture-probe} show
+all three lineages. All three used the same 1B architecture
 and effective batch size of 8,192 sequences. The \emph{Staged} lineage,
 used for the principal Marin DNA 1B model, sampled equally from CDS,
 upstream and downstream sequences for approximately 104B input tokens.
