@@ -1668,6 +1668,8 @@ LINEAGES: tuple[tuple[str, str, str, str], ...] = (
     ("exp135-zoonomia-m3.3", "Upstream-weighted", "tab:cyan", "^"),
 )
 
+MAIN_LINEAGES = tuple(lineage for lineage in LINEAGES if lineage[1] in {"Staged", "Uniform"})
+
 PANELS: tuple[tuple[str, str], ...] = (
     ("missense_variant", "Missense"),
     ("splicing", "Splicing"),
@@ -1785,9 +1787,9 @@ def _lineage_token_axis(data: pl.DataFrame) -> tuple[float, float]:
     return last + .05 * (last - first), data["transition_tokens"].unique().item() / 1e9
 
 
-def _plot_lineage_curves(ax: Axes, data: pl.DataFrame, subset: str, **style) -> None:
+def _plot_lineage_curves(ax: Axes, data: pl.DataFrame, subset: str, *, lineages=LINEAGES, **style) -> None:
     """Observed checkpoints joined without smoothing, with one SE on either side."""
-    for leaf, name, color, marker in LINEAGES:
+    for leaf, name, color, marker in lineages:
         curve = data.filter((pl.col("lineage") == leaf) & (pl.col("subset") == subset)).sort("tokens")
         assert curve.height > 0, (leaf, subset)
         ax.errorbar(curve["tokens"].to_numpy() / 1e9, curve["value"].to_numpy() * 100,
@@ -2222,7 +2224,7 @@ def _draw_training_histories(fig: Figure, data: pl.DataFrame, box: tuple[float, 
     ax.set(yticks=[], xticks=range(0, 161, 40), xlabel="Training input tokens (B)")
     bar = .3
     # Each bar has its mixture above it. Staged also has the transition label below.
-    for (leaf, name, color, marker), top in zip(LINEAGES, (height - .13, height - .83, height - 1.31),
+    for (leaf, name, color, marker), top in zip(MAIN_LINEAGES, (height - .26, height - 1.12),
                                                 strict=True):
         end = data.filter(pl.col("lineage") == leaf)["tokens"].max() / 1e9
         middle = top - bar / 2
@@ -2276,7 +2278,7 @@ def plot_training_histories(zero_shot: pl.DataFrame, ncrna: pl.DataFrame) -> Fig
                  va="baseline", **kwargs)
 
     def trajectory(ax, data, subset):
-        _plot_lineage_curves(ax, data, subset)
+        _plot_lineage_curves(ax, data, subset, lineages=MAIN_LINEAGES)
         ax.axvline(transition, zorder=1, **TRANSITION_STYLE)
         ax.set(xlim=(0, xmax), xticks=[0, 80, 160])
         ax.yaxis.set_major_formatter(StrMethodFormatter("{x:.0f}"))
