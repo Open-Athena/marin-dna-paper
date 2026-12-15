@@ -619,8 +619,7 @@ change with increasing model size.
 \centering
 \includegraphics[width=\linewidth]{figures/missense_readout_scaling.pdf}
 \caption{Model scaling and variant prediction.
-(\textbf{A}) Terminal conservation-weighted sequence monitoring
-loss across eight Marin DNA model sizes (45.9M to 4.02B parameters)
+(\textbf{A}) Smoothed training loss (mean over the final 100 optimizer steps) across eight Marin DNA model sizes (45.9M to 4.02B parameters)
 at a common exposure of approximately 85B input tokens, with a fitted power-law
 relationship.
 (\textbf{B}) Mendelian missense variant prediction across Marin DNA
@@ -639,13 +638,11 @@ We trained eight Marin DNA models ranging from 46M to 4B
 parameters, using the same dataset-proportional mixture of
 coding, upstream and downstream sequences and approximately
 85B input tokens per model.
-Both training loss and loss on a fixed collection of
-conservation-weighted human sequences generally decreased
-with increasing model size throughout training
-(Supplementary Figure~\ref{fig:scaling}).
-Terminal sequence monitoring loss was well described by a
-power-law relationship with parameter count
-(Figure~\ref{fig:missense-scaling}A; $R^2=0.999$).
+Training loss generally fell with step, and larger models generally had
+lower loss at matched steps (Supplementary Figure~\ref{fig:scaling}).
+At approximately 85B tokens, smoothed training loss decreased monotonically
+with model size. A power law fitted to the eight endpoints had exponent
+$\alpha=0.094$ ($R^2=0.999$, Figure~\ref{fig:missense-scaling}A).
 
 We evaluated variant prediction on the development partitions of the
 respective benchmarks. Despite the consistent improvement in sequence modeling,
@@ -982,7 +979,7 @@ are effective numbers of sequences per optimizer update.
 
 \subsection{Sequence loss monitoring}\label{methods:monitoring}
 
-For hyperparameter calibration, transfer validation and model scaling,
+For hyperparameter calibration and transfer validation,
 we used three fixed sets of human sequences. We tiled CDS, upstream and
 downstream intervals from GRCh38 (Section~\nameref{methods:data}) into
 non-overlapping 255-base windows and randomly sampled 16,384 windows
@@ -995,14 +992,11 @@ of at least 2.27~\citep{pollard2010phylop,sullivan2023leveraging} received
 weight 1. All other bases, including those with missing scores, received
 weight 0.01. We calculated overall loss by summing the weighted negative
 log probabilities (natural logarithms) of target nucleotides across all
-three regions and dividing by the sum of their weights. The right panel of
-Supplementary Figure~\ref{fig:scaling} tracks this overall monitoring loss
-during training, and Figure~\ref{fig:missense-scaling}A shows its terminal
-value at each model size. We used the same calculation within each region
-for the regional losses in Supplementary Figures~\ref{fig:regional-transfer}
-and~\ref{fig:loss-vep}. The monitored loci were
-not excluded from pretraining, so these losses do not measure
-generalization to held-out genomic regions.
+three regions and dividing by the sum of their weights. We used the same calculation within each region
+to assess hyperparameter transfer (Supplementary Figure~\ref{fig:regional-transfer}).
+These loci were available during pretraining. Across the eight scaling
+model sizes, terminal human monitoring loss and smoothed training loss
+had Pearson's $r=0.9989$.
 
 \subsection{Hyperparameter transfer}\label{methods:transfer}
 
@@ -1140,16 +1134,22 @@ without size-specific retuning (Section~\nameref{methods:transfer}).
 The 1.12B model in this series shares the architecture of the principal
 Marin DNA 1B model but differs in its training mixture and history.
 
-To summarize the dependence of overall sequence monitoring loss $L$ on parameter
+We defined smoothed training loss $L$ as the mean of \texttt{train/loss}
+over the final 100 optimizer steps (215,474--215,573 inclusive). The training
+objective downweights repeat-masked targets and includes the z-loss penalty.
+During one nominal pass, the model scores each incoming batch before
+updating on it, so this average approximates loss on fresh windows near the
+end of training \citep[p.~2, footnote~2]{hoffmann2022training}. These
+windows contribute to training and neighboring windows can share bases.
+
+To summarize the dependence of smoothed training loss on parameter
 count $N$, we fitted the power law~\citep{kaplan2020scaling}
 \[
 L(N) = A N^{-\alpha} + L_{\infty}
 \]
-by unweighted nonlinear least squares in loss space using the eight terminal
-checkpoints (Figure~\ref{fig:missense-scaling}A). The fit describes the
+by unweighted nonlinear least squares in loss space using the eight run means (Figure~\ref{fig:missense-scaling}A). The fit describes the
 observed range at a fixed token budget and does not estimate compute-optimal
-scaling. Supplementary Figure~\ref{fig:scaling} shows the training and
-monitoring loss trajectories.
+scaling. Supplementary Figure~\ref{fig:scaling} shows the training loss trajectories.
 
 To assess how variant prediction scaled, we evaluated each terminal
 checkpoint on the Mendelian and saturation genome editing (SGE)
@@ -1160,16 +1160,12 @@ Figure~\ref{fig:missense-scaling} shows the missense results for the
 Mendelian (B) and SGE (C) benchmarks. Supplementary Figure~\ref{fig:downstream}
 shows both readouts across variant classes for the eight Marin DNA models.
 
-We also related variant prediction to negative terminal monitoring loss
-in the corresponding region (Supplementary Figure~\ref{fig:loss-vep}).
-We matched missense, splicing and synonymous variants to CDS, promoter
-and 5$'$ UTR variants to upstream sequence, and 3$'$ UTR variants to
-downstream sequence. For each of six Mendelian and two SGE classes, we
-regressed the zero-shot and probe AUPRCs separately on negative regional
-loss across the eight model sizes. We fitted ordinary least-squares lines
-with an intercept, weighting each size equally, and calculated Pearson's
-$r$. These associations across model sizes do not establish a causal
-effect of regional loss on variant prediction.
+For each of six Mendelian and two SGE classes, we regressed the development
+AUPRC of each readout on negative smoothed training loss across the eight
+model sizes (Supplementary Figure~\ref{fig:loss-vep}). The training logs
+provide one mixture loss per model across all classes and lack regional
+losses. We fitted ordinary least-squares lines with an intercept, weighting
+each model size equally, and calculated Pearson's $r$.
 
 \subsection{Evaluation benchmarks}\label{methods:benchmarks}
 
@@ -1767,14 +1763,13 @@ $\pm$ one bootstrap standard error.}\label{fig:downstream}
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/vep_by_sequence_likelihood.pdf}
-\caption{Variant prediction versus negative regional monitoring loss for the
+\caption{Variant prediction versus negative smoothed training loss for the
 eight Marin DNA scaling models (46M to 4B parameters). Each point pairs
-a terminal checkpoint's conservation-weighted loss on human sequences
-with its chromosome-weighted development AUPRC from zero-shot likelihood
-ratios or out-of-fold linear-probe predictions. Missense, splicing and
-synonymous variants are matched to CDS, promoter and 5$'$ UTR variants to upstream regions, and
-3$'$ UTR variants to downstream regions. Moving right indicates lower
-loss. For each readout, lines show ordinary least-squares fits and $r$
+the model's mixture loss from Figure~\ref{fig:missense-scaling}A with its
+chromosome-weighted development AUPRC from zero-shot likelihood ratios or
+out-of-fold linear probes. Moving right indicates lower loss. For Mendelian
+missense variants, $r=-0.771$ for zero-shot scores and $r=0.983$ for probes.
+For each readout, lines show ordinary least-squares fits and $r$
 denotes Pearson's correlation coefficient. Error bars show $\pm$ one
 bootstrap standard error of AUPRC.}\label{fig:loss-vep}
 \end{figure}
@@ -1804,14 +1799,12 @@ Squares mark transferred settings; circles mark tested alternatives.}\label{fig:
 \end{figure}
 \begin{figure}
 \centering
-\includegraphics[width=\linewidth]{figures/sequence_loss_scaling.pdf}
-\caption{Training and monitoring loss across eight Marin DNA model sizes
+\includegraphics[width=0.52\linewidth]{figures/sequence_loss_scaling.pdf}
+\caption{Training loss across eight Marin DNA model sizes
 (46M to 4B parameters) through approximately 85B input tokens per model.
-At matched training steps, the left panel shows training loss on the
-dataset-proportional mixture of CDS, upstream and downstream sequences,
-with repeat-masked targets downweighted. The right panel shows
-conservation-weighted monitoring loss on fixed human sequences from
-the same three regions. Figure~\ref{fig:missense-scaling}A relates
-terminal monitoring loss to model size.}\label{fig:scaling}
+Each trajectory shows loss at individual logged steps on the
+dataset-proportional mixture of CDS, upstream and downstream sequences.
+Figure~\ref{fig:missense-scaling}A uses the mean over the final 100 steps
+of each run.}\label{fig:scaling}
 \end{figure}
 \end{document}

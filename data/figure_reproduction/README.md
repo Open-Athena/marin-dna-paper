@@ -17,7 +17,7 @@ The historical input manifest covers 4.97 GB including local records. Figures 2,
 | 1 | `1` | Panel A draws five pinned card-derived sequence counts multiplied by 255 nucleotide tokens per row, on one scale. The total is 112,975,098,510 tokens. Its two genome counts, 499 and 108, are the row counts of the cohort manifests. Code for the next-base panel, authored SVG for variant scoring. |
 | 2 | `2` | The [reserved-test summaries](../../plot_data/mendelian_test_summary.csv) supply both performance columns and both panels of Figure S2. The [CoreWeave H100 rates](../../plot_data/h100_scoring_rates.csv) supply GPU-hours and illustrative AWS costs. |
 | 3 | `3` | Panel A draws the sampling weights and inherited stages of the three five-region lineages from the [lineage record](../../src/local_data.py) and the plotted token coordinates. Panels B–E use archived development strand scores at the 24 selected lineage checkpoints (pooled AUPRC). Panels F and G use the out-of-fold prediction tables at the same checkpoints and compute chromosome-weighted ncRNA AUPRC for the zero-shot score and the probe on identical rows. |
-| 4 | `4` | Eight terminal W&B monitoring losses, 16 paired Marin prediction files, and Evo 2 development predictions for 1B base, 7B and 40B. The fitted exponent is 0.169713 with RMSE 0.005875. All six plotted Evo cells have per-variant support. |
+| 4 | `4` | Eight smoothed training losses, 16 paired Marin prediction files, and Evo 2 development predictions for 1B base, 7B and 40B. The fitted exponent is 0.093905 with RMSE 0.002701. All six plotted Evo cells have per-variant support. |
 | S1 | `S1` | SHA-256-pinned class and order TimeTree Newicks and the two cohort manifests. The rebuilt animal panel has 499 annotation and 108 projection genomes. The mammal panel has 81 and 108. The two crown ages are 750.10308 and 181.19192 Ma. |
 | S2 | `S2` | Class-level pooled AUPRC and eight-class means on reserved Mendelian variants. Panel A shows the six zero-shot models. Panel B shows the available frozen Marin DNA 1B and Evo 2 40B probes. |
 | S3 | `S3` | Reserved-test counts and Marin DNA 1B minus Evo 2 40B linear-probe AUPRC differences from the same eight classes and predictions as S2B. |
@@ -25,10 +25,10 @@ The historical input manifest covers 4.97 GB including local records. Figures 2,
 | S5 | `S5` | The same archived strand scores as Figure 3B–E. Recomputes pooled AUPRC for all eight classes and their macro-average at the 24 lineage checkpoints. |
 | S6 | `S6` | Out-of-fold development probabilities at the same 24 lineage checkpoints used for Figure 3. Recomputes all eight classes and the joint chromosome-bootstrap macro. |
 | S7 | `S7` | Same 16 Marin files as Figure 4. Recomputes 128 AUPRCs and SEs across parameter count, consequence class, dataset and readout. |
-| S8 | `S8` | S7 readouts joined to the negative monitoring loss for the matched sequence region of each model. The correlations use those regenerated coordinates. |
+| S8 | `S8` | S7 readouts joined to the negative smoothed training loss of each model. The correlations use those regenerated coordinates. |
 | S9 | `S9` | Run configurations, control roles and selected global monitoring losses for the 76 transfer-validation runs. |
 | S10 | `S10` | Three regional monitoring losses and the transfer configurations and controls from the same 76 runs used in Supplementary Figure S9. |
-| S11 | `S11` | Eight scaling run IDs with train and monitoring losses co-recorded at 34 steps each, giving 544 long-form observations, including step 0 and step 215,573. |
+| S11 | `S11` | Eight scaling run IDs with train and monitoring losses co-recorded at 34 steps each, with individual train losses plotted at positive steps through step 215,573. |
 
 ## Offline verification
 
@@ -85,6 +85,17 @@ Running the historical Evo producer’s nested fitting function directly in the 
 Fresh fits retain their own results and the command reports discrepancies against the published table. The S6 parity check uses the original out-of-fold predictions. The full nested grid across all checkpoints was not rerun.
 
 ## Historical observations and outstanding provenance
+
+Figures 4A and S8 derive their endpoints from 800 individual W&B `train/loss` observations, one per optimizer step from 215,474 through 215,573 for each scaling run. The stable run IDs, parameter counts, terminal steps and monitoring losses come from the archived sweep records. For each run, the endpoint calculation orders the observations by step and takes arithmetic means over the last 10, 50 and 100 steps. The figures use the 100-step mean. The reproduction build writes all seven endpoint columns to `scaling_endpoints.csv` in its output directory and checks the file byte for byte against the [original issue 605 CSV](https://github.com/Open-Athena/marin-dna/blob/df4d2b53ecb6c930c91d17002363991d38af694a/scripts/issue605/results/endpoints.csv). [Individual training losses](terminal_training_steps.csv) · [Sweep records](sweep_runs.csv)
+
+To reproduce just the endpoint table offline, run the first two commands below. The last two independently retrieve the same 800 observations from the live W&B project and check them against the archived history.
+
+```sh
+uv run --offline --locked python src/scaling_endpoints.py > /tmp/scaling_endpoints.csv
+cmp /tmp/scaling_endpoints.csv data/figure_reproduction/scaling_endpoints.csv
+uv run --locked python src/scaling_endpoints.py --fetch-steps > /tmp/terminal_training_steps.csv
+cmp /tmp/terminal_training_steps.csv data/figure_reproduction/terminal_training_steps.csv
+```
 
 The frozen W&B records were retrieved from `eric-czech/marin` by matching the selected display names to their stable run IDs. Config fields come from the run config and tags. Terminal observations come from the run summary. Monitoring steps were checked against `sampledHistory` with the published loss keys. Six of the 76 transfer runs have state `crashed` and passed the original completion threshold. For `dna-bolinas-transfer-v0.14-p1B-beta2-6`, the summary at step 9,529 contains the loss from monitoring step 8,577 even though later history exists. The recipe preserves that observation. All eight scaling endpoints use step 215,573. Each run is addressable at `https://wandb.ai/eric-czech/marin/runs/<run_id>`. [Run configurations and selected observations](sweep_runs.csv) · [Co-sampled history](scaling_history.csv)
 
