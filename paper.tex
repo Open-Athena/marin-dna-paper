@@ -235,7 +235,7 @@ both directly from sequence likelihoods and using linear
 probes fitted to their learned representations.
 
 We show that a one-billion-parameter Marin DNA model trained on short sequences
-from selected functional regions achieves competitive human variant-effect
+from selected functional regions achieves competitive human variant effect
 prediction relative to much larger, more general-purpose genomic language
 models, at substantially lower computational cost.
 Evaluation across functional regions
@@ -262,8 +262,8 @@ complementary approaches to evaluation.
 % describe
 % unfinished panels; existing plots are retained until replacements are
 % generated.
-\subsection{A compact Transformer achieves competitive variant prediction at
-much lower cost}
+\subsection{A compact Transformer achieves competitive variant effect
+prediction at much lower cost}
 
 \begin{figure}[!t]
 \centering
@@ -284,7 +284,7 @@ much lower cost}
 \\[3pt]
 % \hline
 \end{tabular}
-\caption{From multispecies DNA sequences to variant prediction.
+\caption{From multispecies DNA sequences to variant effect prediction.
 (\textbf{A}) Training datasets comprise coding (CDS), upstream and
 downstream sequences extracted from species-specific gene annotations
 across 499 animal genomes, together with noncoding RNA (ncRNA) and
@@ -296,7 +296,7 @@ from mixtures of these datasets. Alignments are used in dataset
 construction but are not supplied to the model during training.
 (\textbf{B}) A Qwen3-like causal Transformer is trained to predict
 successive nucleotides without variant-effect labels.
-(\textbf{C}) Variant prediction using the frozen model, either
+(\textbf{C}) Variant effect prediction using the frozen model, either
 directly from sequence likelihood ratios (zero-shot) or through
 linear probes fitted to learned representations using labeled variants.
 For zero-shot scoring, log-likelihood ratios are averaged across the two
@@ -329,13 +329,13 @@ During pretraining, it learns to predict successive nucleotides in
 To assess what the model had learned, we evaluated its ability
 to distinguish pathogenic Mendelian variants from matched
 population controls across eight variant classes (Methods).
-We considered two complementary approaches to variant prediction:
+We considered two complementary approaches to VEP:
 zero-shot scoring based on the relative likelihoods of reference
 and alternate sequences, and linear probes fitted to frozen
 model representations using labeled variants
 (Figure~\ref{fig:model-overview}C, Methods).
 Linear probing allows us to assess whether the model has
-learned information useful for variant prediction beyond
+learned information useful for VEP beyond
 that captured by likelihood-based scoring.
 The variant benchmark was divided by chromosome into development and reserved
 test partitions (Methods). Linear probes were fitted using the development
@@ -360,7 +360,7 @@ operates on individual DNA sequences.
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/vep_performance_vs_throughput.pdf}
-\caption{Mendelian variant prediction and estimated cost per million variants.
+\caption{Mendelian variant effect prediction and estimated cost per million variants.
 For the 9,480 reserved Mendelian variants in the eight eligible classes
 (948 pathogenic), bars show the unweighted mean of class AUPRCs, each
 pooled across test chromosomes. Whiskers show $\pm$ one matched-group
@@ -376,8 +376,8 @@ Dashes indicate unavailable cost measurements.}
 \end{figure}
 
 Despite the difference in model size, Marin DNA 1B
-and Evo~2 40B achieved similar zero-shot variant prediction
-performance, with macro-AUPRCs of 38.0\% and 38.2\%, respectively
+and Evo~2 40B achieved similar zero-shot VEP performance,
+with macro-AUPRCs of 38.0\% and 38.2\%, respectively
 (Figure~\ref{fig:performance}). The Marin DNA minus Evo~2 difference was
 $-0.2$ percentage points (paired 95\% confidence interval, $-4.4$ to
 $4.2$). Marin DNA also outperformed
@@ -392,7 +392,7 @@ improved aggregate predictive performance relative to
 zero-shot scoring for Marin DNA, whereas the opposite
 was observed for Evo~2 40B. These results demonstrate
 that a substantially smaller, conventional Transformer
-can achieve competitive zero-shot variant prediction
+can achieve competitive zero-shot VEP
 and learn representations that support effective supervised
 prediction of variant effects.
 
@@ -415,7 +415,7 @@ training the final Marin DNA 1B model required approximately
 $1.1 \times 10^{21}$ FLOPs, around 2,000-fold less than the
 reported training compute for Evo~2 40B~\cite{brixi2026evo2}.
 These low computational requirements make large-scale
-variant-effect prediction with genomic language models
+variant effect prediction with genomic language models
 practical for researchers with modest computational resources.
 
 For genomic language models to be widely usable, their
@@ -476,7 +476,7 @@ Thus, similar aggregate predictive performance can
 arise from markedly different patterns of performance
 across functional regions.
 
-\subsection{Functional-region composition shapes variant prediction}
+\subsection{Functional-region composition shapes variant effect prediction}
 
 The composition of the training data for a genomic language
 model determines not only which functional regions are
@@ -510,7 +510,7 @@ Mendelian development partition.
 \centering
 \includegraphics[width=\linewidth]{figures/mixture_training_histories.pdf}
 \caption{Functional-region composition and training history shape
-variant prediction.
+variant effect prediction.
 (\textbf{A}) Training histories of two Marin DNA 1B models differing
 in functional-region sampling. Each bar is divided in proportion to the
 sampling weights. Staged was initially trained on an equally weighted
@@ -519,11 +519,12 @@ changed to an equally weighted five-region mixture after approximately
 104B input tokens. Uniform sampled all five regions equally from
 initialization. The Staged lineage was used for the final
 Marin DNA 1B model.
-(\textbf{B}--\textbf{F}) Zero-shot Mendelian variant prediction on the
+(\textbf{B}--\textbf{F}) Zero-shot Mendelian variant effect prediction on the
 development partition, showing the eight-class macro-average (B) and
 selected variant classes (C--F).
-(\textbf{G}) Out-of-fold ncRNA predictions from linear probes fitted to
-frozen model representations on the other development chromosomes.
+(\textbf{G}) Out-of-fold predictions of ncRNA variant effects from linear
+probes fitted to frozen model representations on the other development
+chromosomes.
 Line colours and markers in B--G identify the models as in A.
 Panel B averages the eight pooled class AUPRCs with equal weight.
 Panels C--E show pooled AUPRC within each class. Panels F and G show
@@ -565,7 +566,7 @@ Increasing upstream sampling from 20\% to 25\% made little difference
 to eight-class zero-shot macro-AUPRC on the Mendelian development
 partition at the final matched checkpoint (0.350 for Uniform and
 0.351 for Upstream-weighted; Supplementary Figure~\ref{fig:mixture-zero-shot}).
-Staged achieved substantially better prediction of several
+Staged achieved substantially better zero-shot performance for several
 variant classes, including missense, splicing and
 3$^\prime$ UTR variants, with advantages already apparent
 during training on the taxonomically broader three-region
@@ -573,7 +574,7 @@ mixture (Figure~\ref{fig:mixtures}C,D; Supplementary
 Figure~\ref{fig:mixture-zero-shot}).
 
 Conversely, Staged initially performed poorly on distal and ncRNA
-variants, but prediction of both classes improved markedly following
+variants, but zero-shot performance in both classes improved markedly after
 the introduction of the additional mammalian datasets
 (Figure~\ref{fig:mixtures}E,F). The protein-coding transcript annotations
 used to construct the first three datasets did not explicitly identify
@@ -595,9 +596,9 @@ experiments are therefore needed to distinguish the
 contributions of these factors.
 
 The effects of training-data composition were not always
-apparent from zero-shot variant prediction alone.
+apparent from zero-shot VEP alone.
 During the initial three-region training phase of the
-Staged model, zero-shot ncRNA variant prediction remained
+Staged model, zero-shot performance on ncRNA variants remained
 consistently poor, whereas linear-probe performance was
 initially considerably higher but declined as training
 progressed (Figure~\ref{fig:mixtures}F,G).
@@ -607,27 +608,27 @@ substantially, although zero-shot performance came closer
 to that of Uniform (Figure~\ref{fig:mixtures}F,G). These results suggest that changes in the
 information accessible through learned representations
 during pretraining need not be apparent from
-likelihood-based variant prediction.
+likelihood-based VEP.
 
 \subsection{Model scaling can improve representations without improving
 zero-shot prediction}
 
 Increasing model size generally improves language-modeling
 performance, but better sequence prediction need not translate
-into better variant-effect prediction. As the preceding
+into better variant effect prediction. As the preceding
 experiments illustrate, this relationship may depend on how
 variant effects are scored. We examined how sequence prediction,
-zero-shot variant prediction and linear-probe performance
+zero-shot VEP and linear-probe performance
 change with increasing model size.
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/missense_readout_scaling.pdf}
-\caption{Model scaling and variant prediction.
+\caption{Model scaling and variant effect prediction.
 (\textbf{A}) Smoothed training loss (mean over the final 100 optimizer steps) across eight Marin DNA model sizes (45.9M to 4.02B parameters)
 at a common exposure of approximately 85B input tokens, with a fitted power-law
 relationship.
-(\textbf{B}) Mendelian missense variant prediction across Marin DNA
+(\textbf{B}) Prediction of Mendelian missense variant effects across Marin DNA
 and Evo~2 model sizes.
 (\textbf{C}) Prediction of missense variant effects measured by
 saturation genome editing (SGE) across Marin DNA model sizes.
@@ -649,9 +650,9 @@ At approximately 85B tokens, smoothed training loss decreased monotonically
 with model size. A power law fitted to the eight endpoints had exponent
 $\alpha=0.094$ ($R^2=0.999$, Figure~\ref{fig:missense-scaling}A).
 
-We evaluated variant prediction on the development partitions of the
-respective benchmarks. Despite the consistent improvement in sequence modeling,
-zero-shot prediction of Mendelian missense variants initially
+We evaluated VEP on the development partitions of both
+benchmarks. Despite the consistent improvement in sequence modeling,
+zero-shot performance on Mendelian missense variants initially
 improved with increasing model size but deteriorated beyond
 an intermediate size (Figure~\ref{fig:missense-scaling}B).
 Between approximately 128M and 4B parameters, zero-shot
@@ -663,12 +664,11 @@ sizes (Figure~\ref{fig:missense-scaling}B), suggesting that
 this phenomenon is not specific to Marin DNA.
 Thus, increasing model size can improve the information
 accessible through learned representations even when
-likelihood-based variant prediction deteriorates.
+likelihood-based VEP deteriorates.
 
 The divergence between zero-shot and linear-probe performance observed
-for Mendelian missense variants was not a general feature of variant
-prediction. For missense
-variants whose effects were measured experimentally using
+for Mendelian missense variants was not a general feature of VEP.
+For missense variants whose effects were measured experimentally using
 saturation genome editing (SGE), both zero-shot and
 linear-probe performance generally improved with increasing
 model size, although the gains in zero-shot performance
@@ -678,8 +678,8 @@ Both approaches also generally improved with increasing model size
 across the other variant classes examined
 (Supplementary Figure~\ref{fig:downstream}). These results illustrate
 that the extent to which improvements in genomic language modeling are
-reflected in likelihood-based variant prediction can depend on the
-prediction task. Evaluating models solely through zero-shot scoring may
+reflected in likelihood-based VEP can depend on the task.
+Evaluating models solely through zero-shot scoring may
 therefore obscure improvements in the biological information accessible
 through their learned representations.
 
@@ -695,10 +695,10 @@ It is important to emphasize that Marin DNA is substantially narrower in scope
 than Evo 2. Whereas Evo 2 was developed for genome modelling and design across
 all domains of life, Marin DNA was trained on short, functionally enriched
 sequences from animal genomes. Comparable performance on human Mendelian
-variant-effect prediction therefore does not imply comparable capabilities
+variant effect prediction therefore does not imply comparable capabilities
 across the broader range of tasks for which Evo 2 was developed.
 Nevertheless,
-the computational efficiency of Marin DNA makes large-scale variant prediction,
+the computational efficiency of Marin DNA makes large-scale VEP,
 as well as further experimentation with the training and adaptation of these
 models, accessible to researchers with relatively modest computational
 resources.
@@ -1059,7 +1059,7 @@ Figure~\ref{fig:regional-transfer} shows the corresponding regional losses.
 Our pretraining datasets differ substantially in size, functional
 composition and taxonomic coverage.
 We investigated how the allocation of training exposure across
-these datasets influences variant prediction, considering both
+these datasets influences VEP, considering both
 the relative sampling weights of functional regions and how the
 mixture changes during training.
 
@@ -1072,7 +1072,7 @@ uniform sampling across species.
 
 \paragraph{Controlled two-region comparison}
 To test how the allocation of training exposure between upstream and
-coding sequences affects variant prediction, we trained one model
+coding sequences affects VEP, we trained one model
 under each of four conditions. Two specialists received only upstream
 or only CDS sequences. The balanced mixture sampled 50\% from each
 region, and the dataset-proportional mixture sampled approximately
@@ -1085,7 +1085,7 @@ variants (B), then averaged the two class AUPRCs with equal weights (C).
 
 \paragraph{Five-region training histories}
 We compared three lineages to examine how training-data composition
-and training history relate to variant prediction.
+and training history relate to VEP.
 Figure~\ref{fig:mixtures}A shows Staged and Uniform, and Supplementary
 Figures~\ref{fig:mixture-zero-shot} and~\ref{fig:mixture-probe} show
 all three lineages. All three used the same 1B architecture
@@ -1147,7 +1147,7 @@ by unweighted nonlinear least squares in loss space using the eight run means (F
 observed range at a fixed token budget and does not estimate compute-optimal
 scaling. Supplementary Figure~\ref{fig:scaling} shows the training loss trajectories.
 
-To assess how variant prediction scaled, we evaluated each terminal
+To assess how VEP performance scaled, we evaluated each terminal
 checkpoint on the Mendelian and saturation genome editing (SGE)
 development partitions. We compared zero-shot likelihood-ratio scores
 with out-of-fold predictions from linear probes fitted to frozen
@@ -1674,7 +1674,7 @@ counts on a common scale.}
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mendelian_comparison.pdf}
-\caption{Variant prediction on the reserved Mendelian test partition.
+\caption{Variant effect prediction on the reserved Mendelian test partition.
 Both panels cover the same 9,480 variants (948 pathogenic) in eight
 classes. Cells show AUPRC (\%) pooled across test chromosomes within
 each class on a common 10--75\% colour scale. The macro-average gives
@@ -1703,7 +1703,7 @@ differences indicate higher AUPRC for Evo~2 40B.}
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/two_region_trajectories.pdf}
-\caption{Zero-shot variant prediction during the controlled two-region comparison.
+\caption{Zero-shot variant effect prediction during the controlled two-region comparison.
 Panels show pooled Mendelian development AUPRC for 2,050 promoter variants
 (\textbf{A}) and 5,800 missense variants (\textbf{B}), and the unweighted
 mean of the two AUPRCs (\textbf{C}). At approximately 23B input tokens,
@@ -1720,7 +1720,7 @@ the two-class mean at the final checkpoint.}\label{fig:two-region-trajectories}
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mixture_zero_shot_trajectories.pdf}
-\caption{Zero-shot Mendelian variant prediction across three Marin DNA 1B
+\caption{Zero-shot Mendelian variant effect prediction across three Marin DNA 1B
 training histories. Panels show pooled development AUPRC for eight
 variant classes and their unweighted mean. Segment widths show the
 regional sampling weights. The dashed line marks the addition of ncRNA
@@ -1735,7 +1735,7 @@ chromosome-weighted AUPRC.}\label{fig:mixture-zero-shot}
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mixture_probe_trajectories.pdf}
-\caption{Linear-probe Mendelian variant prediction across the same three
+\caption{Linear-probe Mendelian variant effect prediction across the same three
 training histories as in Supplementary Figure~\ref{fig:mixture-zero-shot}.
 Panels show chromosome-weighted AUPRC from out-of-fold development
 predictions for eight variant classes and their unweighted mean. Error
@@ -1748,7 +1748,7 @@ two readouts for ncRNA variants using the same chromosome weights.}\label{fig:mi
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/vep_by_model_size.pdf}
-\caption{Variant prediction across eight Marin DNA model sizes (46M to 4B
+\caption{Variant effect prediction across eight Marin DNA model sizes (46M to 4B
 parameters) after approximately 85B input tokens per model. Each panel
 compares zero-shot likelihood-ratio scores and out-of-fold linear-probe
 predictions for the same variants on the Mendelian or SGE development
@@ -1759,7 +1759,7 @@ $\pm$ one bootstrap standard error.}\label{fig:downstream}
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/vep_by_sequence_likelihood.pdf}
-\caption{Variant prediction versus negative smoothed training loss for the
+\caption{Variant effect prediction versus negative smoothed training loss for the
 eight Marin DNA scaling models (46M to 4B parameters). Each point pairs
 the model's mixture loss from Figure~\ref{fig:missense-scaling}A with its
 chromosome-weighted development AUPRC from zero-shot likelihood ratios or
