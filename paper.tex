@@ -31,9 +31,11 @@ available sequence data and how to evaluate and access the information that
 models learn.
 
 
-\textbf{Results:} We developed Marin DNA, a family of genomic language models
-based on a conventional Transformer architecture and trained on functional
-sequences from diverse animal genomes. Our one-billion-parameter model trained
+\textbf{Results:}
+We developed Marin DNA, a family of genomic language models based on a
+conventional Transformer architecture and trained on sequences drawn from
+selected functional regions of 577 animal genomes.
+Our one-billion-parameter model trained
 on 255-base sequences achieved comparable aggregate performance to the
 40-billion-parameter Evo 2 model on prediction of human Mendelian variant
 effects, with approximately 2,000-fold lower estimated training compute and
@@ -232,10 +234,11 @@ species and evaluate their ability to predict variant effects
 both directly from sequence likelihoods and using linear
 probes fitted to their learned representations.
 
-We show that a one-billion-parameter Marin DNA model achieves
-competitive human variant-effect prediction relative to much
-larger genomic language models, at substantially lower
-computational cost. Evaluation across functional regions
+We show that a one-billion-parameter Marin DNA model trained on short sequences
+from selected functional regions achieves competitive human variant-effect
+prediction relative to much larger, more general-purpose genomic language
+models, at substantially lower computational cost.
+Evaluation across functional regions
 reveals markedly different predictive capabilities among
 models with similar aggregate performance, and experiments
 with alternative pretraining mixtures demonstrate
@@ -338,8 +341,11 @@ The variant benchmark was divided by chromosome into development and reserved
 test partitions (Methods). Linear probes were fitted using the development
 partition, and both scoring approaches were evaluated on 9,480 variants in the
 reserved test partition.
-This partitioning withheld variant-effect labels but did not exclude the corresponding genomic
-sequences from pretraining. All eight variant classes had a positive prevalence
+Following common practice in genomic language model
+evaluation~\cite{benegas2025traitgym},
+this partitioning withheld variant-effect labels but did not exclude the corresponding genomic
+sequences from pretraining.
+All eight variant classes had a positive prevalence
 of 10\% by construction.
 We summarize aggregate predictive performance using the
 unweighted mean of the areas under the precision--recall
@@ -456,12 +462,16 @@ apparent when we considered models that exploit other
 sources of biological information. The alignment-based
 GPN-Star~\cite{ye2025gpnstar} achieved the highest zero-shot
 macro-AUPRC (45.4\%), with particularly strong performance
-on missense variants. AlphaGenome~\cite{avsec2026alphagenome},
+on missense variants.
+AlphaGenome~\cite{avsec2026alphagenome},
 which is trained on experimental functional-genomics
 measurements, achieved a similar macro-AUPRC to Marin DNA
 and Evo~2 40B (37.8\%), yet achieved the highest AUPRC
 for promoter variants (51.6\%) and the lowest for missense
 variants (11.6\%).
+The latter is consistent with the fact that
+AlphaGenome’s functional-genomics predictions are not expected to
+capture the effects of amino acid substitutions on protein function.
 Thus, similar aggregate predictive performance can
 arise from markedly different patterns of performance
 across functional regions.
@@ -680,10 +690,18 @@ can learn biologically useful information from the diversity
 of available genome sequences. Marin DNA achieves competitive
 prediction of human Mendelian variant effects relative to
 substantially larger genomic language models, at a small
-fraction of the computational cost. This makes large-scale
-variant prediction, as well as further experimentation with
-the training and adaptation of these models, accessible to
-researchers with relatively modest computational resources.
+fraction of the computational cost.
+It is important to emphasize that Marin DNA is substantially narrower in scope
+than Evo 2. Whereas Evo 2 was developed for genome modelling and design across
+all domains of life, Marin DNA was trained on short, functionally enriched
+sequences from animal genomes. Comparable performance on human Mendelian
+variant-effect prediction therefore does not imply comparable capabilities
+across the broader range of tasks for which Evo 2 was developed.
+Nevertheless,
+the computational efficiency of Marin DNA makes large-scale variant prediction,
+as well as further experimentation with the training and adaptation of these
+models, accessible to researchers with relatively modest computational
+resources.
 Our experiments also illustrate how biologically informed
 construction of training datasets and complementary approaches
 to evaluation can help us understand and improve the
@@ -773,29 +791,6 @@ and establishing the extent to which information acquired
 during pretraining can be transferred between species are
 important directions for future research.
 
-We have not investigated whether Marin DNA possesses
-capabilities that raise biosecurity concerns. Although
-our pretraining datasets did not include viral genomes,
-the absence of particular classes of sequence from
-pretraining data does not necessarily establish the
-absence of capabilities relevant to misuse. The developers
-of Evo and Evo~2 placed considerable emphasis on the
-exclusion of viruses that infect eukaryotic hosts as a
-biosecurity measure~\citep{nguyen2024sequence,brixi2026evo2}.
-Although this reduced performance on viral sequences in
-the original models, subsequent work has demonstrated
-limitations in the robustness of this safeguard
-~\citep{black2025safeguards}. More fundamentally, the
-ability of language models to generalize beyond their
-training data, which underlies much of their scientific
-utility, also makes it difficult to anticipate the
-consequences of excluding particular types of
-data.
-These considerations argue for an approach to biosecurity
-based on empirical assessment of model capabilities and
-the robustness of safeguards, rather than relying on
-training-data exclusions alone~\citep{sprang2026defence}.
-
 The growing availability of genome sequences across the
 diversity of life presents an extraordinary opportunity
 to extend our understanding of genome function. Although
@@ -819,10 +814,14 @@ as general-purpose tools for genome biology.
 We constructed five pretraining datasets (Figure~\ref{fig:model-overview}A).
 Species-specific annotations locate protein-coding transcripts across
 diverse animals. We used their coordinates to extract coding sequence
-(CDS), upstream and downstream regions from 499 animal genomes. For noncoding RNA (ncRNA)
+(CDS), upstream and downstream regions from 499 animal genomes.
+For noncoding RNA (ncRNA)
 and enhancer regions, we used whole-genome alignments to identify sequences
 in 108 placental mammals corresponding to conserved, annotated regions of
-the human genome.
+the human genome,
+following a similar approach to
+STEAM \cite{qiu2026steam}
+and EnhancAR~\cite{duncan2026enhancar}.
 Alignments were used in dataset construction but were not supplied
 to the model during training.
 The time-resolved phylogeny~\citep{kumar2022timetree} shows the taxonomic
