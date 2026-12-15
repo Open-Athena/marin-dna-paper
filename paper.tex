@@ -1485,8 +1485,10 @@ calibrated score so that substitutions with a larger likelihood deficit
 relative to the neutral expectation ranked higher.
 
 \paragraph{AlphaGenome}
-We used the all-folds human AlphaGenome~1 model~\citep{avsec2026alphagenome}
-to predict functional-genomics measurements from 1,048,576 bases of
+We adapted the zero-shot scoring procedure used to evaluate
+AlphaGenome on TraitGym~\citep{avsec2026alphagenome}.
+We used the all-folds human AlphaGenome~1 model to predict
+functional-genomics measurements from 1,048,576 bases of
 forward-strand sequence for each allele. Within each track, we applied
 $\log(1+x)$ to the reference and alternate predictions at each output
 position, then took the $L_2$ norm of the paired differences over the
