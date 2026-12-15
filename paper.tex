@@ -1474,10 +1474,10 @@ the same two readouts across the eight Marin DNA sizes on SGE development
 missense variants.
 
 \paragraph{GPN-Star}
-We used GPN-Star (M) predictions precomputed for our extended Mendelian
-benchmark. The 200M-parameter mammalian model scored each substitution
-in a 256-base window of the 447-way mammalian alignment.
-The predictions used the mutation-rate calibration introduced by
+We ran GPN-Star (M) on our extended Mendelian benchmark. The
+200M-parameter mammalian model scored each substitution in a 256-base
+window of the 447-way mammalian alignment.
+We applied the mutation-rate calibration introduced by
 Ye et al.~\citep{ye2025gpnstar}. This procedure subtracts a mean neutral
 score from each alternate-minus-reference log-likelihood ratio.
 The mean is computed over substitutions at neutral sites with the same
