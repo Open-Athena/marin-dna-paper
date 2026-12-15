@@ -338,8 +338,11 @@ The variant benchmark was divided by chromosome into development and reserved
 test partitions (Methods). Linear probes were fitted using the development
 partition, and both scoring approaches were evaluated on 9,480 variants in the
 reserved test partition.
-This partitioning withheld variant-effect labels but did not exclude the corresponding genomic
-sequences from pretraining. All eight variant classes had a positive prevalence
+Following common practice in genomic language model
+evaluation~\cite{benegas2025traitgym},
+this partitioning withheld variant-effect labels but did not exclude the corresponding genomic
+sequences from pretraining.
+All eight variant classes had a positive prevalence
 of 10\% by construction.
 We summarize aggregate predictive performance using the
 unweighted mean of the areas under the precision--recall
@@ -456,12 +459,16 @@ apparent when we considered models that exploit other
 sources of biological information. The alignment-based
 GPN-Star~\cite{ye2025gpnstar} achieved the highest zero-shot
 macro-AUPRC (45.4\%), with particularly strong performance
-on missense variants. AlphaGenome~\cite{avsec2026alphagenome},
+on missense variants.
+AlphaGenome~\cite{avsec2026alphagenome},
 which is trained on experimental functional-genomics
 measurements, achieved a similar macro-AUPRC to Marin DNA
 and Evo~2 40B (37.8\%), yet achieved the highest AUPRC
 for promoter variants (51.6\%) and the lowest for missense
 variants (11.6\%).
+The latter is consistent with the fact that
+AlphaGenome’s functional-genomics predictions are not expected to
+capture the effects of amino acid substitutions on protein function.
 Thus, similar aggregate predictive performance can
 arise from markedly different patterns of performance
 across functional regions.
@@ -796,10 +803,14 @@ as general-purpose tools for genome biology.
 We constructed five pretraining datasets (Figure~\ref{fig:model-overview}A).
 Species-specific annotations locate protein-coding transcripts across
 diverse animals. We used their coordinates to extract coding sequence
-(CDS), upstream and downstream regions from 499 animal genomes. For noncoding RNA (ncRNA)
+(CDS), upstream and downstream regions from 499 animal genomes.
+For noncoding RNA (ncRNA)
 and enhancer regions, we used whole-genome alignments to identify sequences
 in 108 placental mammals corresponding to conserved, annotated regions of
-the human genome.
+the human genome,
+following a similar approach to
+STEAM \cite{qiu2026steam}
+and EnhancAR~\cite{duncan2026enhancar}.
 Alignments were used in dataset construction but were not supplied
 to the model during training.
 The time-resolved phylogeny~\citep{kumar2022timetree} shows the taxonomic
