@@ -519,7 +519,7 @@ changed to an equally weighted five-region mixture after approximately
 104B input tokens. Uniform sampled all five regions equally from
 initialization. The Staged lineage was used for the final
 Marin DNA 1B model.
-(\textbf{B}--\textbf{F}) Zero-shot Mendelian variant effect prediction on the
+(\textbf{B}--\textbf{F}) Zero-shot prediction of Mendelian variant effects on the
 development partition, showing the eight-class macro-average (B) and
 selected variant classes (C--F).
 (\textbf{G}) Out-of-fold predictions of ncRNA variant effects from linear
@@ -611,7 +611,7 @@ during pretraining need not be apparent from
 likelihood-based VEP.
 
 \subsection{Model scaling can improve representations without improving
-zero-shot prediction}
+zero-shot variant effect prediction}
 
 Increasing model size generally improves language-modeling
 performance, but better sequence prediction need not translate
@@ -650,8 +650,9 @@ At approximately 85B tokens, smoothed training loss decreased monotonically
 with model size. A power law fitted to the eight endpoints had exponent
 $\alpha=0.094$ ($R^2=0.999$, Figure~\ref{fig:missense-scaling}A).
 
-We evaluated VEP on the development partitions of both
-benchmarks. Despite the consistent improvement in sequence modeling,
+We assessed VEP performance on the development partitions of the
+Mendelian and saturation genome editing (SGE) benchmarks.
+Despite the consistent improvement in sequence modeling,
 zero-shot performance on Mendelian missense variants initially
 improved with increasing model size but deteriorated beyond
 an intermediate size (Figure~\ref{fig:missense-scaling}B).
@@ -668,8 +669,8 @@ likelihood-based VEP deteriorates.
 
 The divergence between zero-shot and linear-probe performance observed
 for Mendelian missense variants was not a general feature of VEP.
-For missense variants whose effects were measured experimentally using
-saturation genome editing (SGE), both zero-shot and
+For missense variants whose effects were measured experimentally
+using SGE, both zero-shot and
 linear-probe performance generally improved with increasing
 model size, although the gains in zero-shot performance
 became less pronounced for larger models
@@ -1720,8 +1721,8 @@ the two-class mean at the final checkpoint.}\label{fig:two-region-trajectories}
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mixture_zero_shot_trajectories.pdf}
-\caption{Zero-shot Mendelian variant effect prediction across three Marin DNA 1B
-training histories. Panels show pooled development AUPRC for eight
+\caption{Zero-shot prediction of Mendelian variant effects across three
+Marin DNA 1B training histories. Panels show pooled development AUPRC for eight
 variant classes and their unweighted mean. Segment widths show the
 regional sampling weights. The dashed line marks the addition of ncRNA
 and enhancer regions to Staged at approximately 104B tokens. The
@@ -1735,8 +1736,8 @@ chromosome-weighted AUPRC.}\label{fig:mixture-zero-shot}
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{figures/mixture_probe_trajectories.pdf}
-\caption{Linear-probe Mendelian variant effect prediction across the same three
-training histories as in Supplementary Figure~\ref{fig:mixture-zero-shot}.
+\caption{Prediction of Mendelian variant effects with linear probes across
+the same three training histories as in Supplementary Figure~\ref{fig:mixture-zero-shot}.
 Panels show chromosome-weighted AUPRC from out-of-fold development
 predictions for eight variant classes and their unweighted mean. Error
 bars show $\pm$ one bootstrap standard error. Segment widths show
