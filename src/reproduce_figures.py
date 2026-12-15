@@ -12,6 +12,7 @@ import pandas as pd
 
 import local_data
 import process_data
+import scaling_endpoints
 
 PAPER = local_data.ROOT.parent
 SOURCES = PAPER / "data/figure_reproduction"
@@ -137,6 +138,12 @@ def reproduce(figures, output, refit=False):
     artwork.mkdir()
     if figures.intersection({"4", "S7", "S8", "S9", "S10", "S11"}):
         restore_sweeps(output / "sweeps")
+    if figures.intersection({"4", "S8"}):
+        regenerated = output / "scaling_endpoints.csv"
+        scaling_endpoints.endpoints().to_csv(regenerated, index=False)
+        if regenerated.read_bytes() != (SOURCES / regenerated.name).read_bytes():
+            raise ValueError("Reconstructed scaling endpoints differ from the issue 605 CSV")
+        print("Verified scaling_endpoints.csv byte for byte", flush=True)
     if refit:
         refit_probes(figures, output / "refitted")
     if figures.intersection({"2", "S2", "S3"}):

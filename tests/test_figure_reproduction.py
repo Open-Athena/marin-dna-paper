@@ -16,9 +16,17 @@ import figure_inputs
 import local_data
 import plot
 import process_data
+import scaling_endpoints
 
 
 class ReproductionTests(unittest.TestCase):
+    def test_scaling_windows_require_each_optimizer_step(self):
+        steps = pd.read_csv(scaling_endpoints.STEPS)
+        # Keep the row count unchanged while duplicating one step and dropping another.
+        steps.loc[1, "step"] = steps.loc[0, "step"]
+        with self.assertRaisesRegex(ValueError, "one finite loss per terminal step"):
+            scaling_endpoints.endpoints(steps)
+
     def test_training_dataset_bars_match_reported_totals(self):
         tokens, genomes = plot.load_dataset_provenance()
         self.assertEqual(genomes, (499, 108))

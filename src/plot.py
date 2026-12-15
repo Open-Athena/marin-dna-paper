@@ -921,66 +921,61 @@ def _write_kaplan_fit_report(
 def plot_loss_scaling(
     history: pd.DataFrame, results: pd.DataFrame, palette: dict
 ) -> Figure:
-    """Training and monitoring trajectories, supporting the main scaling figure."""
+    """Training trajectories, supporting the main scaling figure."""
     name_to_params = dict(zip(results["run_name"], results["params"], strict=True))
     history = history.assign(params=history["run_name"].map(name_to_params))
     # Log-x cannot show step=0; the step-0 eval is pre-training and not informative anyway.
     history = history[history["step"] > 0]
 
-    fig, axes = plt.subplots(1, 2, figsize=figsize(FIGURE_WIDTH, 6.5))
-    panels = [
-        (axes[0], "train/loss", "Train loss"),
-        (axes[1], "eval/loss", "Monitoring loss"),
-    ]
-    for ax, metric, ylabel in panels:
-        sub = history[history["metric"] == metric]
-        for params in sorted(sub["params"].unique()):
-            line = sub[sub["params"] == params].sort_values("step")
-            ax.plot(
-                line["step"],
-                line["value"],
-                color=palette[int(params)],
-                zorder=2,
-            )
-            # The curves never cross, so each is named at its right-hand end.
-            ax.annotate(
-                params_label(params),
-                (line["step"].iloc[-1], line["value"].iloc[-1]),
-                xytext=(4, 0),
-                textcoords="offset points",
-                va="center",
-                fontsize=MATPLOTLIB_NOTE_SIZE,
-                annotation_clip=False,
-            )
-        ax.set_xscale("log")
-        ax.set_yscale("log")
-        ax.set_xlabel("Step", labelpad=X_LABEL_PAD)
-        ax.set_ylabel(ylabel)
-        ax.grid(False)
-        ax.set_box_aspect(1)
-        # Loss values span ~0.5–1.5; render as plain decimals rather than 6×10⁻¹ etc.
-        set_plain_decimal_yticks(ax)
+    fig, ax = plt.subplots(figsize=figsize(FIGURE_WIDTH / 2, 6.5))
+    sub = history[history["metric"] == "train/loss"]
+    for params in sorted(sub["params"].unique()):
+        line = sub[sub["params"] == params].sort_values("step")
+        ax.plot(
+            line["step"],
+            line["value"],
+            color=palette[int(params)],
+            zorder=2,
+        )
+        # The curves never cross, so each is named at its right-hand end.
+        ax.annotate(
+            params_label(params),
+            (line["step"].iloc[-1], line["value"].iloc[-1]),
+            xytext=(4, 0),
+            textcoords="offset points",
+            va="center",
+            fontsize=MATPLOTLIB_NOTE_SIZE,
+            annotation_clip=False,
+        )
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("Step", labelpad=X_LABEL_PAD)
+    ax.set_ylabel("Train loss")
+    ax.grid(False)
+    ax.set_box_aspect(1)
+    # Loss values span ~0.5–1.5; render as plain decimals rather than 6×10⁻¹ etc.
+    set_plain_decimal_yticks(ax)
 
     fig.tight_layout()
-    set_square_subplot_height(fig, axes, LOSS_SCALING_SUBPLOT_HEIGHT_PX)
+    set_square_subplot_height(fig, [ax], LOSS_SCALING_SUBPLOT_HEIGHT_PX)
     return fig
 
 
-def _plot_terminal_monitoring_loss(
+def _plot_smoothed_training_loss(
     ax: Axes, results: pd.DataFrame, report_path: Path
 ) -> None:
     """Promote the original inset fit without extending its observed size range."""
-    fit_df = results.dropna(subset=["params", "eval_loss"]).sort_values("params")
+    fit_df = results.dropna(subset=["params", "train100"]).sort_values("params")
     assert len(fit_df) == 8 and fit_df["params"].is_unique
     P = fit_df["params"].astype(float).to_numpy()
-    L = fit_df["eval_loss"].astype(float).to_numpy()
+    L = fit_df["train100"].astype(float).to_numpy()
     A, alpha, L_inf = _fit_kaplan_law(P, L, report_path)
     pred = A * P ** (-alpha) + L_inf
     r2 = 1.0 - float(np.sum((L - pred) ** 2)) / float(np.sum((L - L.mean()) ** 2))
     P_grid = np.geomspace(P.min(), P.max(), 200)
     ax.plot(P_grid, A * P_grid ** (-alpha) + L_inf, color="0.2", zorder=2)
     ax.scatter(P, L, color="black", edgecolors="k", zorder=3)
-    ax.set_ylabel("Terminal monitoring\nloss")
+    ax.set_ylabel("Smoothed training\nloss")
     ax.text(
         0.97, 0.95, rf"$\alpha = {alpha:.3f}$" + "\n" + rf"$R^2 = {r2:.3f}$",
         transform=ax.transAxes, ha="right", va="top", fontsize=MATPLOTLIB_NOTE_SIZE,
@@ -1176,25 +1171,12 @@ def plot_scaling(data: pd.DataFrame | None = None) -> Figure:
     return fig
 
 
-# Regional monitoring loss
-
-MATCHED_LOSS_COLUMN = {
-    "missense_variant": "eval_loss_cds",
-    "splicing": "eval_loss_cds",
-    "synonymous_variant": "eval_loss_cds",
-    "tss_proximal": "eval_loss_upstream",
-    "5_prime_UTR_variant": "eval_loss_upstream",
-    "3_prime_UTR_variant": "eval_loss_downstream",
-}
-
-LOSS_COLUMNS = tuple(sorted(set(MATCHED_LOSS_COLUMN.values())))
-
 ANNOTATION_HEADROOM_SUBSETS = frozenset({"synonymous_variant", "3_prime_UTR_variant"})
 
 ANNOTATION_HEADROOM_FRACTION = 0.3
 
 
-def _monitoring_loss_plot_panel(
+def _training_loss_plot_panel(
     ax: plt.Axes,
     data: pd.DataFrame,
     *,
@@ -1206,11 +1188,11 @@ def _monitoring_loss_plot_panel(
     assert set(data["score_type"]) == {score for score, *_ in READOUTS}
     marker = MODEL_FAMILY_MARKERS["marindna"]
     for index, (score_type, _label, protocol) in enumerate(READOUTS):
-        series = data[data["score_type"] == score_type].sort_values("ll")
+        series = data[data["score_type"] == score_type].sort_values("negative_training_loss")
         assert len(series) == 8
-        assert series["ll"].is_unique
+        assert series["negative_training_loss"].is_unique
         color = SCORING_PROTOCOL_COLORS[protocol]
-        xs = series["ll"].to_numpy(dtype=float)
+        xs = series["negative_training_loss"].to_numpy(dtype=float)
         ys = series["value"].to_numpy(dtype=float) * 100.0
         ax.errorbar(
             xs,
@@ -1263,8 +1245,8 @@ def _monitoring_loss_plot_panel(
     ax.set_box_aspect(1)
 
 
-def plot_monitoring_loss(data: pd.DataFrame | None = None) -> Figure:
-    """Plot AUPRC against negative regional monitoring loss for both benchmarks."""
+def plot_training_loss_vs_auprc(data: pd.DataFrame | None = None) -> Figure:
+    """Plot AUPRC against negative smoothed training loss for both benchmarks."""
     if data is None:
         data = local_data.load_plot_csv("vep_by_sequence_likelihood")
 
@@ -1301,7 +1283,7 @@ def plot_monitoring_loss(data: pd.DataFrame | None = None) -> Figure:
         panel = data[
             (data["dataset"] == "mendelian_traits") & (data["subset"] == subset)
         ]
-        _monitoring_loss_plot_panel(
+        _training_loss_plot_panel(
             axes[axis_name],
             panel,
             title=title,
@@ -1316,7 +1298,7 @@ def plot_monitoring_loss(data: pd.DataFrame | None = None) -> Figure:
     assert tuple((subset, title) for _, subset, title in sge_axes) == tuple(SGE_SUBSETS)
     for index, (axis_name, subset, title) in enumerate(sge_axes):
         panel = data[(data["dataset"] == "sge") & (data["subset"] == subset)]
-        _monitoring_loss_plot_panel(
+        _training_loss_plot_panel(
             axes[axis_name],
             panel,
             title=title,
@@ -1388,7 +1370,7 @@ def plot_monitoring_loss(data: pd.DataFrame | None = None) -> Figure:
             ((bounds.x0 + bounds.x1) / 2, tick_bottom - 3 * fig.dpi / 72)
         )
         fig.text(
-            x, y, "Negative regional monitoring loss", ha="center", va="top"
+            x, y, "Negative smoothed training loss", ha="center", va="top"
         )
     return fig
 
@@ -1460,7 +1442,7 @@ def _plot_missense_readouts(
 
 def plot_missense(report_path: Path) -> Figure:
     """Sequence-loss scaling and paired Mendelian/SGE missense readouts."""
-    results = local_data.load_plot_csv("sequence_loss_scaling_results")
+    results = local_data.load_plot_csv("smoothed_training_loss")
     mendelian = local_data.load_plot_csv("missense_readout_scaling")
     scaling = local_data.load_plot_csv("vep_by_model_size")
     sge = scaling[(scaling["dataset"] == "sge") & (scaling["subset"] == SUBSET)].copy()
@@ -1470,11 +1452,11 @@ def plot_missense(report_path: Path) -> Figure:
 
     fig, grid = plt.subplots(2, 2, figsize=figsize(6.5, 6.8))
     axes = list(grid.flat)[:3]
-    _plot_terminal_monitoring_loss(axes[0], results, report_path)
+    _plot_smoothed_training_loss(axes[0], results, report_path)
     _plot_missense_readouts(axes[1], mendelian, FAMILIES)
     _plot_missense_readouts(axes[2], sge, (MARIN,))
     for ax, title in zip(axes, (
-        "A  Sequence\n    monitoring loss", "B  Mendelian\n    missense", "C  SGE missense"
+        "A  Training\n    loss", "B  Mendelian\n    missense", "C  SGE missense"
     ), strict=True):
         ax.set_title(title, loc="left", weight="bold", fontsize=MATPLOTLIB_BASE_SIZE)
         ax.set_xscale("log")
@@ -2728,7 +2710,7 @@ def regional_hyperparameter_transfer(output_dir: Path) -> None:
 @cli.command("sequence_loss_scaling")
 @click.pass_obj
 def sequence_loss_scaling(output_dir: Path) -> None:
-    """Supplementary training and monitoring loss trajectories."""
+    """Supplementary training loss trajectories."""
     render(
         output_dir,
         "sequence_loss_scaling",
@@ -2761,8 +2743,8 @@ def vep_by_model_size(output_dir: Path) -> None:
 @cli.command("vep_by_sequence_likelihood")
 @click.pass_obj
 def vep_by_sequence_likelihood(output_dir: Path) -> None:
-    """AUPRC versus negative regional monitoring loss; reads bundled CSVs."""
-    render(output_dir, "vep_by_sequence_likelihood", lambda _: plot_monitoring_loss())
+    """AUPRC versus negative smoothed training loss; reads bundled CSVs."""
+    render(output_dir, "vep_by_sequence_likelihood", lambda _: plot_training_loss_vs_auprc())
 
 
 @cli.command("missense_readout_scaling")

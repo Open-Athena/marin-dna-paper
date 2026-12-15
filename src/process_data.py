@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 
+import scaling_endpoints
 import figure_inputs
 import local_data
 import metrics as _metrics
@@ -32,9 +33,7 @@ from plot import (
     EVO2_MODELS,
     FAMILIES,
     FINAL_STEP,
-    LOSS_COLUMNS,
     MARIN,
-    MATCHED_LOSS_COLUMN,
     MISSENSE_DATASET,
     READOUTS,
     SCALING_SUBSETS,
@@ -543,35 +542,19 @@ def load_parameter_scaling_metrics() -> pd.DataFrame:
     return result
 
 
-def load_loss_vs_auprc(
-    results: pd.DataFrame | None = None,
-    metrics: pd.DataFrame | None = None,
-) -> pd.DataFrame:
-    """Join paired AUPRCs to each class's negative regional monitoring loss."""
-    if results is None:
-        results = pd.read_csv(local_data.SCALING_RESULTS_PATH)
-    if metrics is None:
-        metrics = load_parameter_scaling_metrics()
+def smoothed_training_loss() -> pd.DataFrame:
+    endpoints = scaling_endpoints.endpoints()
+    return endpoints[["params", "train100"]]
 
-    required_results = {"params", *LOSS_COLUMNS}
-    assert required_results.issubset(results.columns), (
-        f"scaling results missing {sorted(required_results - set(results.columns))}"
-    )
-    metadata = results[["params", *LOSS_COLUMNS]].copy()
-    assert len(metadata) == 8
-    assert metadata["params"].is_unique
-    assert np.isfinite(metadata[list(LOSS_COLUMNS)].to_numpy(dtype=float)).all()
 
-    data = metrics.merge(metadata, on="params", how="left", validate="many_to_one")
-    assert len(data) == len(metrics)
-    # Retain the legacy CSV column name: ll is negative regional monitoring loss.
-    data["ll"] = np.nan
-    for subset, loss_column in MATCHED_LOSS_COLUMN.items():
-        mask = data["subset"] == subset
-        data.loc[mask, "ll"] = -data.loc[mask, loss_column]
-    assert data["ll"].notna().all()
-    assert np.isfinite(data["ll"].to_numpy(dtype=float)).all()
-    return data
+def load_loss_vs_auprc(metrics: pd.DataFrame) -> pd.DataFrame:
+    """Pair each AUPRC with its model's negative smoothed training loss."""
+    endpoints = smoothed_training_loss()
+    if set(metrics.params) != set(endpoints.params):
+        raise ValueError("AUPRC and loss tables must cover the same model sizes")
+    endpoints["negative_training_loss"] = -endpoints["train100"]
+    return metrics.merge(endpoints[["params", "negative_training_loss"]],
+                         on="params", validate="many_to_one")
 
 
 def _evo2_path(model: str) -> str:
@@ -889,7 +872,7 @@ RECIPES = {
         "vep_by_sequence_likelihood": load_loss_vs_auprc(metrics=prepare_scaling())},
     "missense_readout_scaling": lambda: {
         "missense_readout_scaling": prepare_missense(),
-        "sequence_loss_scaling_results": local_data.load_scaling_results(),
+        "smoothed_training_loss": smoothed_training_loss(),
         "vep_by_model_size": prepare_scaling(),
     },
     "mixture_zero_shot_trajectories": lambda: {"mixture_zero_shot_trajectories": prepare_trajectories("llr")},
