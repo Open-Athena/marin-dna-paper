@@ -1450,7 +1450,7 @@ miRNA variants (Table~\ref{tab:benchmarks}) left 9,480 variants for the
 eight-class macro-AUPRC in Figure~\ref{fig:performance}. Supplementary
 Figure~\ref{fig:benchmarks} gives the AUPRC for each class for zero-shot
 scores (A) and linear probes (B). We evaluated GPN-Star and AlphaGenome
-using zero-shot scores only. We used GPN-Star's released variant scores
+using zero-shot scores only. We used GPN-Star's calibrated variant scores
 and AlphaGenome's predicted functional tracks without extracting the
 allele embeddings required for our linear probes.
 
@@ -1474,15 +1474,17 @@ the same two readouts across the eight Marin DNA sizes on SGE development
 missense variants.
 
 \paragraph{GPN-Star}
-We used TraitGym's released predictions~\citep{benegas2025traitgym} for
-GPN-Star (M), the 200M-parameter mammalian model~\citep{ye2025gpnstar}.
-The model scored each substitution in a 256-base window of the 447-way
-mammalian alignment. TraitGym calibrated the alternate-minus-reference
-log-likelihood ratio by subtracting the mean neutral score for substitutions
-with the same alternate base and the same five-base reference sequence
-(the reference base and two bases on each side). We negated this
-calibrated score so that substitutions with a larger likelihood deficit
-relative to the neutral expectation ranked higher.
+We used GPN-Star (M) predictions precomputed for our extended Mendelian
+benchmark. The 200M-parameter mammalian model scored each substitution
+in a 256-base window of the 447-way mammalian alignment.
+The predictions used the mutation-rate calibration introduced by
+Ye et al.~\citep{ye2025gpnstar}. This procedure subtracts a mean neutral
+score from each alternate-minus-reference log-likelihood ratio.
+The mean is computed over substitutions at neutral sites with the same
+alternate base and the same five-base reference sequence (the reference
+base and two bases on each side). We negated the calibrated score so
+that substitutions with a larger likelihood deficit relative to the
+neutral expectation ranked higher.
 
 \paragraph{AlphaGenome}
 We used the all-folds human AlphaGenome~1 model~\citep{avsec2026alphagenome}
