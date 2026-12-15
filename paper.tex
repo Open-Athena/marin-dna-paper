@@ -31,9 +31,11 @@ available sequence data and how to evaluate and access the information that
 models learn.
 
 
-\textbf{Results:} We developed Marin DNA, a family of genomic language models
-based on a conventional Transformer architecture and trained on functional
-sequences from diverse animal genomes. Our one-billion-parameter model trained
+\textbf{Results:}
+We developed Marin DNA, a family of genomic language models based on a
+conventional Transformer architecture and trained on sequences drawn from
+selected functional regions of 577 animal genomes.
+Our one-billion-parameter model trained
 on 255-base sequences achieved comparable aggregate performance to the
 40-billion-parameter Evo 2 model on prediction of human Mendelian variant
 effects, with approximately 2,000-fold lower estimated training compute and
@@ -232,10 +234,11 @@ species and evaluate their ability to predict variant effects
 both directly from sequence likelihoods and using linear
 probes fitted to their learned representations.
 
-We show that a one-billion-parameter Marin DNA model achieves
-competitive human variant-effect prediction relative to much
-larger genomic language models, at substantially lower
-computational cost. Evaluation across functional regions
+We show that a one-billion-parameter Marin DNA model trained on short sequences
+from selected functional regions achieves competitive human variant-effect
+prediction relative to much larger, more general-purpose genomic language
+models, at substantially lower computational cost.
+Evaluation across functional regions
 reveals markedly different predictive capabilities among
 models with similar aggregate performance, and experiments
 with alternative pretraining mixtures demonstrate
@@ -687,10 +690,18 @@ can learn biologically useful information from the diversity
 of available genome sequences. Marin DNA achieves competitive
 prediction of human Mendelian variant effects relative to
 substantially larger genomic language models, at a small
-fraction of the computational cost. This makes large-scale
-variant prediction, as well as further experimentation with
-the training and adaptation of these models, accessible to
-researchers with relatively modest computational resources.
+fraction of the computational cost.
+It is important to emphasize that Marin DNA is substantially narrower in scope
+than Evo 2. Whereas Evo 2 was developed for genome modelling and design across
+all domains of life, Marin DNA was trained on short, functionally enriched
+sequences from animal genomes. Comparable performance on human Mendelian
+variant-effect prediction therefore does not imply comparable capabilities
+across the broader range of tasks for which Evo 2 was developed.
+Nevertheless,
+the computational efficiency of Marin DNA makes large-scale variant prediction,
+as well as further experimentation with the training and adaptation of these
+models, accessible to researchers with relatively modest computational
+resources.
 Our experiments also illustrate how biologically informed
 construction of training datasets and complementary approaches
 to evaluation can help us understand and improve the
