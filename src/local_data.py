@@ -141,16 +141,24 @@ def load_plot_polars(name: str) -> pl.DataFrame:
 
 def load_two_region_trajectories() -> pl.DataFrame:
     """Verified development summary of the controlled upstream/CDS experiment."""
-    frame = pl.read_csv(ROOT.parent / "experiments/two_region/trajectory.csv")
+    frame = pl.read_csv(ROOT.parent / "experiments/two_region/weighted_trajectory.csv")
     expected = {(arm, step, subset)
                 for arm in ("upstream_only", "cds_only", "proportional", "balanced")
                 for step in range(1000, 11001, 2000)
                 for subset in ("tss_proximal", "missense_variant", "two_class_mean")}
-    if (frame.height != len(expected)
-            or set(frame.select("arm", "step", "subset").iter_rows()) != expected
+    keys = ["arm", "step", "subset"]
+    zero = frame.filter(pl.col("score_type") == "minus_llr_avg")
+    probe = frame.filter(pl.col("score_type") == "probe_score")
+    if (frame.null_count().sum_horizontal().item() or zero.height + probe.height != frame.height
+            or zero.height != len(expected) or set(zero.select(keys).iter_rows()) != expected
+            or probe.select(keys).is_duplicated().any()
+            or not set(probe.select(keys).iter_rows()) <= expected
+            or (probe.group_by("arm", "step").len()["len"] != 3).any()
             or not (frame["tokens"] == frame["step"] * 8192 * 256).all()
+            or not frame["value"].is_between(0, 1).all() or not frame["se"].is_finite().all()
+            or (frame["se"] < 0).any()
             or not (frame["split"] == "train").all()
-            or not (frame["score_type"] == "minus_llr_avg").all()):
+            or not (frame["metric"] == "chromosome_weighted_auprc").all()):
         raise ValueError("Incomplete or mismatched two-region trajectory export")
     return frame
 

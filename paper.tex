@@ -488,17 +488,19 @@ than others. Even among datasets with broad taxonomic
 coverage, the amount of sequence available from each
 functional region varies considerably
 (Figure~\ref{fig:model-overview}A, Supplementary Figure~\ref{fig:dataset-timetree}).
-After approximately 23B input tokens, mean zero-shot AUPRC across
-promoter and missense variants was 30.3\% with balanced sampling of
-upstream and coding sequences and 27.8\% with dataset-proportional
-sampling. The paired difference was 2.5 percentage points, with a
-bootstrap 95\% confidence interval of 0.6 to 4.3 points
-(Supplementary Figure~\ref{fig:two-region-trajectories}).
-Notably, the balanced mixture also achieved the highest observed
-missense AUPRC at this training exposure (46.1\%), despite receiving
-fewer coding-sequence training tokens than either the CDS specialist
-or the dataset-proportional mixture
+After approximately 23B input tokens, the balanced mixture had the highest
+zero-shot missense AUPRC (47.2\%), compared with 44.3\% for the
+dataset-proportional mixture and 43.0\% for the CDS specialist, despite
+receiving fewer coding-sequence training tokens than either.
+The paired advantages were 3.0 percentage points (95\% bootstrap interval
+0.1 to 5.6) and 4.2 points (1.4 to 6.8), respectively
 (Supplementary Figure~\ref{fig:two-region-trajectories}B).
+Across promoter and missense variants, the two-class mean was 32.3\%
+for balanced sampling and 30.4\% for dataset-proportional sampling.
+The paired interval for this difference included zero
+(1.9 percentage points, 95\% interval $-0.2$ to 3.2).
+The available scores establish these comparisons for the zero-shot readout.
+The ranking under linear probing remains unresolved.
 These results suggest that the relative availability of functional
 sequences need not be a good guide to their relative representation
 during training, even when prediction within an individual functional
@@ -1080,7 +1082,7 @@ region, and the dataset-proportional mixture sampled approximately
 22\% upstream and 78\% CDS. All four models shared the 1B architecture,
 initialization seed, effective batch size of 8,192 sequences and total
 input-token budget. At six matched exposures through approximately 23B
-input tokens per model, we calculated zero-shot AUPRC for promoter
+input tokens per model, we calculated chromosome-weighted zero-shot AUPRC for promoter
 (Supplementary Figure~\ref{fig:two-region-trajectories}A) and missense
 variants (B), then averaged the two class AUPRCs with equal weights (C).
 
@@ -1389,11 +1391,11 @@ its number of variants.
 
 On the reserved Mendelian test, we pooled variants across test chromosomes
 to calculate each class AUPRC (Supplementary Figure~\ref{fig:benchmarks}) and averaged
-the eight class AUPRCs for Figure~\ref{fig:performance}. Development mixture
-experiments used pooled AUPRC for zero-shot scores (Supplementary
-Figures~\ref{fig:two-region-trajectories} and~\ref{fig:mixture-zero-shot})
-and chromosome-weighted AUPRC for probes (Supplementary
-Figure~\ref{fig:mixture-probe}). For the direct ncRNA comparison in
+the eight class AUPRCs for Figure~\ref{fig:performance}. The controlled two-region comparison
+used chromosome-weighted AUPRC (Supplementary Figure~\ref{fig:two-region-trajectories}).
+The five-region histories used pooled AUPRC for zero-shot scores
+(Supplementary Figure~\ref{fig:mixture-zero-shot}) and chromosome-weighted
+AUPRC for probes (Supplementary Figure~\ref{fig:mixture-probe}). For the direct ncRNA comparison in
 Figure~\ref{fig:mixtures}F,G, we used chromosome-weighted AUPRC for both
 readouts on the same 1,150 variants at each checkpoint.
 Scaling comparisons on Mendelian and SGE development variants
@@ -1415,10 +1417,6 @@ For the sample-size-weighted comparison, we applied the same fixed class
 weights to the class AUPRCs in each bootstrap draw and calculated the
 paired difference between models.
 
-For the two-region development experiment, we likewise used the same draws
-across mixtures and checkpoints. Within each draw we averaged promoter and
-missense AUPRC (Supplementary Figure~\ref{fig:two-region-trajectories}C)
-and took the balanced-minus-proportional difference at the common endpoint.
 For the five-region zero-shot
 macro-average in Figure~\ref{fig:mixtures}B, we combined the eight
 class standard errors (SEs) as
@@ -1432,6 +1430,11 @@ Figure~\ref{fig:mixture-probe}, we sampled from the union of
 contributing chromosomes (at least two) once per draw and applied their
 multiplicities to all eight class estimates before averaging them.
 We retained only draws in which every class had a contributing chromosome.
+For the controlled two-region comparison, we sampled from the union of
+contributing promoter and missense chromosomes and used the same draw
+across both classes, mixtures and checkpoints. We averaged the two class
+estimates within each draw and calculated the paired endpoint differences
+between the balanced mixture and each comparator.
 
 For each resampled statistic, we used the sample standard deviation of the
 defined replicates as its SE. Plotted error bars extend one SE on either
@@ -1705,22 +1708,22 @@ differences indicate higher AUPRC for Evo~2 40B.}
 \label{fig:regional-probe-differences}
 \end{figure}
 
-\begin{figure}
+\begin{figure*}
 \centering
 \includegraphics[width=\linewidth]{figures/two_region_trajectories.pdf}
-\caption{Zero-shot variant effect prediction during the controlled two-region comparison.
-Panels show pooled Mendelian development AUPRC for 2,050 promoter variants
-(\textbf{A}) and 5,800 missense variants (\textbf{B}), and the unweighted
-mean of the two AUPRCs (\textbf{C}). At approximately 23B input tokens,
-the upstream specialist achieved the highest promoter AUPRC (39.2\%).
-The balanced mixture achieved the highest missense AUPRC (46.1\%) despite
-receiving fewer coding sequences than the CDS specialist or the proportional
-mixture. The proportional mixture had the higher two-class mean at the
-first three checkpoints and the balanced mixture at the last three.
-Error bars show $\pm$ one matched-group bootstrap standard error. The
-Results give the paired 95\% confidence interval for the difference in
-the two-class mean at the final checkpoint.}\label{fig:two-region-trajectories}
-\end{figure}
+\caption{Variant effect prediction across the controlled two-region training mixtures.
+At six matched exposures, panels show zero-shot AUPRC for 2,050 promoter
+variants (\textbf{A}), 5,800 missense variants (\textbf{B}) and their
+unweighted two-class mean (\textbf{C}) on the Mendelian development partition.
+Each class AUPRC is the mean of within-chromosome average precisions weighted
+by variant count. Error bars show $\pm$ one paired chromosome-bootstrap
+standard error. At 23.07B input tokens, the upstream specialist led on
+promoter variants (41.6\%) and the balanced mixture led on missense variants
+(47.2\%). The balanced mixture exceeded the proportional mixture on the
+two-class mean at the last three checkpoints. The corresponding linear-probe
+estimates (\textbf{D--F}) are unavailable for all four mixtures.}
+\label{fig:two-region-trajectories}
+\end{figure*}
 
 \begin{figure}
 \centering

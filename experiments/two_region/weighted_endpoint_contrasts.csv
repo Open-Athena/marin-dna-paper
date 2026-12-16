@@ -1,0 +1,5 @@
+step,tokens,split,score_type,metric,subset,arm,comparator,difference,lower_95,upper_95,draws,seed
+11000,23068672000,train,minus_llr_avg,chromosome_weighted_auprc,missense_variant,balanced,cds_only,0.041947955324020125,0.014019643738384407,0.06774792809182657,1000,0
+11000,23068672000,train,minus_llr_avg,chromosome_weighted_auprc,missense_variant,balanced,proportional,0.029547485415470698,0.0014380163533418409,0.05616596062489792,1000,0
+11000,23068672000,train,minus_llr_avg,chromosome_weighted_auprc,two_class_mean,balanced,cds_only,0.04177832718844171,0.01817464349082164,0.06118591206940133,1000,0
+11000,23068672000,train,minus_llr_avg,chromosome_weighted_auprc,two_class_mean,balanced,proportional,0.018534794264403687,-0.0015092946193011683,0.03176499969952253,1000,0

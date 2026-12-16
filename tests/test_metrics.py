@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from metrics import per_chrom_ap_table, per_chrom_weighted_ap
+from metrics import joint_chrom_bootstrap, per_chrom_ap_table, per_chrom_weighted_ap
 
 
 class MetricTests(unittest.TestCase):
@@ -59,6 +59,23 @@ class MetricTests(unittest.TestCase):
             result.sort_values(keys).reset_index(drop=True),
             reverse.sort_values(keys).reset_index(drop=True),
         )
+
+    def test_paired_draws_follow_chromosome_identity_across_classes_and_readouts(self):
+        # One class lacks chr2, and its two readouts list chromosomes in opposite order.
+        components = [(np.array([1, 3]), np.array([0.2, 0.9]), np.array([10, 40])),
+                      (np.array([3, 1]), np.array([0.9, 0.2]), np.array([40, 10])),
+                      (np.array([2, 3]), np.array([0.4, 0.6]), np.array([25, 15]))]
+        samples = joint_chrom_bootstrap(components, 100, 0)
+        gen = np.random.default_rng(0)
+        for sample in samples:
+            chroms = gen.choice([1, 2, 3], size=3)
+            for estimate, (names, ap, counts) in zip(sample, components, strict=True):
+                weights = counts * np.array([(chroms == c).sum() for c in names])
+                if weights.sum():
+                    self.assertAlmostEqual(estimate, np.average(ap, weights=weights))
+                else:
+                    self.assertTrue(np.isnan(estimate))
+        np.testing.assert_array_equal(samples[:, 0], samples[:, 1])
 
     def test_nonfinite_and_single_class_chromosomes_are_excluded(self):
         value = per_chrom_weighted_ap(

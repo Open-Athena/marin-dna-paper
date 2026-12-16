@@ -181,33 +181,34 @@ def _macro_joint_chrom_bootstrap_se(
     """
     if n_bootstrap <= 0:
         return float("nan")
-    union = sorted({c for chroms, _, _ in components for c in chroms.tolist()})
-    n_union = len(union)
-    if n_union < 2:
+    samples = joint_chrom_bootstrap(components, n_bootstrap, rng)
+    if not np.isfinite(samples).all(axis=1).any():
         return float("nan")
+    return float(np.nanstd(samples.mean(axis=1), ddof=1))
+
+
+def joint_chrom_bootstrap(components, n_bootstrap=1000, rng=0):
+    """Return draw-by-estimate weighted APs using the same chromosome multiplicities.
+
+    Each component is the output of per_chrom_components for a class and readout.
+    An absent chromosome has zero weight. A draw missing an entire class is undefined.
+    """
+    union = sorted({c for chroms, _, _ in components for c in chroms})
+    result = np.full((n_bootstrap, len(components)), np.nan)
+    if len(union) < 2:
+        return result
     pos = {c: i for i, c in enumerate(union)}
-    # Align each subset's (ap, weight) onto the shared union index; a chromosome a subset
-    # lacks gets weight 0, so it drops out of that subset's weighted mean under any
-    # resample multiplicity.
-    aligned: list[tuple[np.ndarray, np.ndarray]] = []
-    for chroms, ap, weight in components:
-        ap_u = np.zeros(n_union, dtype=float)
-        w_u = np.zeros(n_union, dtype=float)
-        for c, a, wi in zip(chroms.tolist(), ap, weight):
-            ap_u[pos[c]] = a
-            w_u[pos[c]] = wi
-        aligned.append((ap_u, w_u))
+    weight = np.zeros((len(union), len(components)))
+    weighted_ap = np.zeros_like(weight)
+    for column, (chroms, ap, counts) in enumerate(components):
+        indices = [pos[c] for c in chroms]
+        weight[indices, column] = counts
+        weighted_ap[indices, column] = counts * ap
     gen = np.random.default_rng(rng)
-    boot = np.empty(n_bootstrap, dtype=float)
-    for b in range(n_bootstrap):
-        mult = np.bincount(
-            gen.integers(0, n_union, size=n_union), minlength=n_union
-        ).astype(float)
-        vals = np.array([_weighted_ap(ap_u, w_u, mult) for ap_u, w_u in aligned])
-        # Keep the draw only if every subset is defined under it, so each retained macro is
-        # a fixed-K mean centered on the point estimate; a dropped-out subset voids the draw.
-        boot[b] = float(np.mean(vals)) if np.isfinite(vals).all() else np.nan
-    return float(np.nanstd(boot, ddof=1))
+    draws = gen.integers(len(union), size=(n_bootstrap, len(union)))
+    mult = np.stack([np.bincount(draw, minlength=len(union)) for draw in draws])
+    totals = mult @ weight
+    return np.divide(mult @ weighted_ap, totals, out=result, where=totals > 0)
 
 
 def per_chrom_ap_table(
