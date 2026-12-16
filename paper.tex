@@ -74,10 +74,9 @@ principles that govern genome function. However, our ability to
 characterize the functional properties of genomes has not kept
 pace with our ability to sequence them, and much of our
 understanding of genome biology derives from a relatively small
-number of intensively studied species. There is therefore
-considerable value in developing approaches that can exploit
-the growing diversity of available genome sequences to learn
-about genome function.
+number of intensively studied species.
+Methods that learn about genome function directly from
+sequence data could help close this gap.
 
 Genomic language models (gLMs) apply methods developed for
 natural language processing to DNA sequences, aiming to learn
@@ -123,41 +122,29 @@ Evo~2 40B~\citep{brixi2026evo2}, can limit their practical use,
 particularly when millions of variants need to be scored
 across individuals or species, as well as the opportunities
 for researchers to experiment with how these models are
-trained and adapted. Establishing what can be achieved with
-smaller models based on conventional architectures, which can
-benefit from mature and highly optimized software and hardware
-infrastructure, is therefore of interest not only for their
-practical utility, but also for investigating how the biological
-capabilities of gLMs can be improved.
+trained and adapted.
+Smaller models based on conventional architectures can benefit from mature and
+highly optimized software and hardware infrastructure. Establishing what such
+models can achieve is therefore important both for practical applications and
+for investigating how training choices shape their capabilities.
 
-Beyond model architecture and scale, there are opportunities
-to bring our understanding of genome biology and evolution to
-bear on the construction of pretraining datasets. Previous
-work has demonstrated the benefits of multispecies training
-and enrichment for functional genomic sequences
-~\citep{benegas2023dna,benegas2025review,zhai2025plantcaduceus,%
+Previous work has demonstrated the benefits of multispecies training and
+enrichment for functional genomic
+sequences~\citep{benegas2023dna,benegas2025review,zhai2025plantcaduceus,%
 zhai2026plantcad2,chao2025shorkie,patel2026arsenal}.
-Different functional regions of genomes are subject to different
-selective pressures, and different evolutionary timescales may
-be informative about different aspects of genome function.
-For example, comparisons of alignment-based GPN-Star models
-using vertebrate, mammalian and primate alignments showed that
-deeper evolutionary history is particularly informative for
-coding variants, whereas more recent evolutionary constraints
-can be more informative for regulatory
-variants~\citep{ye2025gpnstar}.
-Furthermore, our ability to identify particular types of
-functional sequence varies across species, so the functional
-and evolutionary diversity represented in pretraining datasets
-are not independent considerations. Even within collections of
-sequences from the same set of species, the relative abundance
-of different types of functional sequence need not reflect
-their importance for downstream biological applications.
-The growing availability of genomic data thus presents an
-opportunity not simply to increase the scale of pretraining,
-but also to investigate how the selection and relative
-representation of biologically distinct sequences during
-training can shape the capabilities of gLMs.
+Different genomic regions are subject to different selective pressures, and the
+evolutionary timescales most informative about their function may differ.
+Comparisons of GPN-Star models based on vertebrate, mammalian and primate
+alignments, for example, showed that deeper evolutionary history was
+particularly informative for coding variants, whereas more recent constraints
+could be more informative for regulatory variants~\citep{ye2025gpnstar}.
+Functional and evolutionary diversity in pretraining datasets are intertwined,
+as our ability to identify particular types of functional sequence varies
+across species. Even within a fixed set of species, the relative abundance of
+different sequence types need not reflect their importance for downstream
+applications. These considerations motivate investigating how the selection and
+sampling of training sequences, rather than simply their quantity, shape the
+capabilities of gLMs.
 
 Exploiting these opportunities requires an ability to assess
 which aspects of genome biology are learned by gLMs.
@@ -170,36 +157,21 @@ concerning different aspects of genome function need not
 reflect their biological importance. Aggregate measures of
 predictive performance may therefore obscure important
 differences in the capabilities of genomic language models.
-Functionally stratified evaluations can provide insights not
-only into the relative strengths of existing models, but also
-into deficiencies in their capabilities that could be addressed
-through changes to the composition of pretraining data.
-There is consequently an opportunity to integrate the
-biological considerations that inform the construction of
-pretraining datasets with those that inform the evaluation
-of gLMs.
+Functionally stratified evaluations can reveal both the relative strengths of
+existing models and gaps in their capabilities that might be addressed through
+changes to pretraining-data composition.
 
-A further consideration is that our assessment of the
-capabilities of a genomic language model depends on how we
-access the information it has learned. The underlying premise
-of genomic language modeling is that learning to predict
-DNA sequences provides a means of acquiring information
-about the biological processes and constraints that shape
-those sequences. However, the information acquired in the
-process of learning to predict DNA sequences need not be
-fully reflected in predictions derived directly from sequence
-likelihoods. An alternative means of accessing this information
-is to use the representations of genomic sequences learned
-by a model as a basis for downstream biological prediction.
-Previous benchmarking studies have shown that the relative
-performance of genomic sequence models can depend on whether
-predictions are derived from sequence likelihoods or from
-learned representations~\citep{benegas2025traitgym,brixi2026evo2}.
-Comparing these complementary approaches to prediction may
-therefore provide a more complete picture of the biological
-capabilities acquired during pretraining, and of the extent
-to which improvements in language modeling translate into
-improvements in our ability to interpret genomes.
+Evaluation of gLMs depends not only on which aspects of genome function are
+tested, but also on how predictions are derived. Predictions based on sequence
+likelihoods need not reflect all the biological information acquired during pretraining.
+An alternative is to use learned
+sequence representations for downstream biological prediction. Previous
+benchmarking studies have shown that the relative performance of genomic
+sequence models can depend on which of these approaches is
+used~\citep{benegas2025traitgym,brixi2026evo2}. Comparing the two may therefore
+provide a more complete picture of the biological capabilities acquired during
+pretraining and of the extent to which improvements in language modeling
+translate into improved genome interpretation.
 
 Variant effect prediction (VEP) is both an important
 application of gLMs and a means of investigating the
@@ -213,13 +185,14 @@ mechanisms~\citep{ye2025gpnstar,avsec2026alphagenome,%
 pampari2024chrombpnet}.
 Decades of clinical genetics curation and experimental studies
 provide a depth of human variant-effect evidence that is not
-generally available for other species. Although the availability
-of this evidence varies considerably across functional regions,
-human VEP provides a particularly well-supported means of
-investigating how the biological capabilities of genomic
-language models are shaped by their training data and model
-scale, and of comparing different approaches to accessing
-learned information. Performance on human variants does not,
+generally available for other species.
+Although this evidence is unevenly distributed across functional
+regions~\cite{ellingford2022recommendations,benegas2025traitgym}, human
+VEP provides a well-supported setting in which to investigate the effects of
+training-data composition and model scale, and to compare likelihood-based and
+representation-based predictions. Performance on human variants does not by
+itself establish the utility of these models in other species.
+Performance on human variants does not,
 however, by itself establish the utility of these models in
 other species.
 
@@ -234,26 +207,17 @@ species and evaluate their ability to predict variant effects
 both directly from sequence likelihoods and using linear
 probes fitted to their learned representations.
 
-We show that a one-billion-parameter Marin DNA model trained on short sequences
-from selected functional regions achieves competitive human variant effect
-prediction relative to much larger, more general-purpose genomic language
-models, at substantially lower computational cost.
-Evaluation across functional regions
-reveals markedly different predictive capabilities among
-models with similar aggregate performance, and experiments
-with alternative pretraining mixtures demonstrate
-opportunities to shape these capabilities through biologically
-informed selection and sampling of training sequences.
-Furthermore, we show that for Mendelian missense variants,
-increasing model size can improve prediction from learned
-representations even when prediction based directly on
-sequence likelihoods deteriorates.
-Together, these results demonstrate the potential of
-computationally accessible genomic language models based on
-conventional architectures and highlight opportunities to
-advance their development through closer integration of
-biological knowledge, pretraining-data construction and
-complementary approaches to evaluation.
+We show that our one-billion-parameter model is competitive with much larger
+genomic language models in predicting human Mendelian variant effects, at a
+fraction of the computational cost.
+We find that models with similar overall performance differ substantially in
+their predictive strengths across functional regions, and that these strengths
+can be shifted by altering the composition of the pretraining data.
+For Mendelian missense variants, we also find that increasing model size can
+improve predictions from learned representations while degrading those based on
+sequence likelihoods. These findings underscore the importance of training-data
+design and the choice of evaluation strategy alongside model architecture and
+scale.
 
 \section{Results}
 % Each item is one paragraph brief. Lead with a finding, then give the minimum
