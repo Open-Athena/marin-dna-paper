@@ -656,8 +656,8 @@ of available genome sequences. Marin DNA achieves competitive
 prediction of human Mendelian variant effects relative to
 substantially larger genomic language models, at a small
 fraction of the computational cost.
-It is important to emphasize that Marin DNA is substantially narrower in scope
-than Evo 2. Whereas Evo 2 was developed for genome modelling and design across
+Marin DNA is, however, substantially narrower in scope than Evo 2.
+Whereas Evo 2 was developed for genome modelling and design across
 all domains of life, Marin DNA was trained on short, functionally enriched
 sequences from animal genomes. Comparable performance on human Mendelian
 variant effect prediction therefore does not imply comparable capabilities
@@ -667,14 +667,10 @@ the computational efficiency of Marin DNA makes large-scale VEP,
 as well as further experimentation with the training and adaptation of these
 models, accessible to researchers with relatively modest computational
 resources.
-Our experiments also illustrate how biologically informed
-construction of training datasets and complementary approaches
-to evaluation can help us understand and improve the
-capabilities of genomic language models.
 
-A particularly striking aspect of our results is the extent
-to which the effects of genetic variants can be predicted
-from their local sequence neighborhood. Although alignment-based
+The predictive performance of Marin DNA is particularly striking given
+the short sequence contexts used during pretraining.
+Although alignment-based
 approaches have demonstrated strong predictive performance
 using short sequence windows~\citep{ye2025gpnstar}, the
 information available in a multispecies alignment is very
@@ -694,9 +690,10 @@ context will be important for understanding many aspects of
 genome function, particularly those involving distal regulatory
 interactions.
 
-Our results highlight the value of evaluating genomic language
-models at a level of biological resolution that can inform
-their further development. Models with similar aggregate
+Assessing the benefits of changes to pretraining,
+including changes in sequence context,
+requires evaluations that distinguish different aspects of genome function.
+Models with similar aggregate
 predictive performance can have quite different strengths
 and weaknesses across functional regions, and our training-data
 experiments illustrate how some of these capabilities can be
@@ -756,20 +753,13 @@ and establishing the extent to which information acquired
 during pretraining can be transferred between species are
 important directions for future research.
 
-The growing availability of genome sequences across the
-diversity of life presents an extraordinary opportunity
-to extend our understanding of genome function. Although
-we have focused here on variant effect prediction, the
-ability to learn biologically informative representations
-of DNA sequences has much broader potential, including
-the prediction of evolutionary constraints across species
-and the use of learned representations for downstream
-functional prediction. Developing a better understanding
-of how genomic language models acquire biological
-information, how we can evaluate the information they
-have acquired, and how we can exploit it for biological
-prediction will be central to realizing their potential
-as general-purpose tools for genome biology.
+The ability to learn biologically informative representations of DNA sequences
+from diverse genomes has potential well beyond human variant effect prediction,
+including the prediction of evolutionary constraints across species and the use
+of learned representations for downstream functional prediction. Realizing this
+potential will require a better understanding of how genomic language models
+acquire biological information, how to evaluate what they have learned, and how
+to exploit this information for biological prediction.
 
 \section{Methods}
 % Each item specifies a methods paragraph to develop. Fill missing details
