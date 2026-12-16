@@ -15,7 +15,7 @@ Building the paper from existing figures needs GNU Make 4.3 or later,
 `pdflatex`, and BibTeX. To rebuild figures, install the plotting environment
 with `uv sync --locked` and the Lato font (`fonts-lato` on Debian and Ubuntu).
 
-Empirical plots render from CSVs checked into `plot_data/` and the [two-region trajectory table](experiments/two_region/trajectory.csv) for Supplementary Figure S4. Figure 1A draws its bars from the pinned training-dataset inventory in `data/dataset_provenance/`, and its genome counts from the two cohort manifests there. No AWS
+Empirical plots render from CSVs checked into `plot_data/` and the [two-region trajectory table](experiments/two_region/weighted_trajectory.csv) for Supplementary Figure S4. Figure 1A draws its bars from the pinned training-dataset inventory in `data/dataset_provenance/`, and its genome counts from the two cohort manifests there. No AWS
 credentials, raw Parquets, network access, or untracked caches are needed to
 render. The other schematics use local Python code or source SVG artwork rather than
 measurement tables.
@@ -89,8 +89,8 @@ and standard errors. Mixture trajectories preserve the former supplementary
 checkpoint selection and horizon, including its deliberate pre-transition
 omission. The upstream/CDS comparison uses the four standard Marin DNA
 1B runs at six checkpoints up to 11,000 updates. The two-class mean gives promoter and
-missense equal weight. Within each class the same matched-group bootstrap
-draws are used across all arms and checkpoints. The full trajectories and
+missense equal weight. Chromosome-weighted AUPRC uses paired chromosome draws
+across classes, arms and checkpoints. The full trajectories and
 paired endpoint intervals are in the [two-region experiment](experiments/two_region/README.md).
 The five-region histories use the stored eight-class result. The two ncRNA
 readouts in Figure 3F,G are the chromosome-weighted zero-shot and probe rows

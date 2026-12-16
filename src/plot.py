@@ -2143,31 +2143,45 @@ TWO_REGION_PANELS = (
 
 def plot_two_region_trajectories(data: pl.DataFrame) -> Figure:
     apply_style()
-    fig, grid = plt.subplots(2, 2, figsize=(3.28, 3.58))
-    fig.subplots_adjust(left=.15, right=.965, top=.93, bottom=.13, wspace=.43, hspace=.66)
-    axes = list(grid.flat)[:3]
-    for letter, ax, (subset, title) in zip("ABC", axes, TWO_REGION_PANELS, strict=True):
-        for (arm, label, color), marker in zip(TWO_REGION_CONDITIONS, "os^D", strict=True):
-            curve = data.filter((pl.col("arm") == arm) & (pl.col("subset") == subset)).sort("tokens")
-            ax.errorbar(curve["tokens"].to_numpy() / 1e9, curve["value"].to_numpy() * 100,
-                        yerr=curve["se"].to_numpy() * 100,
-                        label=label, color=color, marker=marker, markersize=3,
-                        linewidth=1, elinewidth=.8, capsize=1.5)
-        title = "Two-class mean" if subset == "two_class_mean" else title
-        ax.set_title(f"{letter}  {title}", loc="left", weight="bold", fontsize=8.5)
-        ax.set(xlim=(0, 25), xticks=[0, 10, 20], ylim=(0, 52), yticks=range(0, 51, 10))
-        ax.set_box_aspect(1)
-        ax.set_xlabel("Training input tokens (B)", fontsize=7.5)
-        ax.tick_params(labelsize=7, pad=2)
-    _highlight_macro(grid[1, 0])
-    for ax in grid[:, 0]:
-        ax.set_ylabel("AUPRC (%)", fontsize=7.5)
-    handles, labels = axes[0].get_legend_handles_labels()
-    legend_ax = grid[1, 1]
-    legend_ax.set_axis_off()
-    legend_ax.legend(handles, labels, title="Upstream/CDS sampling", alignment="left",
-                     loc="center", bbox_to_anchor=(.35, .5), fontsize=7, title_fontsize=7.5,
-                     handlelength=1.3, handletextpad=.4, frameon=False)
+    fig, grid = plt.subplots(2, 3, figsize=(6.78, 4.15), sharex=True, sharey="col")
+    fig.subplots_adjust(left=.095, right=.983, top=.94, bottom=.19, wspace=.27, hspace=.32)
+    exposures = np.arange(1000, 11001, 2000) * 8192 * 256
+    for row, (method, readout) in enumerate([("minus_llr_avg", "Zero-shot"),
+                                             ("probe_score", "Linear probe")]):
+        for col, (subset, title) in enumerate(TWO_REGION_PANELS):
+            ax = grid[row, col]
+            panel = data.filter((pl.col("score_type") == method) & (pl.col("subset") == subset))
+            for (arm, label, color), marker in zip(TWO_REGION_CONDITIONS, "os^D", strict=True):
+                curve = panel.filter(pl.col("arm") == arm)
+                if curve.is_empty():
+                    continue
+                # Leave a break wherever an intermediate probe checkpoint is unavailable.
+                curve = pl.DataFrame({"tokens": exposures}).join(curve, on="tokens", how="left")
+                ax.errorbar(exposures / 1e9, curve["value"].to_numpy() * 100,
+                            yerr=curve["se"].to_numpy() * 100, label=label,
+                            color=color, marker=marker, markersize=3,
+                            linewidth=1, elinewidth=.8, capsize=1.5)
+            if panel.is_empty():
+                ax.text(.5, .5, "Probe unavailable", transform=ax.transAxes,
+                        ha="center", va="center", fontsize=8, color="0.35")
+            if subset == "two_class_mean":
+                _highlight_macro(ax)
+                title = "Two-class mean"
+            letter = "ABCDEF"[3 * row + col]
+            ax.set_title(f"{letter}  {title}", loc="left", weight="bold", fontsize=9)
+            ax.set(xlim=(0, 25), xticks=[0, 10, 20])
+            ax.tick_params(labelsize=7, pad=2)
+            if row == 1:
+                ax.set_xlabel("Training input tokens (B)", fontsize=8)
+            if col == 0:
+                ax.set_ylabel(f"{readout}\nAUPRC (%)", fontsize=8)
+    for col, (subset, _) in enumerate(TWO_REGION_PANELS):
+        values = data.filter(pl.col("subset") == subset)
+        upper = max(50, 10 * np.ceil(10 * (values["value"] + values["se"]).max()))
+        grid[0, col].set(ylim=(0, upper + 2), yticks=np.arange(0, upper + 1, 10))
+    handles, labels = grid[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=4, fontsize=7.5, frameon=False,
+               title="Upstream/CDS sampling", title_fontsize=8, handlelength=1.4)
     return fig
 
 
